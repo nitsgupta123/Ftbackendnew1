@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CONSULTANT_READONLY_MODULES, isConsultantRole } from "@/lib/package-content";
 import { resetRolePermissions, updateRolePermissions } from "@/lib/permission-api";
 import { updateUser } from "@/lib/user-api";
 import type { AdminRole } from "@/lib/auth-types";
@@ -184,6 +185,10 @@ export function useRolePermissions({
   );
 
   const setPermission = (moduleKey: string, field: PermissionKey, value: boolean) => {
+    if (isConsultantRole(selectedRole) && CONSULTANT_READONLY_MODULES.has(moduleKey)) return;
+    if (isConsultantRole(selectedRole) && moduleKey === "consultant_view" && field === "canView" && !value) {
+      return;
+    }
     setDraft((prev) =>
       prev.map((row) => {
         if (row.moduleKey !== moduleKey) return row;
@@ -215,6 +220,15 @@ export function useRolePermissions({
     setDraft((prev) =>
       prev.map((row) => {
         if (!keys.has(row.moduleKey)) return row;
+        if (isConsultantRole(selectedRole) && CONSULTANT_READONLY_MODULES.has(row.moduleKey)) return row;
+        if (
+          isConsultantRole(selectedRole) &&
+          row.moduleKey === "consultant_view" &&
+          field === "canView" &&
+          !value
+        ) {
+          return row;
+        }
         const next = { ...row, [field]: value };
         if (
           (field === "canCreate" || field === "canEdit" || field === "canDelete" || field === "canApprove") &&

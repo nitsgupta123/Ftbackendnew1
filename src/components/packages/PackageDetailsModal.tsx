@@ -9,7 +9,9 @@ import {
   getFieldLabel,
   PACKAGE_DETAIL_SECTIONS } from
 "@/lib/package-detail-sections";
-import type { PackageRecord } from "@/lib/package-types";
+import { mergeObjectionText, normalizeHotels } from "@/lib/package-content";
+import { presentItineraryDay } from "@/lib/itinerary-days";
+import type { ItineraryDay, PackageRecord } from "@/lib/package-types";
 import { formatPackageDateTime } from "@/lib/format-date";
 import { Button } from "@/components/ui/button";
 import PackageConsultantBrief, {
@@ -128,6 +130,19 @@ function StringListField({ label, items }: {label: string;items: string[];}) {
 
 }
 
+function combineObjectionFields(record: Record<string, unknown>): Record<string, unknown> {
+  if (!("commonObjections" in record) && !("suggestedResponse" in record)) return record;
+  const merged = mergeObjectionText({
+    commonObjections: typeof record.commonObjections === "string" ? record.commonObjections : undefined,
+    suggestedResponse: typeof record.suggestedResponse === "string" ? record.suggestedResponse : undefined,
+  });
+  const next = { ...record };
+  delete next.suggestedResponse;
+  if (merged) next.commonObjections = merged;
+  else delete next.commonObjections;
+  return next;
+}
+
 function ObjectBlock({
   title,
   data,
@@ -137,9 +152,19 @@ function ObjectBlock({
 
 
 }: {title: string;data: Record<string, unknown>;index?: number;}) {
-  const entries = Object.entries(data).filter(
+  const source =
+    typeof data.dayNumber === "number"
+      ? (presentItineraryDay(data as ItineraryDay) as Record<string, unknown>)
+      : data;
+  const hotelRecord =
+    "hotelName" in source || "starCategory" in source || "notesVisibility" in source;
+  const entries = Object.entries(combineObjectionFields(source)).filter(
     ([key, value]) =>
-    key !== "id" && key !== "categoryIds" && value !== null && value !== undefined && value !== ""
+    key !== "id" &&
+    key !== "categoryIds" &&
+    !(hotelRecord && key === "nights") &&
+    !(hotelRecord && key === "starRating" && source.starCategory) &&
+    value !== null && value !== undefined && value !== ""
   );
 
   if (!entries.length) return null;
@@ -152,11 +177,36 @@ function ObjectBlock({
       </p>
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
         {entries.map(([key, value]) =>
-        <DetailField key={key} label={getFieldLabel(key)} value={value} />
+        <DetailField
+          key={key}
+          label={hotelRecord && key === "internalNotes" ? "Hotel Internal Notes" : getFieldLabel(key)}
+          value={presentHotelField(key, value, hotelRecord)}
+        />
         )}
       </dl>
     </div>);
 
+}
+
+function presentHotelField(key: string, value: unknown, hotelRecord: boolean): unknown {
+  if (!hotelRecord || typeof value !== "string") return value;
+  if (key === "notesVisibility") {
+    if (value === "client") return "Client facing";
+    if (value === "internal") return "Internally only";
+  }
+  if (key === "starCategory") {
+    if (value === "3star") return "3-star package option";
+    if (value === "4star") return "4-star package option";
+    if (value === "5star") return "5-star package option";
+  }
+  return value;
+}
+
+function hotelsSectionForDisplay(value: unknown): unknown {
+  if (value == null) return value;
+  const section = normalizeHotels(value);
+  if (!section.entries.length) return value;
+  return section;
 }
 
 function renderSectionContent(data: unknown): ReactNode {
@@ -202,7 +252,7 @@ function renderSectionContent(data: unknown): ReactNode {
   }
 
   if (typeof data === "object") {
-    const record = data as Record<string, unknown>;
+    const record = combineObjectionFields(data as Record<string, unknown>);
     const scalarEntries: [string, unknown][] = [];
     const nestedEntries: [string, unknown][] = [];
 
@@ -467,7 +517,9 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
           {showBuilderFields && (
           <div className="mt-4 space-y-5">
             {PACKAGE_DETAIL_SECTIONS.map((section) => {
-              const sectionData = details[section.key];
+              const rawSection = details[section.key];
+              const sectionData =
+                section.key === "hotels" ? hotelsSectionForDisplay(rawSection) : rawSection;
               const isEmpty =
               sectionData === null ||
               sectionData === undefined ||

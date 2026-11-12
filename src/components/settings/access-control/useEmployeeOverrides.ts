@@ -7,6 +7,7 @@ import {
   updateUserPermissions,
 } from "@/lib/permission-api";
 import { updateUser } from "@/lib/user-api";
+import { CONSULTANT_READONLY_MODULES, isConsultantRole } from "@/lib/package-content";
 import { formatRoleLabel } from "@/lib/user-types";
 import type {
   ActivityItem,
@@ -229,6 +230,17 @@ export function useEmployeeOverrides({
 
   const toggleEmployeePermission = (moduleKey: string, field: PermissionKey, value: boolean) => {
     if (!canManage || !selectedEmployee) return;
+    if (isConsultantRole(selectedEmployee.role) && CONSULTANT_READONLY_MODULES.has(moduleKey)) {
+      return;
+    }
+    if (
+      isConsultantRole(selectedEmployee.role) &&
+      moduleKey === "consultant_view" &&
+      field === "canView" &&
+      !value
+    ) {
+      return;
+    }
     const roleDefaults = selectedRoleDefaults.find((item) => item.moduleKey === moduleKey);
     if (!roleDefaults) return;
 

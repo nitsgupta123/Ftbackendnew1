@@ -12,6 +12,14 @@ import type {
   PricingDetailsBlock,
   PackageRecord,
 } from "@/lib/package-types";
+import {
+  HOTEL_CATEGORY_OPTIONS,
+  inclusionImportantInfo,
+  inferStarCategory,
+  mergeObjectionText,
+  normalizeHotels,
+} from "@/lib/package-content";
+import { dayHasUserContent, presentItineraryDay } from "@/lib/itinerary-days";
 import type { PackageBasicsValues } from "@/lib/validation";
 
 const HOTEL_CATEGORY_LABELS: Record<string, string> = {
@@ -19,6 +27,10 @@ const HOTEL_CATEGORY_LABELS: Record<string, string> = {
   "4star": "4 Star",
   "5star": "5 Star",
 };
+
+function hotelOptionLabel(category: string): string {
+  return HOTEL_CATEGORY_OPTIONS.find((option) => option.key === category)?.label ?? category;
+}
 
 const CHILD_TYPE_LABELS: Record<string, string> = {
   child_with_bed: "Child with bed",
@@ -46,12 +58,9 @@ const CONSULTANT_GROUPS: { title: string; hint: string; fields: [keyof Consultan
     ],
   },
   {
-    title: "Objections",
+    title: "Objections and responses",
     hint: "What clients push back on, and what to say.",
-    fields: [
-      ["commonObjections", "Common objections"],
-      ["suggestedResponse", "Suggested response"],
-    ],
+    fields: [["commonObjections", "Common objections and suggested responses"]],
   },
   {
     title: "Do not say",
@@ -390,13 +399,23 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                   priceRows(range.pricing).length > 0 ||
                   (range.pricing?.promotions ?? []).some((promo) => hasText(promo.title) || hasText(promo.value));
                 if (!hasPrices && !blackouts.length) return null;
+                const periods = (range.travelPeriods ?? [])
+                  .map((period) => formatRange(period.fromDate, period.toDate))
+                  .filter(Boolean);
+                const applicable = periods.length
+                  ? periods
+                  : [formatRange(range.fromDate, range.toDate)].filter(Boolean);
                 return (
                   <div key={range.id || index} className="space-y-2">
                     <div>
                       <p className="text-sm font-semibold text-[#1F2A44]">
                         {text(range.name) || `Season ${index + 1}`}
                       </p>
-                      <p className="text-xs text-gray-500">{formatRange(range.fromDate, range.toDate) || "Dates not set"}</p>
+                      <p className="text-xs text-gray-500">
+                        {applicable.length
+                          ? `Applicable travel: ${applicable.join(" · ")}`
+                          : "Dates not set"}
+                      </p>
                     </div>
                     {hasPrices && <PriceDetails block={range.pricing} currency={currency} />}
                     {blackouts.length > 0 && (
@@ -481,40 +500,44 @@ function pricingHasContent(pricing?: PricingData | null): boolean {
 }
 
 function DayCard({ day }: { day: ItineraryDay }) {
+  const shown = presentItineraryDay(day);
   const meals = [
-    day.breakfast ? "Breakfast" : "",
-    day.lunch ? "Lunch" : "",
-    day.dinner ? "Dinner" : "",
+    shown.breakfast ? "Breakfast" : "",
+    shown.lunch ? "Lunch" : "",
+    shown.dinner ? "Dinner" : "",
   ].filter(Boolean);
-  const heading = `Day ${day.dayNumber}${text(day.title) ? ` — ${text(day.title)}` : ""}`;
+  const heading = `Day ${shown.dayNumber}${text(shown.title) ? ` — ${text(shown.title)}` : ""}`;
+  const imageUrl = text(shown.imageUrl);
 
   return (
     <article className="rounded-xl border border-[#E5E7EB] bg-[#FAFBFD] p-4 space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h4 className="text-sm font-semibold text-[#1F2A44]">{heading}</h4>
-        {meals.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {meals.map((meal) => (
-              <Chip key={meal}>{meal}</Chip>
-            ))}
-          </div>
-        )}
-      </div>
-      <RichCopy value={day.description} />
+      <h4 className="text-sm font-semibold text-[#1F2A44]">{heading}</h4>
+      {imageUrl ? (
+        // Day photos are stored URLs, including uploads that next/image cannot optimize.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={imageUrl}
+          alt={text(shown.imageAlt) || `Day ${shown.dayNumber}`}
+          className="h-40 w-full rounded-lg object-cover bg-[#F3F4F6]"
+        />
+      ) : null}
+      <RichCopy value={shown.description} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Note label="Activities" value={day.activitiesIncluded} />
-        <Note label="Highlights" value={day.highlights} />
-        <Note label="Optional" value={day.optionalActivities} />
-        <Fact label="City" value={day.city} />
-        <Fact label="Transport" value={day.transport} />
-        <Fact label="Hotel that night" value={day.hotelThatNight} />
-        <Note label="Dietary" value={day.dietaryNotes || day.halalFoodNote} />
+        <Note label="Highlights" value={shown.highlights} />
+        <Note label="Optional" value={shown.optionalActivities} />
+        <Fact label="City" value={shown.city} />
+        <Fact label="Transport" value={shown.transport} />
+        <Fact label="Hotel that night" value={shown.hotelThatNight} />
+        <Note label="Dietary notes" value={shown.dietaryNotes} />
       </div>
-      <div className="space-y-2">
-        <InternalNote label="Consultant note" value={day.internalNotes} />
-        <InternalNote label="Mobility" value={day.mobilityWarning} />
-        <InternalNote label="Supplier note" value={day.supplierNotes} />
-      </div>
+      <InternalNote label="Internal consultant notes" value={shown.internalNotes} />
+      {meals.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {meals.map((meal) => (
+            <Chip key={meal}>{meal}</Chip>
+          ))}
+        </div>
+      )}
     </article>
   );
 }
@@ -540,7 +563,6 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
       </div>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Fact label="Room" value={hotel.roomType} />
-        <Fact label="Nights" value={hotel.nights} />
         <Fact label="Max occupancy" value={hotel.maxOccupancy} />
         <Fact label="Child policy" value={hotel.childPolicy} />
         <Fact label="Address" value={hotel.address} />
@@ -558,16 +580,24 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
           Open map
         </a>
       )}
-      <InternalNote label="Internal note" value={hotel.internalNotes} />
+      {hotel.notesVisibility === "client" ? (
+        hasText(hotel.internalNotes) ? (
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+              Hotel Internal Notes (shown to clients)
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-[#334155]">{text(hotel.internalNotes)}</p>
+          </div>
+        ) : null
+      ) : (
+        <InternalNote label="Hotel Internal Notes (internal only)" value={hotel.internalNotes} />
+      )}
     </article>
   );
 }
 
 function importantInfo(inclusions?: InclusionsData | null, basics?: PackageBasicsValues | null): string {
-  if (inclusions && Object.prototype.hasOwnProperty.call(inclusions, "importantInfo")) {
-    return inclusions.importantInfo ?? "";
-  }
-  return basics?.importantInfo ?? "";
+  return inclusionImportantInfo(inclusions, basics?.importantInfo);
 }
 
 function InclusionsBrief({
@@ -594,7 +624,7 @@ function InclusionsBrief({
       )}
       {hasText(importantInfo(inclusions, basics)) && (
         <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Important notes</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Important Notes</p>
           <div className="mt-1">
             <RichCopy value={importantInfo(inclusions, basics)} />
           </div>
@@ -604,10 +634,6 @@ function InclusionsBrief({
         <BulletColumn title="Included" items={inclusions.included} />
         <BulletColumn title="Excluded" items={inclusions.excluded} />
         <BulletColumn title="Optional add-ons" items={inclusions.optionalAddons} />
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Note label="Local fees" value={inclusions.localFees} />
-        <Note label="Non-refundable" value={inclusions.nonRefundable} />
       </div>
       {inclusions.consultantMustExplain && (
         <p className="text-xs font-medium text-amber-800">Consultant must explain these conditions before booking.</p>
@@ -662,9 +688,13 @@ function BookingBrief({ policy }: { policy: BookingPolicyData }) {
 }
 
 function ConsultantBriefNotes({ notes }: { notes: ConsultantViewData }) {
+  const displayNotes: ConsultantViewData = {
+    ...notes,
+    commonObjections: mergeObjectionText(notes),
+  };
   const groups = CONSULTANT_GROUPS.map((group) => ({
     ...group,
-    filled: group.fields.filter(([key]) => hasText(notes[key])),
+    filled: group.fields.filter(([key]) => hasText(displayNotes[key])),
   })).filter((group) => group.filled.length > 0);
 
   if (!groups.length) return null;
@@ -677,7 +707,7 @@ function ConsultantBriefNotes({ notes }: { notes: ConsultantViewData }) {
           <p className="mt-0.5 text-xs text-gray-500">{group.hint}</p>
           <div className="mt-3 space-y-3">
             {group.filled.map(([key, label]) => (
-              <Note key={key} label={label} value={notes[key]} />
+              <Note key={key} label={label} value={displayNotes[key]} />
             ))}
           </div>
         </div>
@@ -741,16 +771,23 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
 
   const hasPricing = Boolean(pricingHasContent(pkg.pricing) && pkg.pricing);
   const policy = pkg.booking_policy;
+  const nonRefundableComponents =
+    policy?.nonRefundableComponents?.trim() || pkg.inclusions?.nonRefundable?.trim() || "";
+  const policyForBrief: BookingPolicyData | null = policy
+    ? { ...policy, nonRefundableComponents: nonRefundableComponents || undefined }
+    : nonRefundableComponents
+      ? { nonRefundableComponents }
+      : null;
   const policyReady = Boolean(
-    policy &&
-      (hasText(policy.paymentMode) ||
-        hasText(policy.depositAmount) ||
-        hasText(policy.balanceDue) ||
-        hasText(policy.confirmationRule) ||
-        hasText(policy.amendmentPolicy) ||
-        (policy.cancellationRows?.length ?? 0) > 0 ||
-        hasText(policy.refundableComponents) ||
-        hasText(policy.nonRefundableComponents))
+    policyForBrief &&
+      (hasText(policyForBrief.paymentMode) ||
+        hasText(policyForBrief.depositAmount) ||
+        hasText(policyForBrief.balanceDue) ||
+        hasText(policyForBrief.confirmationRule) ||
+        hasText(policyForBrief.amendmentPolicy) ||
+        (policyForBrief.cancellationRows?.length ?? 0) > 0 ||
+        hasText(policyForBrief.refundableComponents) ||
+        hasText(policyForBrief.nonRefundableComponents))
   );
   if (hasPricing || policyReady) {
     sections.push({
@@ -761,10 +798,10 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
       body: (
         <div className="space-y-6">
           {hasPricing && pkg.pricing && <PricingBrief pricing={pkg.pricing} />}
-          {policyReady && policy && (
+          {policyReady && policyForBrief && (
             <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
               <p className="text-sm font-semibold text-[#1F2A44]">How the booking works</p>
-              <BookingBrief policy={policy} />
+              <BookingBrief policy={policyForBrief} />
             </div>
           )}
         </div>
@@ -772,15 +809,9 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
     });
   }
 
-  const days = (pkg.itinerary?.days ?? []).filter(
-    (day) =>
-      hasText(day.title) ||
-      hasText(day.description) ||
-      hasText(day.activitiesIncluded) ||
-      hasText(day.highlights) ||
-      hasText(day.internalNotes)
-  );
-  const hotels = (pkg.hotels ?? []).filter(
+  const days = (pkg.itinerary?.days ?? []).filter((day) => dayHasUserContent(day));
+  const hotelSection = normalizeHotels(pkg.hotels);
+  const hotels = hotelSection.entries.filter(
     (hotel) => hasText(hotel.hotelName) || hasText(hotel.city) || hasText(hotel.roomType)
   );
   if (days.length || hotels.length) {
@@ -799,11 +830,30 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
             </div>
           )}
           {hotels.length > 0 && (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <p className="text-sm font-semibold text-[#1F2A44]">Where they stay</p>
-              {hotels.map((hotel, index) => (
-                <HotelCard key={`${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
-              ))}
+              {(["3star", "4star", "5star"] as const).map((category) => {
+                const list = hotels.filter((hotel) => inferStarCategory(hotel) === category);
+                if (!list.length) return null;
+                return (
+                  <div key={category} className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      {hotelOptionLabel(category)}
+                    </p>
+                    {list.map((hotel, index) => (
+                      <HotelCard key={`${category}-${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
+                    ))}
+                  </div>
+                );
+              })}
+              {hotels
+                .filter((hotel) => !inferStarCategory(hotel))
+                .map((hotel, index) => (
+                  <HotelCard key={`ungrouped-${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
+                ))}
+              {hasText(hotelSection.disclaimer) && (
+                <p className="text-xs leading-relaxed text-gray-500">{hotelSection.disclaimer}</p>
+              )}
             </div>
           )}
         </div>
@@ -898,7 +948,7 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
           </dl>
           {files.length > 0 && (
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Package files</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Supplier brochure</p>
               <ul className="mt-2 space-y-1">
                 {files.map((file) => (
                   <li key={file.id || file.url}>
@@ -910,7 +960,7 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
               </ul>
             </div>
           )}
-          <InternalNote label="Supplier notes" value={supplier.internalSupplierNotes} />
+          <InternalNote label="Internal Supplier Notes" value={supplier.internalSupplierNotes} />
         </div>
       ),
     });
@@ -948,6 +998,239 @@ function briefGaps(pkg: PackageRecord, sections: BriefSection[]): string[] {
   return gaps;
 }
 
+function isImageFile(filename?: string, mimetype?: string): boolean {
+  if (mimetype?.startsWith("image/")) return true;
+  return /\.(png|jpe?g|gif|webp)$/i.test(filename ?? "");
+}
+
+function isPdfFile(filename?: string, mimetype?: string): boolean {
+  if (mimetype === "application/pdf") return true;
+  return /\.pdf$/i.test(filename ?? "");
+}
+
+function CrmCard({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="consultant-crm overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+      <div className="border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
+        <h3 className="text-sm font-bold text-[#1F2A44]">{title}</h3>
+        <p className="mt-0.5 text-xs text-gray-500">{hint}</p>
+      </div>
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+
+function EmptyCrm({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-gray-500">{children}</p>;
+}
+
+export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
+  const supplier = pkg?.supplier_source;
+  const files = supplier?.quotationFiles ?? [];
+  const packageName = text(supplier?.supplierPackageName);
+  const notes = text(supplier?.internalSupplierNotes);
+  const pricing = pkg?.pricing;
+  const hasPricing = Boolean(pricing && pricingHasContent(pricing));
+
+  const basics = pkg?.package_basics;
+  const days = (pkg?.itinerary?.days ?? []).filter((day) => dayHasUserContent(day));
+  const hotelSection = normalizeHotels(pkg?.hotels);
+  const hotels = hotelSection.entries.filter(
+    (hotel) => hasText(hotel.hotelName) || hasText(hotel.city) || hasText(hotel.roomType)
+  );
+  const inclusions = pkg?.inclusions;
+  const inclusionReady = Boolean(
+    inclusions &&
+      ((inclusions.included?.some((item) => item.trim()) ?? false) ||
+        (inclusions.excluded?.some((item) => item.trim()) ?? false) ||
+        (inclusions.optionalAddons?.some((item) => item.trim()) ?? false) ||
+        hasText(inclusions.localFees) ||
+        hasText(inclusions.nonRefundable) ||
+        hasText(importantInfo(inclusions, basics)) ||
+        inclusions.flightsIncluded ||
+        inclusions.trainIncluded ||
+        inclusions.transfersIncluded ||
+        basics?.domesticFlightsIncluded ||
+        basics?.trainIncluded ||
+        basics?.transfersIncluded)
+  );
+  const policy = pkg?.booking_policy;
+  const nonRefundableComponents =
+    policy?.nonRefundableComponents?.trim() || inclusions?.nonRefundable?.trim() || "";
+  const policyForBrief: BookingPolicyData | null = policy
+    ? { ...policy, nonRefundableComponents: nonRefundableComponents || undefined }
+    : nonRefundableComponents
+      ? { nonRefundableComponents }
+      : null;
+  const policyReady = Boolean(
+    policyForBrief &&
+      (hasText(policyForBrief.paymentMode) ||
+        hasText(policyForBrief.depositAmount) ||
+        hasText(policyForBrief.balanceDue) ||
+        hasText(policyForBrief.confirmationRule) ||
+        hasText(policyForBrief.amendmentPolicy) ||
+        (policyForBrief.cancellationRows?.length ?? 0) > 0 ||
+        hasText(policyForBrief.refundableComponents) ||
+        hasText(policyForBrief.nonRefundableComponents))
+  );
+  const packageFacts = [
+    ["Package", text(basics?.packageTitle)],
+    ["Duration", durationLabel(basics)],
+    ["Route", routeLabel(basics)],
+    ["Tour type", text(basics?.tourType)],
+  ].filter(([, value]) => Boolean(value));
+  const hasPackageDetails =
+    packageFacts.length > 0 || days.length > 0 || hotels.length > 0 || inclusionReady || policyReady;
+
+  return (
+    <div className="space-y-4">
+      <CrmCard
+        title="Supplier brochure"
+        hint="The original package or brochure shared by the supplier. View only."
+      >
+        {packageName && (
+          <p className="mb-3 text-sm text-[#1F2A44]">
+            <span className="font-semibold">Original package: </span>
+            {packageName}
+          </p>
+        )}
+        {files.length > 0 ? (
+          <ul className="space-y-3">
+            {files.map((file) => (
+              <li key={file.id || file.url} className="rounded-lg border border-[#E5E7EB] p-3">
+                <a
+                  href={file.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-medium text-[#B48A2C] hover:underline"
+                >
+                  {file.filename || "View original brochure"}
+                </a>
+                {isPdfFile(file.filename, file.mimetype) && (
+                  <iframe
+                    title={file.filename || "Supplier brochure"}
+                    src={file.url}
+                    className="mt-3 h-96 w-full rounded-lg border border-[#E5E7EB] bg-white"
+                  />
+                )}
+                {isImageFile(file.filename, file.mimetype) && (
+                  // Supplier files are uploaded documents, not app-hosted image assets.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={file.url}
+                    alt={file.filename || "Supplier brochure"}
+                    className="mt-3 max-h-64 w-full rounded-lg object-contain bg-[#F9FAFB]"
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyCrm>No supplier brochure or original package file has been uploaded yet.</EmptyCrm>
+        )}
+      </CrmCard>
+
+      <CrmCard
+        title="Internal Supplier Notes"
+        hint="Private supplier details for consultants. Not shown on the client website. View only."
+      >
+        {notes ? (
+          <InternalNote label="Internal Supplier Notes" value={notes} />
+        ) : (
+          <EmptyCrm>No Internal Supplier Notes have been saved yet.</EmptyCrm>
+        )}
+      </CrmCard>
+
+      <CrmCard
+        title="Pricing"
+        hint="Package pricing and applicable rates. View only."
+      >
+        {hasPricing && pricing ? (
+          <PricingBrief pricing={pricing} />
+        ) : (
+          <EmptyCrm>No package pricing has been saved yet.</EmptyCrm>
+        )}
+      </CrmCard>
+
+      <CrmCard
+        title="Package details"
+        hint="Itinerary, hotels, inclusions, exclusions, Important Notes, and booking policies. View only."
+      >
+        {hasPackageDetails ? (
+          <div className="space-y-6">
+            {packageFacts.length > 0 && (
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {packageFacts.map(([label, value]) => (
+                  <Fact key={label} label={label} value={value} />
+                ))}
+              </dl>
+            )}
+            {days.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-[#1F2A44]">Itinerary</p>
+                {days.map((day) => (
+                  <DayCard key={`${day.dayNumber}-${day.title ?? ""}`} day={day} />
+                ))}
+              </div>
+            )}
+            {hotels.length > 0 && (
+              <div className="space-y-4">
+                <p className="text-sm font-semibold text-[#1F2A44]">Hotels</p>
+                {(["3star", "4star", "5star"] as const).map((category) => {
+                  const list = hotels.filter((hotel) => inferStarCategory(hotel) === category);
+                  if (!list.length) return null;
+                  return (
+                    <div key={category} className="space-y-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        {hotelOptionLabel(category)}
+                      </p>
+                      {list.map((hotel, index) => (
+                        <HotelCard key={`${category}-${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
+                      ))}
+                    </div>
+                  );
+                })}
+                {hotels
+                  .filter((hotel) => !inferStarCategory(hotel))
+                  .map((hotel, index) => (
+                    <HotelCard key={`ungrouped-${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
+                  ))}
+                {hasText(hotelSection.disclaimer) && (
+                  <p className="text-xs leading-relaxed text-gray-500">{hotelSection.disclaimer}</p>
+                )}
+              </div>
+            )}
+            {inclusionReady && inclusions && (
+              <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
+                <p className="text-sm font-semibold text-[#1F2A44]">Inclusions, exclusions, and Important Notes</p>
+                <InclusionsBrief inclusions={inclusions} basics={basics} />
+              </div>
+            )}
+            {policyReady && policyForBrief && (
+              <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
+                <p className="text-sm font-semibold text-[#1F2A44]">Booking policies</p>
+                <BookingBrief policy={policyForBrief} />
+              </div>
+            )}
+          </div>
+        ) : (
+          <EmptyCrm>
+            Itinerary, hotels, inclusions, exclusions, Important Notes, and booking policies will appear here once they are saved.
+          </EmptyCrm>
+        )}
+      </CrmCard>
+    </div>
+  );
+}
+
 export function consultantBriefHeadline(pkg: PackageRecord): string {
   return [durationLabel(pkg.package_basics), routeLabel(pkg.package_basics)].filter(Boolean).join(" · ");
 }
@@ -972,7 +1255,7 @@ export default function PackageConsultantBrief({ pkg }: { pkg: PackageRecord }) 
     <div className="space-y-4">
       {missing.length > 0 && (
         <p className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          Still missing for consultants: {missing.map((item) => item.label).join(", ")}
+          Still missing for consultants: {missing.join(", ")}
         </p>
       )}
 

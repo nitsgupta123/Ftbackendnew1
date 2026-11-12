@@ -3,6 +3,8 @@ import { getPool, query } from "./db";
 import type { AdminRole } from "./auth-types";
 import {
   ACCESS_MODULES,
+  applyConsultantReadOnly,
+  applyConsultantReadOnlyMatrix,
   buildDefaultMatrix,
   defaultPermissionForRole,
   type ModulePermission,
@@ -172,7 +174,7 @@ function mergeMatrix(
     role,
     permissions: ACCESS_MODULES.map((mod) => {
       const stored = byKey.get(mod.key);
-      return stored ?? defaultPermissionForRole(role, mod.key);
+      return applyConsultantReadOnly(role, stored ?? defaultPermissionForRole(role, mod.key));
     }),
   };
 }
@@ -231,9 +233,15 @@ export async function setUserPermissionOverrides(
   await ensureUserPermissionsTable();
 
   const allowedKeys = new Set(ACCESS_MODULES.map((m) => m.key));
-  const normalized = permissions
-    .filter((perm) => allowedKeys.has(perm.moduleKey))
-    .map(normalizeStoredPermission);
+  const roleRows = await query<RowDataPacket[]>(
+    `SELECT role FROM admin_users WHERE id = ? LIMIT 1`,
+    [userId]
+  );
+  const role = String(roleRows[0]?.role ?? "");
+  const normalized = applyConsultantReadOnlyMatrix(
+    role,
+    permissions.filter((perm) => allowedKeys.has(perm.moduleKey)).map(normalizeStoredPermission)
+  );
 
   await query<ResultSetHeader>(`DELETE FROM user_permissions WHERE user_id = ?`, [userId]);
 
@@ -273,7 +281,9 @@ export async function getEffectivePermissionMatrix(
   const overrideMap = new Map(overrides.map((row) => [row.moduleKey, row]));
   return {
     role,
-    permissions: roleMatrix.permissions.map((row) => overrideMap.get(row.moduleKey) ?? row),
+    permissions: roleMatrix.permissions.map((row) =>
+      applyConsultantReadOnly(role, overrideMap.get(row.moduleKey) ?? row)
+    ),
   };
 }
 
@@ -312,7 +322,10 @@ export async function updateRolePermissions(
   }
 
   for (const mod of ACCESS_MODULES) {
-    const next = incoming.get(mod.key) ?? defaultPermissionForRole(role, mod.key);
+    const next = applyConsultantReadOnly(
+      role,
+      incoming.get(mod.key) ?? defaultPermissionForRole(role, mod.key)
+    );
 
     // Edit/delete imply view for consistency.
     const canView = next.canView || next.canEdit || next.canDelete;

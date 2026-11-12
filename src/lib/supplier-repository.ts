@@ -150,6 +150,39 @@ export async function listSuppliers(
   };
 }
 
+/** Every supplier that has at least one saved email address. */
+export async function listSuppliersWithEmails(): Promise<
+  Pick<SupplierRecord, "company_name" | "email_address" | "status" | "relationship_status">[]
+> {
+  const rows = await query<RowDataPacket[]>(
+    `SELECT company_name, email_address, status, relationship_status
+     FROM ${TABLE}
+     WHERE email_address IS NOT NULL AND TRIM(email_address) <> ''
+     ORDER BY company_name ASC, id ASC`
+  );
+  return rows.map((row) => ({
+    company_name: String(row.company_name ?? ""),
+    email_address: row.email_address ?? null,
+    status: row.status,
+    relationship_status: row.relationship_status,
+  }));
+}
+
+export async function findSuppliersByCompanyName(name: string): Promise<SupplierRecord[]> {
+  const trimmed = name.trim();
+  if (!trimmed) return [];
+  const like = `%${trimmed.replace(/[\\%_]/g, "\\$&")}%`;
+  const rows = await query<RowDataPacket[]>(
+    `SELECT * FROM ${TABLE}
+     WHERE LOWER(company_name) = LOWER(?)
+        OR LOWER(company_name) LIKE LOWER(?) ESCAPE '\\\\'
+     ORDER BY CASE WHEN LOWER(company_name) = LOWER(?) THEN 0 ELSE 1 END, company_name ASC
+     LIMIT 20`,
+    [trimmed, like, trimmed]
+  );
+  return rows.map(parseSupplierRow);
+}
+
 export async function getSupplierById(id: number): Promise<SupplierRecord | null> {
   const rows = await query<RowDataPacket[]>(
     `SELECT * FROM ${TABLE} WHERE id = ? LIMIT 1`,

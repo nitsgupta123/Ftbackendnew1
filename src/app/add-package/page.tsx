@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import AdminShell from "@/components/layout/AdminShell";
 import PageHeader from "@/components/package/PageHeader";
@@ -25,7 +25,7 @@ import PackageAuditCard from "@/components/package/PackageAuditCard";
 import UseTemplateModal from "@/components/templates/UseTemplateModal";
 import DuplicatePackageModal from "@/components/package/DuplicatePackageModal";
 import PackageDetailsModal from "@/components/packages/PackageDetailsModal";
-import { PACKAGE_STEP_SAVE_SELECTOR } from "@/components/package/step-form-props";
+import { PACKAGE_STEP_SAVE_SELECTOR, stepPreviousButtonClass, stepSaveButtonClass } from "@/components/package/step-form-props";
 import {
   createPackage,
   duplicatePackage,
@@ -43,6 +43,85 @@ import type {
 import type { SupplierFormValues, PackageBasicsValues } from "@/lib/validation";
 import { usePermissions } from "@/components/auth/PermissionsProvider";
 import { PACKAGE_STEP_PERMISSION_KEYS } from "@/lib/permission-types";
+
+function ReadOnlyStepShell({
+  locked,
+  onPrevious,
+  onContinue,
+  canGoBack,
+  canGoForward,
+  children,
+}: {
+  locked: boolean;
+  onPrevious: () => void;
+  onContinue: () => void;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const save = root.querySelector<HTMLElement>("[data-package-step-save]");
+    const footer = save?.parentElement;
+    if (!footer) return;
+    footer.toggleAttribute("hidden", locked);
+    return () => footer.removeAttribute("hidden");
+  }, [locked, children]);
+
+  return (
+    <div className="space-y-4">
+      {locked && (
+        <div className="rounded-[12px] border border-[#FCD34D] bg-[#FFFBEB] px-5 py-4 text-sm leading-relaxed text-[#92400E]">
+          Read-only. You can view the supplier brochure, Internal Supplier Notes, pricing, and package
+          details. You cannot edit them.
+        </div>
+      )}
+      <div
+        ref={ref}
+        className={
+          locked
+            ? "pointer-events-none [&_a]:pointer-events-auto [&_.consultant-crm]:pointer-events-auto [&_.consultant-crm]:select-text [&_input]:bg-[#F9FAFB] [&_textarea]:bg-[#F9FAFB]"
+            : undefined
+        }
+        onBeforeInputCapture={locked ? (event) => event.preventDefault() : undefined}
+        onKeyDownCapture={
+          locked
+            ? (event) => {
+                if (event.key === "Tab" || event.key === "Escape") return;
+                event.preventDefault();
+              }
+            : undefined
+        }
+      >
+        {children}
+      </div>
+      {locked && (
+        <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#E5E7EB] bg-white px-6 py-4 shadow-sm">
+          <button
+            type="button"
+            onClick={onPrevious}
+            disabled={!canGoBack}
+            className={`${stepPreviousButtonClass} inline-flex items-center`}
+          >
+            Previous
+          </button>
+          <p className="text-xs text-gray-400">View only. Nothing on this step is saved.</p>
+          <button
+            type="button"
+            onClick={onContinue}
+            disabled={!canGoForward}
+            className={`${stepSaveButtonClass} inline-flex items-center`}
+          >
+            Continue
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function addPackageUrl(query = "") {
   const base = process.env.NEXT_PUBLIC_BASE_PATH || "/panel";
@@ -477,6 +556,7 @@ export default function AddPackagePage() {
         return (
           <ConsultantViewForm
             initialData={packageData?.consultant_view ?? undefined}
+            packageRecord={packageData}
             onNext={(data) => saveStepAndContinue(9, data)}
             onPrevious={handlePrevious}
             isSaving={isSaving}
@@ -616,7 +696,22 @@ export default function AddPackagePage() {
 
             <div ref={stepPanelRef} className="min-w-0 flex-1 [overflow-anchor:none]">
               <div className="transition-all duration-300 ease-in-out">
-                {renderStepForm()}
+                <ReadOnlyStepShell
+                  locked={!canEditStep(currentStep)}
+                  canGoBack={currentStep > 1}
+                  canGoForward={currentStep < 14}
+                  onPrevious={handlePrevious}
+                  onContinue={() => {
+                    for (let step = currentStep + 1; step <= 14; step += 1) {
+                      if (canAccessStep(step)) {
+                        goToStep(step);
+                        return;
+                      }
+                    }
+                  }}
+                >
+                  {renderStepForm()}
+                </ReadOnlyStepShell>
               </div>
             </div>
           </div>

@@ -9,6 +9,7 @@ import type {
   PackageStatus,
   UpdatePackageInput,
 } from "./package-types";
+import { sanitizePackageUpdate } from "./package-content";
 import { normalizeSupplierFormValues, serializeSupplierFormValues } from "./validation";
 
 function stringifySupplierSource(value: unknown): string {
@@ -334,9 +335,10 @@ async function getPackageUpdateTarget(
 }
 
 export async function createPackage(
-  input: CreatePackageInput & UpdatePackageInput = {},
+  rawInput: CreatePackageInput & UpdatePackageInput = {},
   audit?: PackageAuditContext
 ): Promise<PackageRecord> {
+  const input = sanitizePackageUpdate(rawInput);
   const supplierSource = input.supplier_source
     ? stringifySupplierSource(input.supplier_source)
     : null;
@@ -388,13 +390,50 @@ export async function createPackage(
   return created;
 }
 
+function parseJsonColumn<T>(value: unknown): T | null {
+  if (value == null) return null;
+  if (typeof value === "object" && !Buffer.isBuffer(value)) return value as T;
+  const raw = typeof value === "string" ? value : Buffer.isBuffer(value) ? value.toString("utf8") : "";
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** The inclusions form no longer sends this field. Keep the old text on Booking Policy. */
+async function keepStoredNonRefundable(id: number, input: UpdatePackageInput): Promise<void> {
+  if (!input.inclusions || "booking_policy" in input) return;
+
+  const rows = await query<RowDataPacket[]>(
+    `SELECT inclusions, booking_policy FROM ${ADD_PACKAGE_TABLE} WHERE id = ? LIMIT 1`,
+    [id]
+  );
+  if (!rows.length) return;
+
+  const storedInclusions = parseJsonColumn<{ nonRefundable?: string }>(rows[0].inclusions);
+  const retired = storedInclusions?.nonRefundable?.trim();
+  if (!retired) return;
+
+  const storedPolicy = parseJsonColumn<{ nonRefundableComponents?: string }>(rows[0].booking_policy);
+  if (storedPolicy?.nonRefundableComponents?.trim()) return;
+
+  input.booking_policy = {
+    ...(storedPolicy ?? {}),
+    nonRefundableComponents: retired,
+  };
+}
+
 export async function updatePackage(
   id: number,
-  input: UpdatePackageInput,
+  rawInput: UpdatePackageInput,
   audit?: PackageAuditContext
 ): Promise<PackageRecord | null> {
+  const input = sanitizePackageUpdate(rawInput);
   const existing = await getPackageUpdateTarget(id);
   if (!existing) return null;
+  await keepStoredNonRefundable(id, input);
 
   const fields: string[] = [];
   const values: QueryParam[] = [];

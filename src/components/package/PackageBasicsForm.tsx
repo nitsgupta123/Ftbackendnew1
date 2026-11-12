@@ -498,7 +498,6 @@ export default function PackageBasicsForm({
     onNext({
       ...data,
       importantInfo: initialData?.importantInfo ?? data.importantInfo ?? "",
-      frontendNotes: initialData?.frontendNotes ?? data.frontendNotes ?? "",
     });
   };
 
