@@ -23,9 +23,11 @@ CREATE TABLE IF NOT EXISTS suppliers (
     'excellent'
   ) NOT NULL DEFAULT 'new',
   services_offered TEXT NULL COMMENT 'Comma-separated services e.g. FIT, Bespoked, Private',
-  contact_person VARCHAR(500) NULL COMMENT 'Point of Contact Name',
+  contact_person VARCHAR(500) NULL COMMENT 'Main Point of Contact Name',
+  whatsapp_number VARCHAR(100) NULL COMMENT 'WhatsApp number for the point of contact',
   email_address TEXT NULL COMMENT 'One or more email addresses',
-  contact_number TEXT NULL COMMENT 'Phone / WhatsApp numbers',
+  contact_number TEXT NULL COMMENT 'Phone numbers',
+  additional_contacts JSON NULL COMMENT 'Additional points of contact: [{name, email, contact_number}]',
   website VARCHAR(500) NULL,
   notes TEXT NULL,
   problems_with_services TEXT NULL,

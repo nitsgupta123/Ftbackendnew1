@@ -20,7 +20,7 @@ import {
   normalizeHotels,
 } from "@/lib/package-content";
 import { dayHasUserContent, presentItineraryDay } from "@/lib/itinerary-days";
-import type { PackageBasicsValues } from "@/lib/validation";
+import { formatTourTypes, type PackageBasicsValues } from "@/lib/validation";
 
 const HOTEL_CATEGORY_LABELS: Record<string, string> = {
   "3star": "3 Star",
@@ -728,7 +728,7 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
 
   const overviewFacts = [
     basics?.packageMode,
-    basics?.tourType,
+    formatTourTypes(basics?.tourType),
     basics?.runsCustom || basics?.runs,
     basics?.isSeasonalPackage ? "Seasonal" : "",
   ].filter((item): item is string => Boolean(item && String(item).trim()));
@@ -1085,7 +1085,7 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
     ["Package", text(basics?.packageTitle)],
     ["Duration", durationLabel(basics)],
     ["Route", routeLabel(basics)],
-    ["Tour type", text(basics?.tourType)],
+    ["Tour type", formatTourTypes(basics?.tourType)],
   ].filter(([, value]) => Boolean(value));
   const hasPackageDetails =
     packageFacts.length > 0 || days.length > 0 || hotels.length > 0 || inclusionReady || policyReady;

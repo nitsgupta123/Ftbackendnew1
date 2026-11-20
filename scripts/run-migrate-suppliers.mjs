@@ -1,7 +1,11 @@
+import { config } from "dotenv";
 import mysql from "mysql2/promise";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+
+config({ path: ".env.local" });
+config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +32,8 @@ async function main() {
     await runSql(connection, "migrate-add-suppliers.sql");
     await runSql(connection, "migrate-alter-supplier-relationship-status.sql");
     await runSql(connection, "migrate-alter-supplier-active-status.sql");
+    await runSql(connection, "migrate-alter-supplier-whatsapp.sql");
+    await runSql(connection, "migrate-alter-supplier-additional-contacts.sql");
     console.log("Suppliers table is ready.");
   } finally {
     await connection.end();

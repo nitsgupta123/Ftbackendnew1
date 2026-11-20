@@ -79,13 +79,29 @@ function normalizeQuotationFiles(value: unknown): SupplierPackageFile[] {
   });
 }
 
+/** One stored type, or several. Older packages saved a single string. */
+export function normalizeTourTypes(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean);
+  }
+  if (typeof value === "string" && value.trim()) return [value.trim()];
+  return [];
+}
+
+export function formatTourTypes(value: unknown): string {
+  return normalizeTourTypes(value).join(", ");
+}
+
 export const packageBasicsSchema = z.object({
   packageTitle: z.string().min(1, "Package title is required"),
   slug: z.string().min(1, "Slug is required"),
   shortIntro: z.string().optional(),
   packageOverview: z.string().optional(),
   packageMode: z.string().min(1, "Package mode is required"),
-  tourType: z.string().min(1, "Tour type is required"),
+  tourType: z.preprocess(
+    normalizeTourTypes,
+    z.array(z.string().min(1)).min(1, "Select at least one package type")
+  ),
   runs: z.string().min(1, "Runs is required"),
   runsCustom: z.string().optional(),
   countriesCovered: z.string().optional(),
@@ -224,6 +240,12 @@ export const supplierRelationshipStatusSchema = z.enum([
   "excellent",
 ]);
 
+export const supplierAdditionalContactSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  contact_number: z.string(),
+});
+
 export const createSupplierSchema = z.object({
   company_name: z.string().min(1, "Company name is required"),
   country: z.string().min(1, "Country is required"),
@@ -232,8 +254,10 @@ export const createSupplierSchema = z.object({
   relationship_status: supplierRelationshipStatusSchema.optional(),
   services_offered: z.string().optional().nullable(),
   contact_person: z.string().optional().nullable(),
+  whatsapp_number: z.string().optional().nullable(),
   email_address: z.string().optional().nullable(),
   contact_number: z.string().optional().nullable(),
+  additional_contacts: z.array(supplierAdditionalContactSchema).optional(),
   website: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
   problems_with_services: z.string().optional().nullable(),

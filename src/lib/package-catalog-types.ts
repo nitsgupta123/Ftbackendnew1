@@ -72,7 +72,7 @@ export const PACKAGE_CATALOG_CONFIG = {
     plural: "package types",
     title: "Package Type",
     addLabel: "Add Package Type",
-    description: "Tour types used on Package Basics, such as Leisure, Safari, and Cruise.",
+    description: "Tour types shown on the website, such as Group Tour, Small Group Tour, and Private Tour.",
   },
   theme: {
     kind: "theme" as const,
@@ -83,6 +83,6 @@ export const PACKAGE_CATALOG_CONFIG = {
     plural: "package themes",
     title: "Package Themes",
     addLabel: "Add Package Theme",
-    description: "Merchandising themes for packages, separate from categories and landing pages.",
+    description: "Themes shown on the website, such as Solo Tours, Family Friendly, and Honeymoon.",
   },
 } as const;

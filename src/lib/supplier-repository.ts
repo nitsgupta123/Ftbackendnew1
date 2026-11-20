@@ -9,6 +9,10 @@ import type {
   SuppliersStats,
   UpdateSupplierInput,
 } from "./supplier-types";
+import {
+  parseAdditionalContacts,
+  serializeAdditionalContacts,
+} from "./supplier-types";
 
 const TABLE = "suppliers";
 
@@ -43,8 +47,10 @@ function parseSupplierRow(row: RowDataPacket): SupplierRecord {
     relationship_status: row.relationship_status,
     services_offered: row.services_offered ?? null,
     contact_person: row.contact_person ?? null,
+    whatsapp_number: row.whatsapp_number ?? null,
     email_address: row.email_address ?? null,
     contact_number: row.contact_number ?? null,
+    additional_contacts: parseAdditionalContacts(row.additional_contacts),
     website: row.website ?? null,
     notes: row.notes ?? null,
     problems_with_services: row.problems_with_services ?? null,
@@ -94,9 +100,9 @@ export async function listSuppliers(
   if (search?.trim()) {
     const term = `%${search.trim()}%`;
     conditions.push(
-      `(company_name LIKE ? OR country LIKE ? OR city_tour_area LIKE ? OR contact_person LIKE ? OR email_address LIKE ? OR services_offered LIKE ? OR relationship_owner LIKE ? OR notes LIKE ?)`
+      `(company_name LIKE ? OR country LIKE ? OR city_tour_area LIKE ? OR contact_person LIKE ? OR whatsapp_number LIKE ? OR email_address LIKE ? OR contact_number LIKE ? OR CAST(additional_contacts AS CHAR) LIKE ? OR services_offered LIKE ? OR relationship_owner LIKE ? OR notes LIKE ?)`
     );
-    values.push(term, term, term, term, term, term, term, term);
+    values.push(term, term, term, term, term, term, term, term, term, term, term);
   }
 
   const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -110,6 +116,7 @@ export async function listSuppliers(
     "company_name",
     "services_offered",
     "contact_person",
+    "whatsapp_number",
     "email_address",
     "contact_number",
     "website",
@@ -234,10 +241,11 @@ export async function createSupplier(
   const result = await query<ResultSetHeader>(
     `INSERT INTO ${TABLE} (
       company_name, country, city_tour_area, status, relationship_status,
-      services_offered, contact_person, email_address, contact_number, website,
+      services_offered, contact_person, whatsapp_number, email_address, contact_number,
+      additional_contacts, website,
       notes, problems_with_services, account_details, tc_poc_fixed_departure,
       relationship_owner, date_added_updated, created_by, updated_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       companyName,
       country,
@@ -246,8 +254,10 @@ export async function createSupplier(
       input.relationship_status ?? "new",
       emptyToNull(input.services_offered),
       emptyToNull(input.contact_person),
+      emptyToNull(input.whatsapp_number),
       emptyToNull(input.email_address),
       emptyToNull(input.contact_number),
+      serializeAdditionalContacts(input.additional_contacts),
       emptyToNull(input.website),
       emptyToNull(input.notes),
       emptyToNull(input.problems_with_services),
@@ -288,8 +298,10 @@ export async function updateSupplier(
       relationship_status = ?,
       services_offered = ?,
       contact_person = ?,
+      whatsapp_number = ?,
       email_address = ?,
       contact_number = ?,
+      additional_contacts = ?,
       website = ?,
       notes = ?,
       problems_with_services = ?,
@@ -313,12 +325,18 @@ export async function updateSupplier(
       input.contact_person !== undefined
         ? emptyToNull(input.contact_person)
         : existing.contact_person,
+      input.whatsapp_number !== undefined
+        ? emptyToNull(input.whatsapp_number)
+        : existing.whatsapp_number,
       input.email_address !== undefined
         ? emptyToNull(input.email_address)
         : existing.email_address,
       input.contact_number !== undefined
         ? emptyToNull(input.contact_number)
         : existing.contact_number,
+      input.additional_contacts !== undefined
+        ? serializeAdditionalContacts(input.additional_contacts)
+        : serializeAdditionalContacts(existing.additional_contacts),
       input.website !== undefined ? emptyToNull(input.website) : existing.website,
       input.notes !== undefined ? emptyToNull(input.notes) : existing.notes,
       input.problems_with_services !== undefined

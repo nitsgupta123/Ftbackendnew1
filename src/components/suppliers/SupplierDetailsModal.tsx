@@ -159,8 +159,12 @@ export default function SupplierDetailsModal({
               />
               <DetailItem label="Website" value={display(supplier.website)} />
               <DetailItem
-                label="Point of Contact"
+                label="Main Point of Contact"
                 value={display(supplier.contact_person)}
+              />
+              <DetailItem
+                label="WhatsApp Number"
+                value={display(supplier.whatsapp_number)}
               />
               <DetailItem
                 label="TC POC (Fixed Departure)"
@@ -178,6 +182,26 @@ export default function SupplierDetailsModal({
                   value={display(supplier.contact_number)}
                 />
               </div>
+              {(supplier.additional_contacts?.length ?? 0) > 0 ? (
+                <div className="sm:col-span-2 space-y-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                    Additional Points of Contact
+                  </p>
+                  {supplier.additional_contacts.map((contact, index) => (
+                    <div
+                      key={`${contact.name}-${contact.email}-${index}`}
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                    >
+                      <DetailItem label="Name" value={display(contact.name)} />
+                      <DetailItem label="Email" value={display(contact.email)} />
+                      <DetailItem
+                        label="Contact Number"
+                        value={display(contact.contact_number)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </dl>
           </Section>
 

@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createSupplierSchema,
   type CreateSupplierFormValues,
 } from "@/lib/validation";
 import {
+  emptyAdditionalContact,
   SUPPLIER_RELATIONSHIP_OPTIONS,
   SUPPLIER_STATUS_OPTIONS,
   type SupplierRecord,
 } from "@/lib/supplier-types";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -75,6 +77,58 @@ function resolveDateAddedUpdated(supplier?: SupplierRecord | null): string {
   );
 }
 
+function formValuesFromSupplier(
+  supplier?: SupplierRecord | null
+): CreateSupplierFormValues {
+  if (!supplier) {
+    return {
+      date_added_updated: todayIsoDate(),
+      country: "",
+      status: "active",
+      city_tour_area: "",
+      relationship_status: "new",
+      company_name: "",
+      services_offered: "",
+      contact_person: "",
+      whatsapp_number: "",
+      email_address: "",
+      contact_number: "",
+      additional_contacts: [],
+      website: "",
+      notes: "",
+      problems_with_services: "",
+      account_details: "",
+      tc_poc_fixed_departure: "",
+      relationship_owner: "",
+    };
+  }
+
+  return {
+    date_added_updated: resolveDateAddedUpdated(supplier),
+    country: supplier.country,
+    status: supplier.status,
+    city_tour_area: supplier.city_tour_area ?? "",
+    relationship_status: supplier.relationship_status,
+    company_name: supplier.company_name,
+    services_offered: supplier.services_offered ?? "",
+    contact_person: supplier.contact_person ?? "",
+    whatsapp_number: supplier.whatsapp_number ?? "",
+    email_address: supplier.email_address ?? "",
+    contact_number: supplier.contact_number ?? "",
+    additional_contacts: (supplier.additional_contacts ?? []).map((contact) => ({
+      name: contact.name ?? "",
+      email: contact.email ?? "",
+      contact_number: contact.contact_number ?? "",
+    })),
+    website: supplier.website ?? "",
+    notes: supplier.notes ?? "",
+    problems_with_services: supplier.problems_with_services ?? "",
+    account_details: supplier.account_details ?? "",
+    tc_poc_fixed_departure: supplier.tc_poc_fixed_departure ?? "",
+    relationship_owner: supplier.relationship_owner ?? "",
+  };
+}
+
 export default function SupplierForm({
   initialData,
   isSaving = false,
@@ -88,70 +142,21 @@ export default function SupplierForm({
     handleSubmit,
     reset,
     setValue,
+    control,
     watch,
     formState: { errors },
   } = useForm<CreateSupplierFormValues>({
     resolver: zodResolver(createSupplierSchema),
-    defaultValues: {
-      date_added_updated: resolveDateAddedUpdated(initialData),
-      country: initialData?.country ?? "",
-      status: initialData?.status ?? "active",
-      city_tour_area: initialData?.city_tour_area ?? "",
-      relationship_status: initialData?.relationship_status ?? "new",
-      company_name: initialData?.company_name ?? "",
-      services_offered: initialData?.services_offered ?? "",
-      contact_person: initialData?.contact_person ?? "",
-      email_address: initialData?.email_address ?? "",
-      contact_number: initialData?.contact_number ?? "",
-      website: initialData?.website ?? "",
-      notes: initialData?.notes ?? "",
-      problems_with_services: initialData?.problems_with_services ?? "",
-      account_details: initialData?.account_details ?? "",
-      tc_poc_fixed_departure: initialData?.tc_poc_fixed_departure ?? "",
-      relationship_owner: initialData?.relationship_owner ?? "",
-    },
+    defaultValues: formValuesFromSupplier(initialData),
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "additional_contacts",
   });
 
   useEffect(() => {
-    if (initialData) {
-      reset({
-        date_added_updated: resolveDateAddedUpdated(initialData),
-        country: initialData.country,
-        status: initialData.status,
-        city_tour_area: initialData.city_tour_area ?? "",
-        relationship_status: initialData.relationship_status,
-        company_name: initialData.company_name,
-        services_offered: initialData.services_offered ?? "",
-        contact_person: initialData.contact_person ?? "",
-        email_address: initialData.email_address ?? "",
-        contact_number: initialData.contact_number ?? "",
-        website: initialData.website ?? "",
-        notes: initialData.notes ?? "",
-        problems_with_services: initialData.problems_with_services ?? "",
-        account_details: initialData.account_details ?? "",
-        tc_poc_fixed_departure: initialData.tc_poc_fixed_departure ?? "",
-        relationship_owner: initialData.relationship_owner ?? "",
-      });
-    } else {
-      reset({
-        date_added_updated: todayIsoDate(),
-        country: "",
-        status: "active",
-        city_tour_area: "",
-        relationship_status: "new",
-        company_name: "",
-        services_offered: "",
-        contact_person: "",
-        email_address: "",
-        contact_number: "",
-        website: "",
-        notes: "",
-        problems_with_services: "",
-        account_details: "",
-        tc_poc_fixed_departure: "",
-        relationship_owner: "",
-      });
-    }
+    reset(formValuesFromSupplier(initialData));
   }, [initialData, reset]);
 
   const servicesOffered = watch("services_offered") ?? "";
@@ -258,12 +263,12 @@ export default function SupplierForm({
         </div>
 
         <div>
-          <FieldLabel htmlFor="contact_person">Point of Contact Name</FieldLabel>
+          <FieldLabel htmlFor="contact_person">Main Point of Contact Name</FieldLabel>
           <Input
             id="contact_person"
             className={inputClass}
             {...register("contact_person")}
-            placeholder="Contact name(s)"
+            placeholder="Primary contact name"
           />
         </div>
 
@@ -274,6 +279,16 @@ export default function SupplierForm({
             className={inputClass}
             {...register("website")}
             placeholder="www.example.com"
+          />
+        </div>
+
+        <div>
+          <FieldLabel htmlFor="whatsapp_number">WhatsApp Number</FieldLabel>
+          <Input
+            id="whatsapp_number"
+            className={inputClass}
+            {...register("whatsapp_number")}
+            placeholder="+65 9123 4567"
           />
         </div>
 
@@ -294,9 +309,99 @@ export default function SupplierForm({
             id="contact_number"
             className={textareaClass}
             {...register("contact_number")}
-            placeholder="Phone / WhatsApp numbers"
+            placeholder="Phone numbers"
             rows={3}
           />
+        </div>
+
+        <div className="md:col-span-2 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#334155]">
+                Additional Points of Contact
+              </p>
+              <p className="mt-0.5 text-xs text-gray-500">
+                Optional contacts beyond the main point of contact.
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={() => append(emptyAdditionalContact())}
+              className="h-9 shrink-0 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-[#0B3A5C] hover:bg-[#F3F7FA]"
+            >
+              <Icon name="Plus" size={14} className="mr-1.5" />
+              Add Point of Contact
+            </Button>
+          </div>
+
+          {fields.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3 text-xs text-gray-500">
+              No additional contacts yet. Use Add Point of Contact to add Name, Email, and
+              Contact Number.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {fields.map((field, index) => (
+                <div
+                  key={field.id}
+                  className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4"
+                >
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                      Additional contact {index + 1}
+                    </p>
+                    <Button
+                      type="button"
+                      onClick={() => remove(index)}
+                      className="h-8 px-2.5 rounded-lg border border-transparent bg-transparent text-sm text-red-600 hover:bg-red-50"
+                      aria-label={`Remove additional contact ${index + 1}`}
+                    >
+                      <Icon name="Trash2" size={14} className="mr-1" />
+                      Remove
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                      <FieldLabel htmlFor={`additional_contacts.${index}.name`}>
+                        Name
+                      </FieldLabel>
+                      <Input
+                        id={`additional_contacts.${index}.name`}
+                        className={inputClass}
+                        {...register(`additional_contacts.${index}.name`)}
+                        placeholder="Contact name"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor={`additional_contacts.${index}.email`}>
+                        Email
+                      </FieldLabel>
+                      <Input
+                        id={`additional_contacts.${index}.email`}
+                        type="email"
+                        className={inputClass}
+                        {...register(`additional_contacts.${index}.email`)}
+                        placeholder="email@example.com"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel
+                        htmlFor={`additional_contacts.${index}.contact_number`}
+                      >
+                        Contact Number
+                      </FieldLabel>
+                      <Input
+                        id={`additional_contacts.${index}.contact_number`}
+                        className={inputClass}
+                        {...register(`additional_contacts.${index}.contact_number`)}
+                        placeholder="+65 9123 4567"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="md:col-span-2">

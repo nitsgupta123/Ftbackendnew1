@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Icon } from "../ui/icons";
@@ -12,12 +12,15 @@ import {
   type SupplierFormValues,
   type SupplierPackageFile,
 } from "@/lib/validation";
+import { PACKAGE_COUNTRIES } from "@/lib/package-destinations";
 import { uploadMediaFile } from "@/lib/media-api";
+import { cn } from "@/lib/utils";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Tooltip,
   TooltipContent,
@@ -90,6 +93,239 @@ const EMAIL_PLACEHOLDERS = [
   "operations@company.com",
 ];
 
+function matchingCountry(value: string): string | undefined {
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed) return undefined;
+  return PACKAGE_COUNTRIES.find((country) => country.toLowerCase() === trimmed);
+}
+
+function CountrySearchSelect({
+  id,
+  value,
+  onChange,
+  onBlur,
+  className,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  className: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const options = useMemo(() => {
+    const stored = value.trim();
+    if (stored && !matchingCountry(stored)) return [stored, ...PACKAGE_COUNTRIES];
+    return PACKAGE_COUNTRIES;
+  }, [value]);
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return options;
+    return options.filter((country) => country.toLowerCase().includes(query));
+  }, [options, search]);
+
+  const displayValue = matchingCountry(value) ?? value.trim();
+
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      listRef.current
+        ?.querySelector<HTMLElement>("[data-active='true']")
+        ?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeIndex, open, search]);
+
+  useEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    if (!list) return;
+    const onWheel = (event: WheelEvent) => {
+      if (list.scrollHeight <= list.clientHeight) return;
+      event.preventDefault();
+      event.stopPropagation();
+      list.scrollTop += event.deltaY;
+    };
+    list.addEventListener("wheel", onWheel, { passive: false });
+    return () => list.removeEventListener("wheel", onWheel);
+  }, [open]);
+
+  function indexOfValue(list: readonly string[]) {
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return 0;
+    const index = list.findIndex((country) => country.toLowerCase() === trimmed);
+    return index >= 0 ? index : 0;
+  }
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      setSearch("");
+      onBlur?.();
+      return;
+    }
+    setActiveIndex(indexOfValue(options));
+  }
+
+  function updateSearch(next: string) {
+    setSearch(next);
+    if (!next.trim()) {
+      setActiveIndex(indexOfValue(options));
+      return;
+    }
+    setActiveIndex(0);
+  }
+
+  function selectCountry(country: string) {
+    onChange(matchingCountry(country) ?? country);
+    handleOpenChange(false);
+  }
+
+  function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveIndex((index) => Math.min(index + 1, Math.max(filtered.length - 1, 0)));
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveIndex((index) => Math.max(index - 1, 0));
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const country = filtered[activeIndex];
+      if (country) selectCountry(country);
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      handleOpenChange(false);
+    }
+  }
+
+  return (
+    <div className="relative">
+      <Popover open={open} onOpenChange={handleOpenChange}>
+        <PopoverTrigger asChild>
+          <button
+            id={id}
+            type="button"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={`${id}-listbox`}
+            aria-haspopup="listbox"
+            aria-label="Supplier country"
+            className={cn(
+              className,
+              "flex cursor-pointer items-center text-left font-normal",
+              value.trim() ? "pr-16" : "pr-10"
+            )}
+          >
+            <span className={cn("min-w-0 flex-1 truncate", displayValue ? "text-gray-900" : "text-gray-400")}>
+              {displayValue || "Select country"}
+            </span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          side="bottom"
+          collisionPadding={8}
+          className="w-[var(--radix-popover-trigger-width)] bg-white p-2"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            searchRef.current?.focus();
+          }}
+          onWheel={(event) => event.stopPropagation()}
+        >
+          <div className="relative mb-2 shrink-0">
+            <Icon
+              name="Search"
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+            <Input
+              ref={searchRef}
+              type="text"
+              value={search}
+              onChange={(event) => updateSearch(event.target.value)}
+              onKeyDown={onSearchKeyDown}
+              placeholder="Search countries"
+              autoComplete="off"
+              aria-label="Search countries"
+              aria-controls={`${id}-listbox`}
+              aria-activedescendant={
+                filtered[activeIndex] ? `${id}-option-${activeIndex}` : undefined
+              }
+              className="h-9 rounded-[6px] border-[#D1D5DB] pr-3 pl-8 text-sm"
+            />
+          </div>
+          <div
+            ref={listRef}
+            id={`${id}-listbox`}
+            role="listbox"
+            aria-label="Countries"
+            className="max-h-[min(70vh,28rem)] overflow-y-scroll overscroll-contain pr-1"
+          >
+            {filtered.length === 0 ? (
+              <p className="px-2 py-3 text-xs text-gray-400">No matching country.</p>
+            ) : (
+              filtered.map((country, index) => {
+                const selected = country.toLowerCase() === value.trim().toLowerCase();
+                const active = index === activeIndex;
+                return (
+                  <button
+                    key={country}
+                    id={`${id}-option-${index}`}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    data-active={active ? "true" : "false"}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => selectCountry(country)}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-left text-sm transition-colors",
+                      selected
+                        ? "bg-[#F1F5F9] font-medium text-[#1F2A44]"
+                        : active
+                          ? "bg-[#F8FAFC] text-[#334155]"
+                          : "text-[#334155] hover:bg-[#F8FAFC]"
+                    )}
+                  >
+                    <span className="truncate">{country}</span>
+                    {selected ? <Icon name="Check" size={14} className="shrink-0 text-[#1F2A44]" /> : null}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+      <Icon
+        name="ChevronDown"
+        size={16}
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-gray-400"
+      />
+      {value.trim() ? (
+        <button
+          type="button"
+          aria-label="Clear supplier country"
+          className="absolute top-1/2 right-9 z-10 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+          onClick={() => onChange("")}
+        >
+          <Icon name="X" size={14} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export default function SupplierForm({
   onNext,
   onPrevious,
@@ -104,6 +340,7 @@ export default function SupplierForm({
     reset,
     watch,
     setValue,
+    control,
     formState: { errors },
   } = useForm<SupplierFormValues>({
     resolver: zodResolver(supplierFormSchema),
@@ -237,12 +474,18 @@ export default function SupplierForm({
                 <FieldLabel htmlFor="supplierCountry" helpKey="supplierCountry">
                   Supplier country
                 </FieldLabel>
-                <Input
-                  id="supplierCountry"
-                  type="text"
-                  placeholder="South Africa"
-                  className={inputClass}
-                  {...register("supplierCountry")}
+                <Controller
+                  control={control}
+                  name="supplierCountry"
+                  render={({ field }) => (
+                    <CountrySearchSelect
+                      id="supplierCountry"
+                      value={field.value ?? ""}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      className={inputClass}
+                    />
+                  )}
                 />
               </div>
 

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "../ui/icons";
-import { packageBasicsSchema, type PackageBasicsValues } from "@/lib/validation";
+import { normalizeTourTypes, packageBasicsSchema, type PackageBasicsValues } from "@/lib/validation";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
 import { listActiveCategories } from "@/lib/category-api";
 import { listActivePackageCatalog } from "@/lib/package-catalog-api";
@@ -338,7 +338,7 @@ export default function PackageBasicsForm({
       shortIntro: "",
       packageOverview: "",
       packageMode: "Enquiry first",
-      tourType: "Leisure",
+      tourType: [],
       runs: "Every day",
       runsCustom: "",
       countriesCovered: "",
@@ -366,7 +366,10 @@ export default function PackageBasicsForm({
 
   useEffect(() => {
     if (initialData) {
-      reset(initialData);
+      reset({
+        ...initialData,
+        tourType: normalizeTourTypes(initialData.tourType),
+      });
     }
   }, [initialData, reset]);
 
@@ -454,15 +457,15 @@ export default function PackageBasicsForm({
     };
   }, []);
 
-  const selectedTourType = watch("tourType");
+  const selectedTourTypes = normalizeTourTypes(watch("tourType"));
   const selectedThemes = watch("packageThemes") ?? [];
   const packageTypeOptions = useMemo(() => {
     const names = [...typeOptions];
-    if (selectedTourType && !names.includes(selectedTourType)) {
-      names.unshift(selectedTourType);
+    for (const type of selectedTourTypes) {
+      if (type && !names.includes(type)) names.push(type);
     }
-    return names;
-  }, [typeOptions, selectedTourType]);
+    return names.map((name) => ({ value: name, label: name }));
+  }, [typeOptions, selectedTourTypes]);
   const themeSelectOptions = useMemo(() => {
     const names = [...themeOptions];
     for (const theme of selectedThemes) {
@@ -833,45 +836,40 @@ export default function PackageBasicsForm({
                       : "No matching themes."
                   }
                   onChange={field.onChange}
-                  helperText="Audience and style tags. Manage the list under Packages → Settings → Package Themes. Separate from categories and landing pages."
+                  helperText="Themes from the website, including Solo Tours. A package can have more than one. Manage the list under Packages → Settings → Package Themes."
                 />
               )}
             />
           </div>
 
-          {/* Package type — below themes */}
-          <div className="mb-6 max-w-md">
-            <Label htmlFor="tourType" className={labelClass}>
-              Package type {requiredStar}
-            </Label>
-            <div className="relative">
-              <NativeSelect
-                id="tourType"
-                className={selectClass}
-                disabled={typesLoading}
-                {...register("tourType")}
-              >
-                <option value="">
-                  {typesLoading ? "Loading types…" : "Select type"}
-                </option>
-                {packageTypeOptions.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </NativeSelect>
-              <Icon
-                name="ChevronDown"
-                size={16}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-              />
-            </div>
+          {/* Package type — website tour types, including Group Tour */}
+          <div className="mb-6">
+            <Controller
+              control={control}
+              name="tourType"
+              render={({ field }) => (
+                <SearchableMultiSelect
+                  label="Package type"
+                  required
+                  options={packageTypeOptions}
+                  selectedValues={normalizeTourTypes(field.value)}
+                  loading={typesLoading}
+                  placeholder="Search types…"
+                  emptyMessage={
+                    typeOptions.length === 0
+                      ? "No active types. Add types in Package Type first."
+                      : "No matching types."
+                  }
+                  onChange={field.onChange}
+                  helperText="Tour types from the website, including Group Tour and Small Group Tour. A package can have more than one. Manage the list under Packages → Settings → Package Type."
+                />
+              )}
+            />
             {errors.tourType && (
-              <p className={errorClass}>{errors.tourType.message}</p>
+              <p className={errorClass}>
+                {errors.tourType.message ?? "Select at least one package type"}
+              </p>
             )}
-            <p className="text-xs text-gray-400 mt-2">
-              Managed under Packages → Settings → Package Type.
-            </p>
           </div>
 
           {/* Website landing pages from tbl_post (Deals, sales, luxury) */}

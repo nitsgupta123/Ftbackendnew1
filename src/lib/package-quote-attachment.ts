@@ -7,7 +7,7 @@ import type {
   ItineraryDay,
   PackageRecord,
 } from "./package-types";
-import type { PackageBasicsValues, SupplierPackageFile } from "./validation";
+import { formatTourTypes, type PackageBasicsValues, type SupplierPackageFile } from "./validation";
 import {
   HOTEL_CATEGORY_OPTIONS,
   inclusionImportantInfo,
@@ -179,7 +179,7 @@ function metaLine(basics: PackageBasicsValues | null | undefined, pkg: PackageRe
   const parts = [
     durationLabel(basics),
     [basics?.countriesCovered, basics?.citiesOrRegions].filter(Boolean).join(" · "),
-    basics?.tourType,
+    formatTourTypes(basics?.tourType),
     pkg.supplier_source?.supplierPackageName
       ? `Supplier package: ${pkg.supplier_source.supplierPackageName}`
       : "",
@@ -195,7 +195,7 @@ function renderOverview(
   addRow(rows, "Package name", basics?.packageTitle || pkg.package_title);
   addRow(rows, "Supplier package", pkg.supplier_source?.supplierPackageName);
   addRow(rows, "Duration", durationLabel(basics));
-  addRow(rows, "Package type", basics?.tourType);
+  addRow(rows, "Package type", formatTourTypes(basics?.tourType));
   addRow(rows, "Package themes", basics?.packageThemes?.filter(Boolean).join(", "));
   addRow(rows, "Package mode", basics?.packageMode);
   addRow(rows, "Runs", basics?.runsCustom || basics?.runs);

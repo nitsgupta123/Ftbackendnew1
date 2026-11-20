@@ -164,7 +164,7 @@ function mapTblPackageRow(row: RowDataPacket): PackageRecord {
       packageTitle: row.p_name ?? "",
       slug: row.p_slug ?? "",
       packageMode: "legacy",
-      tourType: "legacy",
+      tourType: ["legacy"],
       runs: "legacy",
       countriesCovered: row.desti_list || row.country_id || undefined,
       citiesOrRegions: row.day_night ?? undefined,

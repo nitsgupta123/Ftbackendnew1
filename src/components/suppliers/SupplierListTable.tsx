@@ -60,7 +60,8 @@ const SHEET_COLUMNS = [
   { key: "relationship_status", label: "Relationship Status", minWidth: "140px", sortable: true },
   { key: "company_name", label: "Company Name", minWidth: "180px", sortable: true },
   { key: "services_offered", label: "Services Offered", minWidth: "160px", sortable: true },
-  { key: "contact_person", label: "Point of Contact Name", minWidth: "160px", sortable: true },
+  { key: "contact_person", label: "Main Point of Contact", minWidth: "160px", sortable: true },
+  { key: "whatsapp_number", label: "WhatsApp Number", minWidth: "150px", sortable: true },
   { key: "email_address", label: "Email Address", minWidth: "180px", sortable: true },
   { key: "contact_number", label: "Contact Number", minWidth: "150px", sortable: true },
   { key: "website", label: "Website", minWidth: "150px", sortable: true },
@@ -418,6 +419,9 @@ export default function SupplierListTable({
                   </TableCell>
                   <TableCell className={bodyCellClass}>
                     <CellText value={display(supplier.contact_person)} />
+                  </TableCell>
+                  <TableCell className={bodyCellClass}>
+                    <CellText value={display(supplier.whatsapp_number)} />
                   </TableCell>
                   <TableCell className={bodyCellClass}>
                     <CellText value={display(supplier.email_address)} />

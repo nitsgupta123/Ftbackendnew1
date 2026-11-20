@@ -12,6 +12,77 @@ export type SupplierRelationshipStatus =
   | "good"
   | "excellent";
 
+export interface SupplierAdditionalContact {
+  name: string;
+  email: string;
+  contact_number: string;
+}
+
+export function emptyAdditionalContact(): SupplierAdditionalContact {
+  return { name: "", email: "", contact_number: "" };
+}
+
+export function normalizeAdditionalContact(
+  item: unknown
+): SupplierAdditionalContact | null {
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  const name = typeof record.name === "string" ? record.name.trim() : "";
+  const email = typeof record.email === "string" ? record.email.trim() : "";
+  const contact_number =
+    typeof record.contact_number === "string" ? record.contact_number.trim() : "";
+  if (!name && !email && !contact_number) return null;
+  return { name, email, contact_number };
+}
+
+export function parseAdditionalContacts(
+  raw: unknown
+): SupplierAdditionalContact[] {
+  if (raw == null || raw === "") return [];
+  let value: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(normalizeAdditionalContact)
+    .filter((item): item is SupplierAdditionalContact => item != null);
+}
+
+/** Serialize for DB storage; empty list becomes null. */
+export function serializeAdditionalContacts(
+  contacts: SupplierAdditionalContact[] | null | undefined
+): string | null {
+  if (!contacts?.length) return null;
+  const cleaned = contacts
+    .map(normalizeAdditionalContact)
+    .filter((item): item is SupplierAdditionalContact => item != null);
+  if (!cleaned.length) return null;
+  return JSON.stringify(cleaned);
+}
+
+export function formatAdditionalContactsSummary(
+  contacts: SupplierAdditionalContact[] | null | undefined
+): string {
+  if (!contacts?.length) return "";
+  return contacts
+    .map((contact, index) => {
+      const parts = [
+        contact.name || null,
+        contact.email || null,
+        contact.contact_number || null,
+      ].filter(Boolean);
+      if (!parts.length) return null;
+      return `Additional Contact ${index + 1}: ${parts.join(" · ")}`;
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
 export interface SupplierRecord {
   id: number;
   company_name: string;
@@ -21,8 +92,10 @@ export interface SupplierRecord {
   relationship_status: SupplierRelationshipStatus;
   services_offered: string | null;
   contact_person: string | null;
+  whatsapp_number: string | null;
   email_address: string | null;
   contact_number: string | null;
+  additional_contacts: SupplierAdditionalContact[];
   website: string | null;
   notes: string | null;
   problems_with_services: string | null;
@@ -44,8 +117,10 @@ export interface CreateSupplierInput {
   relationship_status?: SupplierRelationshipStatus;
   services_offered?: string | null;
   contact_person?: string | null;
+  whatsapp_number?: string | null;
   email_address?: string | null;
   contact_number?: string | null;
+  additional_contacts?: SupplierAdditionalContact[] | null;
   website?: string | null;
   notes?: string | null;
   problems_with_services?: string | null;
@@ -63,8 +138,10 @@ export interface UpdateSupplierInput {
   relationship_status?: SupplierRelationshipStatus;
   services_offered?: string | null;
   contact_person?: string | null;
+  whatsapp_number?: string | null;
   email_address?: string | null;
   contact_number?: string | null;
+  additional_contacts?: SupplierAdditionalContact[] | null;
   website?: string | null;
   notes?: string | null;
   problems_with_services?: string | null;
@@ -83,6 +160,7 @@ export const SUPPLIER_SORT_FIELDS = [
   "company_name",
   "services_offered",
   "contact_person",
+  "whatsapp_number",
   "email_address",
   "contact_number",
   "website",
@@ -175,7 +253,8 @@ export const SUPPLIER_SORT_OPTIONS = [
   { value: "city_tour_area", label: "City / Tour Area" },
   { value: "relationship_status", label: "Relationship status" },
   { value: "services_offered", label: "Services offered" },
-  { value: "contact_person", label: "Point of contact" },
+  { value: "contact_person", label: "Main point of contact" },
+  { value: "whatsapp_number", label: "WhatsApp number" },
   { value: "email_address", label: "Email address" },
   { value: "contact_number", label: "Contact number" },
   { value: "website", label: "Website" },
@@ -387,10 +466,14 @@ export function buildSupplierSummary(supplier: SupplierRecord): string {
       ? `Services Offered: ${supplier.services_offered}`
       : null,
     supplier.contact_person
-      ? `Point of Contact Name: ${supplier.contact_person}`
+      ? `Main Point of Contact Name: ${supplier.contact_person}`
+      : null,
+    supplier.whatsapp_number
+      ? `WhatsApp Number: ${supplier.whatsapp_number}`
       : null,
     supplier.email_address ? `Email Address: ${supplier.email_address}` : null,
     supplier.contact_number ? `Contact Number: ${supplier.contact_number}` : null,
+    formatAdditionalContactsSummary(supplier.additional_contacts) || null,
     supplier.website ? `Website: ${supplier.website}` : null,
     supplier.notes ? `Notes: ${supplier.notes}` : null,
     supplier.problems_with_services

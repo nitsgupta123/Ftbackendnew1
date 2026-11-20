@@ -9,6 +9,7 @@ import type {
   SeoData,
 } from "./package-types";
 import {
+  formatTourTypes,
   normalizeSupplierFormValues,
   type PackageBasicsValues,
   type SupplierFormValues,
@@ -316,7 +317,7 @@ function isBasicsComplete(basics: PackageBasicsValues | null | undefined): boole
     filled(data.shortIntro) ||
     filled(data.packageOverview) ||
     filled(data.packageMode) ||
-    filled(data.tourType) ||
+    filled(formatTourTypes(data.tourType)) ||
     filled(data.runs) ||
     filled(data.countriesCovered) ||
     filled(data.citiesOrRegions) ||
