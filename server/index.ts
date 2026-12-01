@@ -17,6 +17,8 @@ import { registerPackageTemplateRoutes } from "./routes/package-templates";
 import { registerBlogRoutes } from "./routes/blogs";
 import { registerBlogCategoryRoutes } from "./routes/blog-categories";
 import { registerPageRoutes } from "./routes/pages";
+import { registerContentQualityRoutes } from "./routes/content-quality";
+import { warmContentQuality } from "./lib/content-quality";
 import { registerDashboardRoutes } from "./routes/dashboard";
 import { registerEnquiryRoutes } from "./routes/enquiries";
 import { registerSettingsRoutes } from "./routes/settings";
@@ -100,6 +102,9 @@ async function buildServer() {
   await app.register(registerBlogRoutes, { prefix: "/api/blogs" });
   await app.register(registerBlogCategoryRoutes, { prefix: "/api/blog-categories" });
   await app.register(registerPageRoutes, { prefix: "/api/pages" });
+  await app.register(registerContentQualityRoutes, {
+    prefix: "/api/content-quality",
+  });
   await app.register(registerDashboardRoutes, { prefix: "/api/dashboard" });
   await app.register(registerEnquiryRoutes, { prefix: "/api/enquiries" });
   await app.register(registerSettingsRoutes, { prefix: "/api/settings" });
@@ -156,6 +161,7 @@ async function start() {
     await app.listen({ port: PORT, host: HOST });
     app.log.info(`Fastify API running at http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`);
     startBlogPublishScheduler(app.log);
+    warmContentQuality();
   } catch (error) {
     app.log.error(error);
     process.exit(1);

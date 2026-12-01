@@ -19,6 +19,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import FormSection from "@/components/ui/form-section";
+import ContentQualityPanel from "@/components/ui/content-quality-panel";
 import FormActionBar from "@/components/ui/form-action-bar";
 import SlugAvailabilityHint from "@/components/ui/slug-availability-hint";
 import { useSlugAvailability } from "@/components/ui/use-slug-availability";
@@ -290,6 +291,7 @@ export default function BlogForm({
               )}
             />
           </div>
+          <ContentQualityPanel html={contentValue} className="mt-3" />
           </FormSection>
 
         </div>
