@@ -45,21 +45,21 @@ export default function NewPagePage() {
     >
       <div className="mb-6">
         <div className="flex items-center gap-2.5">
-          <Icon name="Pencil" size={22} className="text-[#555E69]" />
-          <h1 className="text-xl font-semibold text-[#555E69] tracking-tight">Create New Page</h1>
+          <Icon name="Pencil" size={22} className="text-ink-muted" />
+          <h1 className="text-xl font-semibold text-ink-muted tracking-tight">Create New Page</h1>
         </div>
-        <p className="text-sm text-gray-500 mt-2 ml-[30px]">
+        <p className="text-sm text-ink-muted mt-2 ml-[30px]">
           Create a new CMS page with SEO metadata, navigation settings, and content.
         </p>
       </div>
 
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+        <div className="mb-4 px-4 py-3 rounded-lg bg-danger-soft text-danger border border-red-100 text-sm">
           {error}
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-6">
+      <div className="pb-2">
         <PageForm
           isSaving={isSaving}
           onSubmit={handleSubmit}

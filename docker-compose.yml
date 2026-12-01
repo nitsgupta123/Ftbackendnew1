@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: fz
+      MYSQL_DATABASE: fayyaz_new
       MYSQL_USER: fz
       MYSQL_PASSWORD: fz
     ports:
@@ -28,7 +28,7 @@ services:
       DB_PORT: "3306"
       DB_USER: fz
       DB_PASSWORD: fz
-      DB_NAME: fz
+      DB_NAME: fayyaz_new
       API_PORT: "4000"
       API_HOST: "0.0.0.0"
       CORS_ORIGIN: "http://localhost:3000,http://127.0.0.1:3000"

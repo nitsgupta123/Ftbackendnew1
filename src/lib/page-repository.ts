@@ -52,6 +52,13 @@ async function listExistingSlugs(excludeId?: number): Promise<string[]> {
   return rows.map((r) => r.slug as string);
 }
 
+export async function isPageSlugTaken(slug: string, excludeId?: number): Promise<boolean> {
+  const normalized = slugify(slug);
+  if (!normalized) return false;
+  const existing = await listExistingSlugs(excludeId);
+  return existing.some((s) => s.toLowerCase() === normalized);
+}
+
 export async function resolvePageSlug(
   title: string,
   requestedSlug?: string,

@@ -9,6 +9,7 @@ import type {
 import { AUDIT_USER_HEADER } from "./audit-context";
 import { getStoredToken, getStoredUser } from "./auth-storage";
 import { parseApiResponse } from "./parse-api-response";
+import type { SlugAvailabilityResult } from "./slug";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
@@ -55,6 +56,19 @@ export async function listBlogPosts(
     headers: requestHeaders(),
   });
   return parseApiResponse<ListBlogPostsResult>(response);
+}
+
+export async function checkBlogSlugAvailability(
+  slug: string,
+  excludeId?: number
+): Promise<SlugAvailabilityResult> {
+  const search = new URLSearchParams({ slug });
+  if (excludeId) search.set("excludeId", String(excludeId));
+  const response = await fetch(apiUrl(`/api/blogs/slug-availability?${search.toString()}`), {
+    cache: "no-store",
+    headers: requestHeaders(),
+  });
+  return parseApiResponse<SlugAvailabilityResult>(response);
 }
 
 export async function getBlogStats(): Promise<BlogStats> {

@@ -11,8 +11,8 @@ import type {
   MetricCount,
 } from "./dashboard-types";
 
-const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fz";
-const DB = process.env.DB_NAME ?? "fz";
+const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fayyaz_new";
+const DB = process.env.DB_NAME ?? "fayyaz_new";
 
 function calcPercentChange(current: number, previous: number): number {
   if (previous === 0) {
@@ -155,6 +155,11 @@ function formatChartLabel(value: unknown): string {
     }
   }
   return String(value ?? "");
+}
+
+function activityIso(value: unknown): string {
+  const date = value instanceof Date ? value : new Date(String(value ?? ""));
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 }
 
 function getSgtDayKey(date: Date): string {
@@ -309,7 +314,7 @@ async function getRecentActivities(limit = 5): Promise<DashboardActivity[]> {
     ...packages.map((row) => ({
       id: `package-${row.id}`,
       title: `Package "${String(row.title ?? "Untitled")}" updated`,
-      occurredAt: new Date(row.occurred_at).toISOString(),
+      occurredAt: activityIso(row.occurred_at),
       createdBy: asAuditName(row.created_by),
       updatedBy: asAuditName(row.updated_by) ?? asAuditName(row.created_by),
       icon: "Package",
@@ -320,7 +325,7 @@ async function getRecentActivities(limit = 5): Promise<DashboardActivity[]> {
     ...blogs.map((row) => ({
       id: `blog-${row.id}`,
       title: `Blog post "${String(row.title)}" ${row.status === "published" ? "published" : "updated"}`,
-      occurredAt: new Date(row.occurred_at).toISOString(),
+      occurredAt: activityIso(row.occurred_at),
       createdBy: asAuditName(row.created_by),
       updatedBy: asAuditName(row.updated_by),
       icon: "FileText",
@@ -331,7 +336,7 @@ async function getRecentActivities(limit = 5): Promise<DashboardActivity[]> {
     ...destinations.map((row) => ({
       id: `destination-${row.id}`,
       title: `Destination "${String(row.title)}" added`,
-      occurredAt: new Date(row.occurred_at).toISOString(),
+      occurredAt: activityIso(row.occurred_at),
       createdBy: null,
       updatedBy: null,
       icon: "MapPin",
@@ -342,17 +347,18 @@ async function getRecentActivities(limit = 5): Promise<DashboardActivity[]> {
     ...testimonials.map((row) => ({
       id: `testimonial-${row.id}`,
       title: `Testimonial from ${String(row.title)} approved`,
-      occurredAt: new Date(row.occurred_at).toISOString(),
+      occurredAt: activityIso(row.occurred_at),
       createdBy: null,
       updatedBy: null,
       icon: "Star",
       iconBg: "bg-amber-50",
-      iconColor: "text-amber-500",
+      iconColor: "text-brand",
       status: "Published" as const,
     })),
   ];
 
   return activities
+    .filter((activity) => activity.occurredAt !== "")
     .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
     .slice(0, limit);
 }
@@ -372,7 +378,7 @@ function buildContentSummary(stats: DashboardStats): ContentSummaryItem[] {
       icon: "Package",
       iconColor: "text-violet-500",
     },
-    { label: "Blogs", value: stats.blogs.total, icon: "FileText", iconColor: "text-yellow-500" },
+    { label: "Blogs", value: stats.blogs.total, icon: "FileText", iconColor: "text-brand" },
     {
       label: "Products",
       value: stats.products.total,
@@ -383,7 +389,7 @@ function buildContentSummary(stats: DashboardStats): ContentSummaryItem[] {
       label: "Testimonials",
       value: stats.testimonials.total,
       icon: "Star",
-      iconColor: "text-amber-500",
+      iconColor: "text-brand",
     },
   ];
 }

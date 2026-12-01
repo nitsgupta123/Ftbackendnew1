@@ -1,7 +1,7 @@
 -- Expand supplier relationship_status ENUM to match product badges
 -- Idempotent for MySQL 8+: re-applying with the same ENUM definition is safe
 
-USE fz;
+USE fayyaz_new;
 
 ALTER TABLE suppliers
   MODIFY COLUMN relationship_status ENUM(

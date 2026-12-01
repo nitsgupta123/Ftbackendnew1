@@ -36,7 +36,7 @@ export default function PageModulePage({
   if (!config) {
     return (
       <AdminShell breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Pages", href: "/pages/all" }]}>
-        <div className="p-12 text-center text-sm text-gray-500">Loading…</div>
+        <div className="p-12 text-center text-sm text-ink-muted">Loading…</div>
       </AdminShell>
     );
   }

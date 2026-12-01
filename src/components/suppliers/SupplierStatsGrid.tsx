@@ -1,7 +1,7 @@
 import { Icon } from "@/components/ui/icons";
 import type { SuppliersStats } from "@/lib/supplier-types";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 
 interface SupplierStatsGridProps {
   stats: SuppliersStats | null;
@@ -24,7 +24,7 @@ function StatCard({
   const color = accent ?? GOLD;
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-[#E8ECF0] bg-white px-4 py-4 shadow-sm transition hover:border-[#D6DEE8] hover:shadow-md">
+    <div className="group relative overflow-hidden rounded-xl border border-line bg-surface px-4 py-4 transition hover:border-line hover:shadow-md">
       <div
         className="absolute inset-y-0 left-0 w-1 rounded-l-2xl"
         style={{ backgroundColor: color }}
@@ -41,14 +41,14 @@ function StatCard({
           <Icon name={icon} size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted">
             {label}
           </p>
-          <p className="mt-0.5 text-2xl font-semibold leading-none tracking-tight text-[#1F2A44]">
+          <p className="mt-0.5 text-2xl font-semibold leading-none tracking-tight text-ink">
             {value}
           </p>
           {hint ? (
-            <p className="mt-1.5 truncate text-xs text-gray-400">{hint}</p>
+            <p className="mt-1.5 truncate text-xs text-ink-subtle">{hint}</p>
           ) : null}
         </div>
       </div>
@@ -61,7 +61,7 @@ export default function SupplierStatsGrid({
   loading = false,
 }: SupplierStatsGridProps) {
   const busy = loading;
-  const format = (n: number) => (busy ? "—" : n.toLocaleString());
+  const format = (n: number) => (busy ? "â€”" : n.toLocaleString());
 
   return (
     <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">

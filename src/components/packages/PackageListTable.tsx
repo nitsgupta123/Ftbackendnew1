@@ -24,11 +24,11 @@ import {
 } from "@/components/ui/table";
 
 const STATUS_STYLES: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-600",
-  pending_review: "bg-amber-50 text-amber-700",
-  published: "bg-emerald-50 text-emerald-700",
+  draft: "bg-surface-muted text-ink-soft",
+  pending_review: "bg-warning-soft text-warning",
+  published: "bg-success-soft text-success",
   archived: "bg-slate-100 text-slate-600",
-  deleted: "bg-red-50 text-red-600"
+  deleted: "bg-danger-soft text-danger"
 };
 
 interface PackageListTableProps {
@@ -45,15 +45,15 @@ interface PackageListTableProps {
 }
 
 const actionIconClass =
-"inline-flex items-center justify-center size-8 rounded-lg border border-[#E5E7EB] bg-white text-[#B48A2C] hover:bg-gray-50 hover:text-[#9A7424] disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
+"inline-flex items-center justify-center size-8 rounded-lg border border-line bg-surface text-brand hover:bg-surface-muted hover:text-brand disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
 
 const actionLinkClass =
-"text-[#B48A2C] font-medium hover:underline";
+"text-brand font-medium hover:underline";
 
 function formatUpdatedTimeAndName(pkg: PackageRecord): string {
-  if (!pkg.updated_at) return "—";
+  if (!pkg.updated_at) return "â€”";
   const time = formatPackageTime(pkg.updated_at);
-  return pkg.updated_by ? `${time} · ${pkg.updated_by}` : time;
+  return pkg.updated_by ? `${time} Â· ${pkg.updated_by}` : time;
 }
 
 function getPackageDisplayId(pkg: PackageRecord): string {
@@ -80,7 +80,7 @@ function PackageNameButton({
       <span className={`block w-full max-w-full whitespace-normal break-words leading-snug ${titleClassName}`}>
         {pkg.package_title || "Untitled package"}
       </span>
-      <span className="block w-full max-w-full whitespace-normal break-all text-xs text-gray-400 mt-0.5 leading-snug">
+      <span className="block w-full max-w-full whitespace-normal break-all text-xs text-ink-subtle mt-0.5 leading-snug">
         {getPackageDisplayId(pkg)}
       </span>
     </Button>
@@ -179,7 +179,7 @@ export default function PackageListTable({
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-8 text-center text-sm text-gray-500">
+      <div className="bg-surface rounded-xl border border-line p-8 text-center text-sm text-ink-muted">
         Loading packages from API...
       </div>);
 
@@ -187,11 +187,11 @@ export default function PackageListTable({
 
   if (!packages.length) {
     return (
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-8 text-center">
-        <p className="text-sm text-gray-500">{emptyMessage}</p>
+      <div className="bg-surface rounded-xl border border-line p-8 text-center">
+        <p className="text-sm text-ink-muted">{emptyMessage}</p>
         <Link
           href="/add-package"
-          className="inline-flex mt-4 h-10 px-5 items-center text-sm font-medium text-white bg-[#B48A2C] rounded-lg hover:bg-[#B48A2C]/90">
+          className="inline-flex mt-4 h-10 px-5 items-center text-sm font-medium text-white bg-brand rounded-lg hover:bg-brand/90">
           
           Add New Package
         </Link>
@@ -206,19 +206,19 @@ export default function PackageListTable({
           pkg={selectedPackage}
           onClose={() => setSelectedPackage(null)} />
         
-      <div className="rounded-2xl border border-[#E8ECF4] bg-white shadow-sm overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-b border-[#EEF2F7]">
-          <h3 className="text-base font-semibold text-[#111827]">Recent Packages</h3>
+      <div className="rounded-xl border border-line bg-surface overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-b border-line">
+          <h3 className="text-base font-semibold text-ink">Recent Packages</h3>
           <Link
               href="/packages/all"
-              className="text-xs font-medium text-[#B48A2C] hover:underline">
+              className="text-xs font-medium text-brand hover:underline">
               
             View all packages
           </Link>
         </div>
         <Table className="w-full table-fixed text-sm">
-            <TableHeader className="bg-[#F9FAFB] border-b border-[#E5E7EB]">
-              <TableRow className="text-left text-xs font-medium text-[#6B7280]">
+            <TableHeader className="bg-surface-muted border-b border-line">
+              <TableRow className="text-left text-xs font-medium text-ink-muted">
                 <TableHead className="px-3 py-2">Package Name</TableHead>
                 <TableHead className="px-3 py-2">Source</TableHead>
                 <TableHead className="px-3 py-2">Destination</TableHead>
@@ -228,7 +228,7 @@ export default function PackageListTable({
                 <TableHead className="px-3 py-2">Actions</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-[#EEF2F7]">
+            <TableBody className="divide-y divide-line">
               {packages.slice(0, 5).map((pkg) => {
                   const statusText = pkg.status.replaceAll("_", " ");
                   const destination =
@@ -238,48 +238,48 @@ export default function PackageListTable({
                   const editHref = getPackageEditHref(pkg);
 
                   return (
-                    <TableRow key={getPackageRecordKey(pkg)} className="hover:bg-[#FAFBFD]">
+                    <TableRow key={getPackageRecordKey(pkg)} className="hover:bg-surface-muted">
                     <TableCell className="w-[35%] px-3 py-3 whitespace-normal">
                       <PackageNameButton
                         pkg={pkg}
                         onClick={() => setSelectedPackage(pkg)}
-                        titleClassName="font-medium text-[#111827] group-hover:text-[#B48A2C] transition-colors"
+                        titleClassName="font-medium text-ink group-hover:text-brand transition-colors"
                       />
                     </TableCell>
                     <TableCell className="px-3 py-3">
-                      <span className="inline-flex px-2 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+                      <span className="inline-flex px-2 py-1 rounded-full text-[10.5px] font-medium bg-slate-100 text-slate-600">
                         {isWizardPackage(pkg) ? "Wizard" : "Legacy"}
                       </span>
                     </TableCell>
-                    <TableCell className="px-3 py-3 whitespace-normal break-words text-[#4B5563]">{destination}</TableCell>
+                    <TableCell className="px-3 py-3 whitespace-normal break-words text-ink-soft">{destination}</TableCell>
                     <TableCell className="px-3 py-3">
                       <span
-                          className={`inline-flex px-2 py-1 rounded-full text-[11px] font-medium ${
+                          className={`inline-flex px-2 py-1 rounded-full text-[10.5px] font-medium ${
                           STATUS_STYLES[pkg.status] ?? STATUS_STYLES.draft}`
                           }>
                           
                         {statusText}
                       </span>
                     </TableCell>
-                    <TableCell className="px-3 py-3 whitespace-normal text-[#6B7280]">
-                      <span className="block">{pkg.created_by ?? "—"}</span>
-                      <span className="block text-xs text-gray-400 mt-0.5">
+                    <TableCell className="px-3 py-3 whitespace-normal text-ink-muted">
+                      <span className="block">{pkg.created_by ?? "â€”"}</span>
+                      <span className="block text-xs text-ink-subtle mt-0.5">
                         {formatPackageDate(pkg.created_at)}
                       </span>
                     </TableCell>
-                    <TableCell className="px-3 py-3 whitespace-normal text-[#6B7280]">
+                    <TableCell className="px-3 py-3 whitespace-normal text-ink-muted">
                       <span className="block">{formatPackageDate(pkg.updated_at)}</span>
-                      <span className="block text-xs text-gray-400 mt-0.5">
+                      <span className="block text-xs text-ink-subtle mt-0.5">
                         {formatUpdatedTimeAndName(pkg)}
                       </span>
                     </TableCell>
                     <TableCell className="px-3 py-3">
-                      <div className="flex items-center gap-2 text-[#6B7280]">
-                        <Link href={editHref} className="hover:text-[#111827]" title="Open">
+                      <div className="flex items-center gap-2 text-ink-muted">
+                        <Link href={editHref} className="hover:text-ink" title="Open">
                           <Icon name="EyeIcon" size={14} />
                         </Link>
                         {isWizardPackage(pkg) &&
-                          <Link href={editHref} className="hover:text-[#111827]" title="Edit">
+                          <Link href={editHref} className="hover:text-ink" title="Edit">
                             <Icon name="FileText" size={14} />
                           </Link>
                           }
@@ -301,10 +301,10 @@ export default function PackageListTable({
         pkg={selectedPackage}
         onClose={() => setSelectedPackage(null)} />
       
-    <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-xl border border-line overflow-hidden">
       <Table className="w-full table-fixed text-sm">
-          <TableHeader className="bg-[#F9FAFB] border-b border-[#E5E7EB]">
-            <TableRow className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <TableHeader className="bg-surface-muted border-b border-line">
+            <TableRow className="text-left text-xs font-semibold text-ink-muted uppercase tracking-wide">
               <TableHead className="px-3 py-2">Package</TableHead>
               <TableHead className="px-3 py-2">Source</TableHead>
               {showSupplier && <TableHead className="px-3 py-2">Supplier</TableHead>}
@@ -316,18 +316,18 @@ export default function PackageListTable({
               <TableHead className="px-3 py-2">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="divide-y divide-gray-100">
+          <TableBody className="divide-y divide-line">
             {packages.map((pkg) => {
                 const editHref = getPackageEditHref(pkg);
                 const wizard = isWizardPackage(pkg);
 
                 return (
-                  <TableRow key={getPackageRecordKey(pkg)} className="hover:bg-gray-50/80">
+                  <TableRow key={getPackageRecordKey(pkg)} className="hover:bg-surface-muted/80">
                   <TableCell className="w-[35%] px-3 py-3 whitespace-normal">
                     <PackageNameButton
                       pkg={pkg}
                       onClick={() => setSelectedPackage(pkg)}
-                      titleClassName="font-semibold text-[#1F2A44] group-hover:text-[#B48A2C] transition-colors"
+                      titleClassName="font-semibold text-ink group-hover:text-brand transition-colors"
                     />
                   </TableCell>
                   <TableCell className="px-3 py-3">
@@ -336,8 +336,8 @@ export default function PackageListTable({
                     </span>
                   </TableCell>
                   {showSupplier &&
-                    <TableCell className="px-3 py-3 whitespace-normal break-words text-gray-600">
-                      {pkg.supplier_name || "—"}
+                    <TableCell className="px-3 py-3 whitespace-normal break-words text-ink-soft">
+                      {pkg.supplier_name || "â€”"}
                     </TableCell>
                     }
                   <TableCell className="px-3 py-3">
@@ -349,27 +349,27 @@ export default function PackageListTable({
                       {pkg.status.replace("_", " ")}
                     </span>
                   </TableCell>
-                  <TableCell className="px-3 py-3 text-gray-600">{pkg.current_step}/14</TableCell>
+                  <TableCell className="px-3 py-3 text-ink-soft">{pkg.current_step}/14</TableCell>
                   {showValidity &&
-                    <TableCell className="px-3 py-3 whitespace-normal text-gray-600">
-                      {(pkg.supplier_source as { validityTo?: string } | null)?.validityTo || "—"}
+                    <TableCell className="px-3 py-3 whitespace-normal text-ink-soft">
+                      {(pkg.supplier_source as { validityTo?: string } | null)?.validityTo || "â€”"}
                     </TableCell>
                     }
-                  <TableCell className="px-3 py-3 whitespace-normal text-gray-600">
-                    <span className="block">{pkg.created_by ?? "—"}</span>
-                    <span className="block text-xs text-gray-400 mt-0.5">
+                  <TableCell className="px-3 py-3 whitespace-normal text-ink-soft">
+                    <span className="block">{pkg.created_by ?? "â€”"}</span>
+                    <span className="block text-xs text-ink-subtle mt-0.5">
                       {formatPackageDate(pkg.created_at)}
                     </span>
                   </TableCell>
-                  <TableCell className="px-3 py-3 whitespace-normal text-gray-500">
+                  <TableCell className="px-3 py-3 whitespace-normal text-ink-muted">
                     <span className="block">{formatPackageDate(pkg.updated_at)}</span>
-                    <span className="block text-xs text-gray-400 mt-0.5">
+                    <span className="block text-xs text-ink-subtle mt-0.5">
                       {formatUpdatedTimeAndName(pkg)}
                     </span>
                   </TableCell>
                   <TableCell className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                     {readOnly && !wizard ?
-                      <span className="text-gray-400">Legacy</span> :
+                      <span className="text-ink-subtle">Legacy</span> :
                       fullActions ?
                       <PackageRowActions
                         pkg={pkg}

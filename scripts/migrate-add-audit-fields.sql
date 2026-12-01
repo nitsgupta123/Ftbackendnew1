@@ -1,12 +1,12 @@
 -- Add package audit metadata columns to add_package (idempotent for existing databases)
 -- Run: node scripts/run-migrate-audit.mjs
 
-USE fz;
+USE fayyaz_new;
 
 SET @has_created_by := (
   SELECT COUNT(*)
   FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = 'fz'
+  WHERE TABLE_SCHEMA = 'fayyaz_new'
     AND TABLE_NAME = 'add_package'
     AND COLUMN_NAME = 'created_by'
 );
@@ -23,7 +23,7 @@ DEALLOCATE PREPARE stmt;
 SET @has_updated_by := (
   SELECT COUNT(*)
   FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = 'fz'
+  WHERE TABLE_SCHEMA = 'fayyaz_new'
     AND TABLE_NAME = 'add_package'
     AND COLUMN_NAME = 'updated_by'
 );
@@ -40,7 +40,7 @@ DEALLOCATE PREPARE stmt;
 SET @has_idx_created_by := (
   SELECT COUNT(*)
   FROM information_schema.STATISTICS
-  WHERE TABLE_SCHEMA = 'fz'
+  WHERE TABLE_SCHEMA = 'fayyaz_new'
     AND TABLE_NAME = 'add_package'
     AND INDEX_NAME = 'idx_add_package_created_by'
 );
@@ -57,7 +57,7 @@ DEALLOCATE PREPARE stmt;
 SET @has_idx_updated_by := (
   SELECT COUNT(*)
   FROM information_schema.STATISTICS
-  WHERE TABLE_SCHEMA = 'fz'
+  WHERE TABLE_SCHEMA = 'fayyaz_new'
     AND TABLE_NAME = 'add_package'
     AND INDEX_NAME = 'idx_add_package_updated_by'
 );

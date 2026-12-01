@@ -170,7 +170,7 @@ const html = `<!DOCTYPE html>
     }</p>
     <dl>
       <dt>Product</dt><dd>Staff admin panel (not the public website)</dd>
-      <dt>Codebase</dt><dd>ftadmin — Next.js UI + Fastify API + MySQL <code>fz</code></dd>
+      <dt>Codebase</dt><dd>ftadmin — Next.js UI + Fastify API + MySQL <code>fayyaz_new</code></dd>
       <dt>Production URL</dt><dd>https://fayyaz.travel/panel/</dd>
       <dt>API service</dt><dd>ftbackend (default port 4000)</dd>
       <dt>Document date</dt><dd>14 August 2026</dd>

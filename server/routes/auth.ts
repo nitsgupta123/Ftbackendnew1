@@ -17,10 +17,32 @@ import { loginSchema, signupSchema } from "../../src/lib/auth-validation";
 import { isEmailConfigured } from "../../src/lib/email";
 import { sendAdminVerificationEmail } from "../../src/lib/verification-email";
 import { sendRouteError } from "../lib/errors";
+import { enforceRateLimit } from "../lib/rate-limit";
 import { z } from "zod";
 
 const INVALID_CREDENTIALS = "Invalid email or password";
 const VERIFY_EMAIL_FIRST = "Please verify your email before signing in";
+
+const MINUTE = 60 * 1000;
+
+/**
+ * The first signup becomes a verified Super Admin. That is only acceptable
+ * outside production, or when an operator explicitly opts in.
+ */
+function bootstrapSignupAllowed(): boolean {
+  const flag = process.env.ALLOW_BOOTSTRAP_SIGNUP?.trim().toLowerCase();
+  if (flag === "true") return true;
+  if (flag === "false") return false;
+  return process.env.NODE_ENV !== "production";
+}
+
+/** Preview links are only exposed outside production (dev mail preview). */
+function exposePreview(previewUrl?: string): string | undefined {
+  if (process.env.NODE_ENV === "production" && process.env.API_EXPOSE_ERRORS !== "true") {
+    return undefined;
+  }
+  return previewUrl;
+}
 
 const verifyEmailSchema = z.object({
   token: z.string().min(1, "Verification token is required"),
@@ -33,6 +55,13 @@ const resendSchema = z.object({
 export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
   app.post("/signup", async (request, reply) => {
     try {
+      const limited = enforceRateLimit(request, reply, {
+        scope: "signup",
+        limit: 5,
+        windowMs: 60 * MINUTE,
+      });
+      if (limited) return limited;
+
       const parsed = signupSchema.safeParse(request.body);
       if (!parsed.success) {
         return reply.status(400).send({
@@ -53,6 +82,12 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
 
       // Bootstrap: first account is auto-verified so the system can be set up.
       if (verifiedCount === 0 && !existing) {
+        if (!bootstrapSignupAllowed()) {
+          return reply.status(403).send({
+            error:
+              "No administrator account exists. Ask your host to seed the first Super Admin (npm run admin:seed).",
+          });
+        }
         const user = await createBootstrapAdminUser({ email, password, fullName });
         const token = await reply.jwtSign(toAuthTokenPayload(user));
         return reply.status(201).send({
@@ -82,7 +117,7 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
           email: pending.email,
           message:
             "Check your email (and spam folder) for a verification link. You will appear in User Management after verification.",
-          previewUrl: mailResult.previewUrl,
+          previewUrl: exposePreview(mailResult.previewUrl),
           mailMode: mailResult.mode,
         });
       } catch (mailError) {
@@ -103,6 +138,13 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
 
   app.post("/resend-verification", async (request, reply) => {
     try {
+      const limited = enforceRateLimit(request, reply, {
+        scope: "resend-verification",
+        limit: 5,
+        windowMs: 15 * MINUTE,
+      });
+      if (limited) return limited;
+
       const parsed = resendSchema.safeParse(request.body);
       if (!parsed.success) {
         return reply.status(400).send({
@@ -127,7 +169,7 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
         return reply.send({
           status: "ok",
           message: "If that email needs verification, a new link has been sent.",
-          previewUrl: mailResult.previewUrl,
+          previewUrl: exposePreview(mailResult.previewUrl),
           mailMode: mailResult.mode,
         });
       }
@@ -144,6 +186,13 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
 
   app.post("/verify-email", async (request, reply) => {
     try {
+      const limited = enforceRateLimit(request, reply, {
+        scope: "verify-email",
+        limit: 20,
+        windowMs: 15 * MINUTE,
+      });
+      if (limited) return limited;
+
       const parsed = verifyEmailSchema.safeParse(request.body);
       if (!parsed.success) {
         return reply.status(400).send({
@@ -174,6 +223,13 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
 
   app.post("/login", async (request, reply) => {
     try {
+      const limited = enforceRateLimit(request, reply, {
+        scope: "login-ip",
+        limit: 20,
+        windowMs: 15 * MINUTE,
+      });
+      if (limited) return limited;
+
       const parsed = loginSchema.safeParse(request.body);
       if (!parsed.success) {
         return reply.status(400).send({
@@ -183,6 +239,16 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
       }
 
       const { email, password } = parsed.data;
+
+      // Per-account throttle on top of the per-IP limit.
+      const accountLimited = enforceRateLimit(request, reply, {
+        scope: "login-account",
+        limit: 8,
+        windowMs: 15 * MINUTE,
+        identifier: email.trim().toLowerCase(),
+      });
+      if (accountLimited) return accountLimited;
+
       const row = await findAdminByEmail(email.trim().toLowerCase());
 
       if (row && !Boolean(row.email_verified)) {

@@ -13,14 +13,18 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
-import BlogRichTextEditor from "@/components/blogs/BlogRichTextEditor";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
+import FormSection from "@/components/ui/form-section";
+import FormActionBar from "@/components/ui/form-action-bar";
+import SlugAvailabilityHint from "@/components/ui/slug-availability-hint";
+import { useSlugAvailability } from "@/components/ui/use-slug-availability";
+import { useDraftAutosave } from "@/components/ui/use-draft-autosave";
 import { uploadMediaFile } from "@/lib/media-api";
 
-const GOLD = "#A68231";
 const inputClass =
-  "w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]";
+  "w-full h-11 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand";
 const textareaClass =
-  "w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C] resize-y min-h-[88px]";
+  "w-full px-3 py-2.5 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand resize-y min-h-[88px]";
 
 interface PageFormProps {
   initialData?: CmsPageRecord | null;
@@ -30,6 +34,12 @@ interface PageFormProps {
 }
 
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
+
+function countWords(html: string) {
+  const text = html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ");
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
 
 function LabeledToggleSwitch({
   label,
@@ -41,8 +51,8 @@ function LabeledToggleSwitch({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white px-4 py-3">
-      <span className="text-sm font-medium text-[#334155]">{label}</span>
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
+      <span className="text-sm font-medium text-ink-soft">{label}</span>
       <ToggleSwitch checked={enabled} onCheckedChange={onChange} />
     </div>
   );
@@ -62,6 +72,7 @@ export default function PageForm({
     control,
     setValue,
     reset,
+    watch,
     formState: { errors },
   } = useForm<CreatePageFormValues>({
     resolver: zodResolver(createPageSchema),
@@ -83,7 +94,28 @@ export default function PageForm({
   const nameValue = useWatch({ control, name: "title" }) ?? "";
   const slugValue = useWatch({ control, name: "slug" }) ?? "";
   const featuredImagePath = useWatch({ control, name: "featured_image_path" }) ?? "";
+  const contentValue = useWatch({ control, name: "content" }) ?? "";
+  const seoTitleCount = (useWatch({ control, name: "seo_meta_title" }) ?? "").length;
+  const seoDescriptionCount = (useWatch({ control, name: "seo_meta_description" }) ?? "").length;
+  const contentWordCount = countWords(contentValue);
+
+  const draft = useDraftAutosave<CreatePageFormValues>({
+    scopeKey: `page:${initialData?.id ?? "new"}`,
+    watch,
+    reset,
+  });
+
+  async function handleSave(data: CreatePageFormValues) {
+    await onSubmit(data);
+    draft.discard();
+  }
+
   const [slugTouched, setSlugTouched] = useState(false);
+  const slugAvailability = useSlugAvailability({
+    slug: slugValue,
+    kind: "page",
+    excludeId: initialData?.id,
+  });
   const [imageUploading, setImageUploading] = useState(false);
   const [imageUploadError, setImageUploadError] = useState<string | null>(null);
   const featuredImageInputRef = useRef<HTMLInputElement>(null);
@@ -127,19 +159,24 @@ export default function PageForm({
   }, [nameValue, slugTouched, setValue, isEdit]);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-5">
+    <form onSubmit={handleSubmit(handleSave)} className="space-y-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
+        <div className="space-y-5">
+          <FormSection
+            icon="FileText"
+            title="Page details"
+            description="Title, URL and the summary shown in listings and search results."
+          >
           <div>
-            <Label htmlFor="title" className="block text-sm font-semibold text-[#334155] mb-1.5">
+            <Label htmlFor="title" className="block text-sm font-semibold text-ink-soft mb-1.5">
               Title <span className="text-red-500">*</span>
             </Label>
             <Input id="title" className={inputClass} {...register("title")} />
-            {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
+            {errors.title && <p className="mt-1 text-xs text-danger">{errors.title.message}</p>}
           </div>
 
           <div>
-            <Label htmlFor="slug" className="block text-sm font-semibold text-[#334155] mb-1.5">
+            <Label htmlFor="slug" className="block text-sm font-semibold text-ink-soft mb-1.5">
               URL Slug
             </Label>
             <Input
@@ -147,12 +184,18 @@ export default function PageForm({
               className={inputClass}
               {...register("slug", { onChange: () => setSlugTouched(true) })}
             />
-            <p className="mt-1 text-xs text-gray-400">Auto-generated from title if left blank.</p>
-            {errors.slug && <p className="mt-1 text-xs text-red-600">{errors.slug.message}</p>}
+            <p className="mt-1 text-xs text-ink-subtle">Auto-generated from title if left blank.</p>
+            <SlugAvailabilityHint
+              state={slugAvailability}
+              onUseSuggestion={(suggestion) =>
+                setValue("slug", suggestion, { shouldDirty: true, shouldValidate: true })
+              }
+            />
+            {errors.slug && <p className="mt-1 text-xs text-danger">{errors.slug.message}</p>}
           </div>
 
           <div>
-            <Label htmlFor="excerpt" className="block text-sm font-semibold text-[#334155] mb-1.5">
+            <Label htmlFor="excerpt" className="block text-sm font-semibold text-ink-soft mb-1.5">
               Excerpt
             </Label>
             <Textarea
@@ -163,9 +206,20 @@ export default function PageForm({
               {...register("excerpt")}
             />
           </div>
+          </FormSection>
 
+          <FormSection
+            icon="Pencil"
+            title="Content"
+            description="Page body. Formatting is preserved when you publish."
+            actions={
+              <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-subtle">
+                {contentWordCount} {contentWordCount === 1 ? "word" : "words"}
+              </span>
+            }
+          >
           <div>
-            <Label htmlFor="content" className="block text-sm font-semibold text-[#334155] mb-1.5">
+            <Label htmlFor="content" className="block text-sm font-semibold text-ink-soft mb-1.5">
               Content
             </Label>
             <Controller
@@ -180,14 +234,18 @@ export default function PageForm({
               )}
             />
           </div>
+          </FormSection>
         </div>
 
-        <div className="space-y-5">
-          <div className="rounded-xl border border-[#E5E7EB] bg-gray-50/50 p-4 space-y-4">
-            <h3 className="text-sm font-bold text-[#1F2A44]">Publish Settings</h3>
+        <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
+          <FormSection
+            icon="Settings"
+            title="Publishing"
+            description="Visibility, page type and menu position."
+          >
 
             <div>
-              <Label htmlFor="status" className="block text-sm font-semibold text-[#334155] mb-1.5">
+              <Label htmlFor="status" className="block text-sm font-semibold text-ink-soft mb-1.5">
                 Status
               </Label>
               <NativeSelect id="status" className={inputClass} {...register("status")}>
@@ -200,7 +258,7 @@ export default function PageForm({
             <div>
               <Label
                 htmlFor="page_type"
-                className="block text-sm font-semibold text-[#334155] mb-1.5"
+                className="block text-sm font-semibold text-ink-soft mb-1.5"
               >
                 Page Type
               </Label>
@@ -217,7 +275,7 @@ export default function PageForm({
             <div>
               <Label
                 htmlFor="display_order"
-                className="block text-sm font-semibold text-[#334155] mb-1.5"
+                className="block text-sm font-semibold text-ink-soft mb-1.5"
               >
                 Display Order
               </Label>
@@ -241,13 +299,15 @@ export default function PageForm({
                 />
               )}
             />
-          </div>
+          </FormSection>
 
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 space-y-4">
-            <h3 className="text-sm font-bold text-[#1F2A44]">Media</h3>
-
+          <FormSection
+            icon="Image"
+            title="Hero image"
+            description="Shown at the top of the page. JPG, PNG, GIF or WebP."
+          >
             <div>
-              <Label className="block text-sm font-semibold text-[#334155] mb-1.5">
+              <Label className="block text-sm font-semibold text-ink-soft mb-1.5">
                 Hero Image
               </Label>
               <input
@@ -265,7 +325,7 @@ export default function PageForm({
 
               {featuredImagePath ? (
                 <div className="space-y-3">
-                  <div className="overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F8F9FB]">
+                  <div className="overflow-hidden rounded-lg border border-line bg-surface-muted">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={featuredImagePath}
@@ -278,7 +338,7 @@ export default function PageForm({
                       type="button"
                       disabled={imageUploading}
                       onClick={() => featuredImageInputRef.current?.click()}
-                      className="h-9 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#334155] hover:bg-[#F9FAFB]"
+                      className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink-soft hover:bg-surface-muted"
                     >
                       {imageUploading ? "Uploading…" : "Replace image"}
                     </Button>
@@ -292,7 +352,7 @@ export default function PageForm({
                           shouldValidate: true,
                         });
                       }}
-                      className="h-9 rounded-lg border border-[#FECACA] bg-white px-3 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2]"
+                      className="h-9 rounded-lg border border-danger bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-soft"
                     >
                       Remove
                     </Button>
@@ -303,41 +363,50 @@ export default function PageForm({
                   type="button"
                   disabled={imageUploading}
                   onClick={() => featuredImageInputRef.current?.click()}
-                  className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#D1D5DB] bg-[#F8F9FB] px-4 py-8 text-center transition-colors hover:border-[#B48A2C] hover:bg-[#FFFBF5] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface-muted px-4 py-8 text-center transition-colors hover:border-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E7EB] bg-white">
-                    <Icon name="Upload" size={18} className="text-[#A68231]" />
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface">
+                    <Icon name="Upload" size={18} className="text-brand" />
                   </span>
-                  <span className="text-sm font-semibold text-[#334155]">
+                  <span className="text-sm font-semibold text-ink-soft">
                     {imageUploading ? "Uploading…" : "Upload hero image"}
                   </span>
-                  <span className="text-xs text-gray-400">JPG, PNG, GIF, or WebP</span>
+                  <span className="text-xs text-ink-subtle">JPG, PNG, GIF, or WebP</span>
                 </button>
               )}
 
               {imageUploadError && (
-                <p className="mt-2 text-xs text-[#B91C1C]">{imageUploadError}</p>
+                <p className="mt-2 text-xs text-danger">{imageUploadError}</p>
               )}
             </div>
-          </div>
+          </FormSection>
 
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 space-y-4">
-            <h3 className="text-sm font-bold text-[#1F2A44]">SEO</h3>
+          <FormSection
+            icon="Globe"
+            title="SEO"
+            description="Meta title and description used by search engines."
+          >
             <div>
               <Label
                 htmlFor="seo_meta_title"
-                className="block text-sm font-semibold text-[#334155] mb-1.5"
+                className="flex items-center justify-between gap-2 text-sm font-semibold text-ink-soft mb-1.5"
               >
                 Meta Title
+                <span className={seoTitleCount > 60 ? "text-[11px] font-medium text-danger" : "text-[11px] font-medium text-ink-subtle"}>
+                  {seoTitleCount}/60
+                </span>
               </Label>
               <Input id="seo_meta_title" className={inputClass} {...register("seo_meta_title")} />
             </div>
             <div>
               <Label
                 htmlFor="seo_meta_description"
-                className="block text-sm font-semibold text-[#334155] mb-1.5"
+                className="flex items-center justify-between gap-2 text-sm font-semibold text-ink-soft mb-1.5"
               >
                 Meta Description
+                <span className={seoDescriptionCount > 160 ? "text-[11px] font-medium text-danger" : "text-[11px] font-medium text-ink-subtle"}>
+                  {seoDescriptionCount}/160
+                </span>
               </Label>
               <Textarea
                 id="seo_meta_description"
@@ -346,35 +415,40 @@ export default function PageForm({
                 {...register("seo_meta_description")}
               />
             </div>
-          </div>
-        </div>
+          </FormSection>
+        </aside>
       </div>
 
       {slugValue && (
-        <p className="text-xs text-gray-400">
-          Preview URL: <span className="font-mono text-gray-600">/{slugValue}</span>
+        <p className="flex items-center gap-1.5 text-xs text-ink-subtle">
+          <Icon name="Globe" size={13} className="text-ink-subtle" />
+          Preview URL: <span className="font-mono text-ink-soft">/{slugValue}</span>
         </p>
       )}
 
-      <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#E5E7EB]">
-        <Button
+      <FormActionBar
+        savedAt={draft.savedAt}
+        hasDraft={draft.hasDraft}
+        onRestore={() => draft.restore()}
+        onDiscard={() => draft.discard()}
+      >
+        <Button variant="outline"
           type="button"
           onClick={onCancel}
           disabled={isSaving}
-          className="h-11 px-5 rounded-xl border border-[#E5E7EB] text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          className="h-11 px-5 rounded-xl border border-danger/40 text-sm font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={isSaving}
-          className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold rounded-lg hover:opacity-90 disabled:opacity-50 shadow-sm border-transparent"
-          style={{ backgroundColor: GOLD, color: "#fff" }}
+          className="btn-blue-1 inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold rounded-lg hover:opacity-90 disabled:opacity-50 shadow-sm border-transparent"
         >
           {isSaving && <Icon name="Loader2" size={16} className="animate-spin" />}
           {isSaving ? "Saving…" : isEdit ? "Update Page" : "Create Page"}
         </Button>
-      </div>
+      </FormActionBar>
     </form>
   );
 }

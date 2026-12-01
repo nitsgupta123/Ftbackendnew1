@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/icons";
 import type { SeoData } from "@/lib/package-types";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
@@ -20,31 +20,62 @@ const SEO_STATUS_OPTIONS = ["Not started", "Draft", "Pending review", "Approved"
 export default function SeoForm({
   onNext,
   onPrevious,
+  initialData,
   isSaving = false
 }: SeoFormProps) {
-  const [metaTitle, setMetaTitle] = useState("");
-  const [metaDescription, setMetaDescription] = useState("");
-  const [focusKeyword, setFocusKeyword] = useState("");
-  const [secondaryKeywords, setSecondaryKeywords] = useState("");
-  const [relatedPackages, setRelatedPackages] = useState(RELATED_PACKAGES_OPTIONS[0]);
-  const [manualRelatedPackages, setManualRelatedPackages] = useState("");
-  const [internalLinks, setInternalLinks] = useState("");
-  const [indexStatus, setIndexStatus] = useState(INDEX_STATUS_OPTIONS[0]);
-  const [seoReviewer] = useState("Auto-assigned from logged-in SEO user");
-  const [seoStatus, setSeoStatus] = useState(SEO_STATUS_OPTIONS[0]);
-  const labelClass = "block text-sm font-bold text-[#1F2A44] mb-2";
-  const inputClass = "w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+  const [metaTitle, setMetaTitle] = useState(initialData?.metaTitle ?? "");
+  const [metaDescription, setMetaDescription] = useState(initialData?.metaDescription ?? "");
+  const [focusKeyword, setFocusKeyword] = useState(initialData?.focusKeyword ?? "");
+  const [secondaryKeywords, setSecondaryKeywords] = useState(initialData?.secondaryKeywords ?? "");
+  const [longTailKeywords, setLongTailKeywords] = useState(initialData?.longTailKeywords ?? "");
+  const [relatedPackages, setRelatedPackages] = useState(
+    initialData?.relatedPackages || RELATED_PACKAGES_OPTIONS[0]
+  );
+  const [manualRelatedPackages, setManualRelatedPackages] = useState(
+    initialData?.manualRelatedPackages ?? ""
+  );
+  const [internalLinks, setInternalLinks] = useState(initialData?.internalLinks ?? "");
+  const [indexStatus, setIndexStatus] = useState(
+    initialData?.indexStatus || INDEX_STATUS_OPTIONS[0]
+  );
+  const [seoReviewer, setSeoReviewer] = useState(
+    initialData?.seoReviewer || "Auto-assigned from logged-in SEO user"
+  );
+  const [seoStatus, setSeoStatus] = useState(initialData?.seoStatus || SEO_STATUS_OPTIONS[0]);
+
+  const seoSyncKey = JSON.stringify(initialData ?? null);
+  const lastSyncedSeoKey = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!initialData) return;
+    if (lastSyncedSeoKey.current === seoSyncKey) return;
+    lastSyncedSeoKey.current = seoSyncKey;
+
+    setMetaTitle(initialData.metaTitle ?? "");
+    setMetaDescription(initialData.metaDescription ?? "");
+    setFocusKeyword(initialData.focusKeyword ?? "");
+    setSecondaryKeywords(initialData.secondaryKeywords ?? "");
+    setLongTailKeywords(initialData.longTailKeywords ?? "");
+    setRelatedPackages(initialData.relatedPackages || RELATED_PACKAGES_OPTIONS[0]);
+    setManualRelatedPackages(initialData.manualRelatedPackages ?? "");
+    setInternalLinks(initialData.internalLinks ?? "");
+    setIndexStatus(initialData.indexStatus || INDEX_STATUS_OPTIONS[0]);
+    setSeoReviewer(initialData.seoReviewer || "Auto-assigned from logged-in SEO user");
+    setSeoStatus(initialData.seoStatus || SEO_STATUS_OPTIONS[0]);
+  }, [seoSyncKey, initialData]);
+  const labelClass = "block text-sm font-bold text-ink mb-2";
+  const inputClass = "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   const selectClass = `${inputClass} cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239CA3AF%27 stroke-width=%272%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E')] bg-[length:12px] bg-[right_16px_center] bg-no-repeat pr-10`;
-  const textareaClass = "w-full min-h-[120px] px-4 py-3 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors resize-y";
+  const textareaClass = "w-full min-h-[120px] px-4 py-3 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors resize-y";
   const largeTextareaClass = `${textareaClass} min-h-[160px]`;
   return <div className="space-y-6 animate-fade-in">
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6 space-y-6">
+      <div className="bg-surface rounded-lg border border-line p-6 space-y-6">
         <div>
-          <h2 className="text-lg font-bold text-[#1F2A44]">SEO</h2>
-          <p className="text-sm text-gray-400 mt-1.5 max-w-3xl leading-relaxed">
+          <h2 className="text-lg font-bold text-ink">SEO</h2>
+          <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
             SEO can be drafted by product but must be signed off by the SEO team.
           </p>
-          <p className="text-sm text-gray-400 mt-1 max-w-3xl leading-relaxed">
+          <p className="text-sm text-ink-subtle mt-1 max-w-3xl leading-relaxed">
             Image alt text lives with each image upload.
           </p>
         </div>
@@ -79,6 +110,14 @@ export default function SeoForm({
               Secondary keywords
             </Label>
             <Textarea id="secondary-keywords" value={secondaryKeywords} onChange={e => setSecondaryKeywords(e.target.value)} className={textareaClass} />
+            
+          </div>
+
+          <div>
+            <Label htmlFor="long-tail-keywords" className={labelClass}>
+              Long-tail keywords
+            </Label>
+            <Textarea id="long-tail-keywords" value={longTailKeywords} onChange={e => setLongTailKeywords(e.target.value)} placeholder="One per line. Longer search phrases, kept separate from secondary keywords." className={textareaClass} />
             
           </div>
 
@@ -124,15 +163,15 @@ export default function SeoForm({
         </div>
       </div>
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6 space-y-6">
+      <div className="bg-surface rounded-lg border border-line p-6 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <Label htmlFor="seo-reviewer" className={labelClass}>
               SEO reviewer
             </Label>
-            <Input id="seo-reviewer" type="text" value={seoReviewer} readOnly className={`${inputClass} bg-gray-50 text-gray-500 cursor-not-allowed`} />
+            <Input id="seo-reviewer" type="text" value={seoReviewer} readOnly className={`${inputClass} bg-surface-muted text-ink-muted cursor-not-allowed`} />
             
-            <p className="text-xs text-gray-400 mt-2 leading-relaxed">
+            <p className="text-xs text-ink-subtle mt-2 leading-relaxed">
               This should be automatically linked to the logged-in user with SEO
               permission, not manually typed.
             </p>
@@ -151,22 +190,22 @@ export default function SeoForm({
           </div>
         </div>
 
-        <div className="rounded-[12px] bg-[#FFFBEB] border border-[#D9B24C]/60 px-5 py-4">
-          <p className="text-sm text-[#92400E] leading-relaxed">
+        <div className="rounded-lg bg-brand-soft border border-brand/30 px-5 py-4">
+          <p className="text-sm text-warning leading-relaxed">
             Permission logic: Product can view and draft SEO fields, but only
             users with SEO access should be able to approve or lock SEO edits.
           </p>
         </div>
       </div>
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button type="button" onClick={onPrevious} className={stepPreviousButtonClass}>
           
           <Icon name="ChevronLeft" size={16} />
           Previous
         </Button>
 
-        <p className="text-xs text-gray-400 flex-1 text-center">
+        <p className="text-xs text-ink-subtle flex-1 text-center">
           Incomplete sections stay as draft.
         </p>
 
@@ -175,6 +214,7 @@ export default function SeoForm({
         metaDescription,
         focusKeyword,
         secondaryKeywords,
+        longTailKeywords,
         relatedPackages,
         manualRelatedPackages,
         internalLinks,

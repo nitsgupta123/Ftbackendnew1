@@ -10,6 +10,7 @@ import {
   PACKAGE_DETAIL_SECTIONS } from
 "@/lib/package-detail-sections";
 import { mergeObjectionText, normalizeHotels } from "@/lib/package-content";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { presentItineraryDay } from "@/lib/itinerary-days";
 import type { ItineraryDay, PackageRecord } from "@/lib/package-types";
 import { formatPackageDateTime } from "@/lib/format-date";
@@ -45,8 +46,8 @@ function DetailField({ label, value }: {label: string;value: unknown;}) {
   if (value === null || value === undefined || value === "") {
     return (
       <div>
-        <dt className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</dt>
-        <dd className="mt-1 text-sm text-gray-400">—</dd>
+        <dt className="text-xs font-semibold text-ink-muted uppercase tracking-wide">{label}</dt>
+        <dd className="mt-1 text-sm text-ink-subtle">â€”</dd>
       </div>);
 
   }
@@ -54,8 +55,8 @@ function DetailField({ label, value }: {label: string;value: unknown;}) {
   if (typeof value === "boolean") {
     return (
       <div>
-        <dt className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</dt>
-        <dd className="mt-1 text-sm text-gray-900">{value ? "Yes" : "No"}</dd>
+        <dt className="text-xs font-semibold text-ink-muted uppercase tracking-wide">{label}</dt>
+        <dd className="mt-1 text-sm text-ink">{value ? "Yes" : "No"}</dd>
       </div>);
 
   }
@@ -63,7 +64,7 @@ function DetailField({ label, value }: {label: string;value: unknown;}) {
   if (typeof value === "string" && isImageUrl(value)) {
     return (
       <div>
-        <dt className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</dt>
+        <dt className="text-xs font-semibold text-ink-muted uppercase tracking-wide">{label}</dt>
         <dd className="mt-2">
           <Image
             src={value}
@@ -71,9 +72,9 @@ function DetailField({ label, value }: {label: string;value: unknown;}) {
             width={320}
             height={128}
             unoptimized
-            className="max-h-32 rounded-lg border border-[#E5E7EB] object-cover" />
+            className="max-h-32 rounded-lg border border-line object-cover" />
           
-          <p className="mt-1 text-xs text-gray-400 break-all">{value}</p>
+          <p className="mt-1 text-xs text-ink-subtle break-all">{value}</p>
         </dd>
       </div>);
 
@@ -83,10 +84,10 @@ function DetailField({ label, value }: {label: string;value: unknown;}) {
     if (isHtmlContent(value)) {
       return (
         <div className="sm:col-span-2">
-          <dt className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</dt>
+          <dt className="text-xs font-semibold text-ink-muted uppercase tracking-wide">{label}</dt>
           <dd
-            className="blog-editor-content blog-content-preview mt-1 text-sm text-gray-900 break-words"
-            dangerouslySetInnerHTML={{ __html: value }}
+            className="blog-editor-content blog-content-preview mt-1 text-sm text-ink break-words"
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(value) }}
           />
         </div>
       );
@@ -94,16 +95,16 @@ function DetailField({ label, value }: {label: string;value: unknown;}) {
 
     return (
       <div>
-        <dt className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</dt>
-        <dd className="mt-1 text-sm text-gray-900 whitespace-pre-wrap break-words">{value}</dd>
+        <dt className="text-xs font-semibold text-ink-muted uppercase tracking-wide">{label}</dt>
+        <dd className="mt-1 text-sm text-ink whitespace-pre-wrap break-words">{value}</dd>
       </div>);
 
   }
 
   return (
     <div>
-      <dt className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-900">{formatScalar(value)}</dd>
+      <dt className="text-xs font-semibold text-ink-muted uppercase tracking-wide">{label}</dt>
+      <dd className="mt-1 text-sm text-ink">{formatScalar(value)}</dd>
     </div>);
 
 }
@@ -115,12 +116,12 @@ function StringListField({ label, items }: {label: string;items: string[];}) {
 
   return (
     <div>
-      <dt className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</dt>
+      <dt className="text-xs font-semibold text-ink-muted uppercase tracking-wide">{label}</dt>
       <dd className="mt-2 flex flex-wrap gap-1.5">
         {items.map((item) =>
         <span
           key={item}
-          className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-[#F3F4F6] text-[#374151]">
+          className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-surface-muted text-ink-soft">
           
             {item}
           </span>
@@ -154,7 +155,7 @@ function ObjectBlock({
 }: {title: string;data: Record<string, unknown>;index?: number;}) {
   const source =
     typeof data.dayNumber === "number"
-      ? (presentItineraryDay(data as ItineraryDay) as Record<string, unknown>)
+      ? (presentItineraryDay(data as unknown as ItineraryDay) as unknown as Record<string, unknown>)
       : data;
   const hotelRecord =
     "hotelName" in source || "starCategory" in source || "notesVisibility" in source;
@@ -170,8 +171,8 @@ function ObjectBlock({
   if (!entries.length) return null;
 
   return (
-    <div className="rounded-lg border border-[#E5E7EB] bg-[#FAFBFD] p-4">
-      <p className="text-sm font-semibold text-[#1F2A44] mb-3">
+    <div className="rounded-lg border border-line bg-surface-muted p-4">
+      <p className="text-sm font-semibold text-ink mb-3">
         {title}
         {index !== undefined ? ` ${index + 1}` : ""}
       </p>
@@ -211,12 +212,12 @@ function hotelsSectionForDisplay(value: unknown): unknown {
 
 function renderSectionContent(data: unknown): ReactNode {
   if (data === null || data === undefined) {
-    return <p className="text-sm text-gray-400">No data saved for this step.</p>;
+    return <p className="text-sm text-ink-subtle">No data saved for this step.</p>;
   }
 
   if (Array.isArray(data)) {
     if (!data.length) {
-      return <p className="text-sm text-gray-400">No entries saved.</p>;
+      return <p className="text-sm text-ink-subtle">No entries saved.</p>;
     }
 
     if (data.every((item) => typeof item === "string")) {
@@ -284,14 +285,14 @@ function renderSectionContent(data: unknown): ReactNode {
         }
         {nestedEntries.map(([key, value]) =>
         <div key={key}>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+            <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-2">
               {getFieldLabel(key)}
             </p>
             {renderSectionContent(value)}
           </div>
         )}
         {!scalarEntries.length && !nestedEntries.length &&
-        <p className="text-sm text-gray-400">No data saved for this step.</p>
+        <p className="text-sm text-ink-subtle">No data saved for this step.</p>
         }
       </div>);
 
@@ -434,20 +435,20 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
         role="dialog"
         aria-modal="true"
         aria-labelledby="package-details-title"
-        className="relative z-10 flex w-full max-w-5xl max-h-[90vh] flex-col rounded-2xl border border-[#E5E7EB] bg-white shadow-xl">
+        className="relative z-10 flex w-full max-w-5xl max-h-[90vh] flex-col rounded-xl border border-line bg-surface shadow-xl">
         
-        <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] px-6 py-5">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#B48A2C]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand">
               Consultant brief
             </p>
             <h2
               id="package-details-title"
-              className="mt-1 text-xl font-bold text-[#1F2A44] truncate">
+              className="mt-1 text-xl font-bold text-ink truncate">
               
               {details.package_title || "Untitled package"}
             </h2>
-            <p className="mt-1 text-sm text-gray-500 truncate">
+            <p className="mt-1 text-sm text-ink-muted truncate">
               {consultantBriefHeadline(details) || details.slug || `ID #${details.id}`}
             </p>
           </div>
@@ -456,7 +457,7 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
               type="button"
               onClick={handleOpenPdf}
               variant="outline"
-              className="inline-flex h-9 items-center gap-1.5 px-3 text-sm font-medium text-[#1F2A44]"
+              className="inline-flex h-9 items-center gap-1.5 px-3 text-sm font-medium text-ink"
               title="Open package details as PDF"
             >
               <Icon name="FileText" size={14} />
@@ -464,14 +465,14 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
             </Button>
             <Link
               href={editHref}
-              className="inline-flex h-9 items-center px-3 text-sm font-medium text-[#B48A2C] border border-[#B48A2C]/30 rounded-lg hover:bg-[#B48A2C]/5">
+              className="inline-flex h-9 items-center px-3 text-sm font-medium text-brand border border-brand/30 rounded-lg hover:bg-brand/5">
               
               Edit package
             </Link>
-            <Button
+            <Button variant="outline"
               type="button"
               onClick={onClose}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink-soft"
               aria-label="Close">
               
               <Icon name="X" size={18} />
@@ -481,35 +482,35 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
 
         <div className="overflow-y-auto px-6 py-5">
           {loading &&
-          <p className="mb-4 text-sm text-gray-500">Loading full package details...</p>
+          <p className="mb-4 text-sm text-ink-muted">Loading full package details...</p>
           }
           {error &&
-          <div className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-100 bg-danger-soft px-4 py-3 text-sm text-danger">
               {error}
             </div>
           }
 
           <div ref={summaryCardRef} className="space-y-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
-              <span className="inline-flex rounded-full bg-[#F3F4F6] px-2 py-0.5 font-medium capitalize text-[#1F2A44]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+              <span className="inline-flex rounded-full bg-surface-muted px-2 py-0.5 font-medium capitalize text-ink">
                 {statusLabel}
               </span>
-              <span>{isWizardPackage(details) ? "Wizard" : "Legacy"} · step {details.current_step}/14</span>
-              <span>Updated {formatPackageDateTime(details.updated_at)}{details.updated_by ? ` · ${details.updated_by}` : ""}</span>
+              <span>{isWizardPackage(details) ? "Wizard" : "Legacy"} Â· step {details.current_step}/14</span>
+              <span>Updated {formatPackageDateTime(details.updated_at)}{details.updated_by ? ` Â· ${details.updated_by}` : ""}</span>
             </div>
 
             <PackageConsultantBrief pkg={details} />
           </div>
 
-          <div className="mt-6 border-t border-[#E5E7EB] pt-4">
+          <div className="mt-6 border-t border-line pt-4">
             <button
               type="button"
               onClick={() => setShowBuilderFields((open) => !open)}
-              className="text-sm font-medium text-[#1F2A44] hover:text-[#B48A2C]"
+              className="text-sm font-medium text-ink hover:text-brand"
             >
               {showBuilderFields ? "Hide builder fields" : "Show every builder field"}
             </button>
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-ink-subtle">
               The raw step-by-step fields, including SEO, media, and review notes.
             </p>
           </div>
@@ -534,19 +535,19 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
               return (
                 <section
                   key={section.key}
-                  className="rounded-xl border border-[#E5E7EB] overflow-hidden">
+                  className="rounded-xl border border-line overflow-hidden">
                   
-                  <div className="flex items-center justify-between gap-3 bg-[#F9FAFB] px-4 py-3 border-b border-[#E5E7EB]">
+                  <div className="flex items-center justify-between gap-3 bg-surface-muted px-4 py-3 border-b border-line">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1F2A44] text-[11px] font-bold text-white">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy text-[10.5px] font-bold text-white">
                         {section.step}
                       </span>
-                      <h3 className="text-sm font-bold text-[#1F2A44] truncate">{section.title}</h3>
+                      <h3 className="text-sm font-bold text-ink truncate">{section.title}</h3>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span
                         className={`text-xs font-medium ${
-                          isEmpty ? "text-gray-400" : "text-emerald-600"
+                          isEmpty ? "text-ink-subtle" : "text-success"
                         }`}
                       >
                         {isEmpty ? "Not filled" : "Filled"}
@@ -554,7 +555,7 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
                       {isWizardPackage(details) ? (
                         <Link
                           href={getPackageEditHref(details, section.step)}
-                          className="inline-flex size-7 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#B48A2C] hover:bg-[#B48A2C]/5 hover:border-[#B48A2C]/40 transition-colors"
+                          className="inline-flex size-7 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand/5 hover:border-brand/40 transition-colors"
                           title={`Edit ${section.title}`}
                           aria-label={`Edit ${section.title}`}
                         >

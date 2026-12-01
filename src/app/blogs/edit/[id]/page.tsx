@@ -75,7 +75,7 @@ export default function EditBlogPage({
           { label: "Edit Post" },
         ]}
       >
-        <div className="p-12 text-center text-sm text-gray-500">Loading blog post…</div>
+        <div className="p-12 text-center text-sm text-ink-muted">Loading blog post…</div>
       </AdminShell>
     );
   }
@@ -89,7 +89,7 @@ export default function EditBlogPage({
           { label: "Edit Post" },
         ]}
       >
-        <div className="p-12 text-center text-sm text-red-600">
+        <div className="p-12 text-center text-sm text-danger">
           {error ?? "Blog post not found."}
         </div>
       </AdminShell>
@@ -106,19 +106,19 @@ export default function EditBlogPage({
     >
       <div className="mb-6">
         <div className="flex items-center gap-2.5">
-          <Icon name="Pencil" size={22} className="text-[#555E69]" />
-          <h1 className="text-xl font-semibold text-[#555E69] tracking-tight">Edit Blog Post</h1>
+          <Icon name="Pencil" size={22} className="text-ink-muted" />
+          <h1 className="text-xl font-semibold text-ink-muted tracking-tight">Edit Blog Post</h1>
         </div>
-        <p className="text-sm text-gray-500 mt-2 ml-[30px]">{post.title}</p>
+        <p className="text-sm text-ink-muted mt-2 ml-[30px]">{post.title}</p>
       </div>
 
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+        <div className="mb-4 px-4 py-3 rounded-lg bg-danger-soft text-danger border border-red-100 text-sm">
           {error}
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-6">
+      <div className="pb-2">
         <BlogForm
           initialData={post}
           isSaving={isSaving}

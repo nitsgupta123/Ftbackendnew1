@@ -88,14 +88,14 @@ export default function OverviewChart({
   };
 
   return (
-    <div className="h-full rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm sm:p-5">
+    <div className="h-full rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-base font-semibold text-gray-900">Overview Statistics</h3>
+        <h3 className="text-base font-semibold text-ink">Overview Statistics</h3>
         <NativeSelect
           value={period}
           onChange={(e) => onPeriodChange?.(e.target.value as (typeof PERIODS)[number])}
           disabled={loading}
-          className="text-sm text-gray-600 border border-[#E5E7EB] rounded-lg px-3 py-1.5 bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 disabled:opacity-60"
+          className="text-sm text-ink-soft border border-line rounded-lg px-3 py-1.5 bg-surface cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-60"
         >
           {PERIODS.map((p) => (
             <option key={p} value={p}>
@@ -105,7 +105,7 @@ export default function OverviewChart({
         </NativeSelect>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-3 sm:gap-5 text-xs text-gray-500">
+      <div className="mb-3 flex flex-wrap items-center gap-3 sm:gap-5 text-xs text-ink-muted">
         <span className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
           Unique Enquiries
@@ -118,7 +118,7 @@ export default function OverviewChart({
 
       <div className="relative w-full overflow-x-auto">
         {loading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/70 text-sm text-gray-500">
+          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface/70 text-sm text-ink-muted">
             Updating chart...
           </div>
         )}
@@ -142,7 +142,7 @@ export default function OverviewChart({
                 x={padding.left - 8}
                 y={toY(tick) + 4}
                 textAnchor="end"
-                className="fill-gray-400 text-[10px]"
+                className="fill-gray-400 text-[9.5px]"
               >
                 {tick >= 1000 ? `${tick / 1000}K` : Math.round(tick)}
               </text>
@@ -173,7 +173,7 @@ export default function OverviewChart({
                   x={toX(i)}
                   y={height - 10}
                   textAnchor="middle"
-                  className="fill-gray-400 text-[11px]"
+                  className="fill-gray-400 text-[10.5px]"
                 >
                   {d.date}
                 </text>

@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import {
   createBlogCategory,
   deleteBlogCategory,
@@ -22,6 +24,8 @@ function parseStatus(value?: string): BlogCategoryStatus | "all" | undefined {
 export const registerBlogCategoryRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  app.addHook("preHandler", guardModule("blog_categories"));
+
   app.get("/", async (request, reply) => {
     try {
       const query = request.query as Record<string, string | undefined>;
@@ -40,7 +44,7 @@ export const registerBlogCategoryRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list blog categories",
+        error: publicErrorMessage(error, "Failed to list blog categories"),
       });
     }
   });
@@ -62,7 +66,7 @@ export const registerBlogCategoryRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch category",
+        error: publicErrorMessage(error, "Failed to fetch category"),
       });
     }
   });
@@ -82,7 +86,7 @@ export const registerBlogCategoryRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(201).send({ category });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to create category";
+      const message = publicErrorMessage(error, "Failed to create category");
       const status = message.includes("already exists") ? 409 : 500;
       return reply.status(status).send({ error: message });
     }
@@ -113,7 +117,7 @@ export const registerBlogCategoryRoutes: FastifyPluginAsync = async (app) => {
       return reply.send({ category });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to update category";
+      const message = publicErrorMessage(error, "Failed to update category");
       const status = message.includes("already exists") ? 409 : 500;
       return reply.status(status).send({ error: message });
     }
@@ -139,7 +143,7 @@ export const registerBlogCategoryRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete category",
+        error: publicErrorMessage(error, "Failed to delete category"),
       });
     }
   });

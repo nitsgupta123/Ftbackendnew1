@@ -1,7 +1,7 @@
 import type { RowDataPacket } from "mysql2";
 import { query } from "./db";
 
-const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fz";
+const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fayyaz_new";
 
 /** Public-site page templates that merchandise packages (Deals, sales, luxury). */
 const LANDING_TEMPLATES = [

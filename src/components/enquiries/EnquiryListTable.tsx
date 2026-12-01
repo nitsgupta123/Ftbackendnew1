@@ -21,10 +21,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 
 const TYPE_STYLES: Record<string, string> = {
-  contactus: "bg-blue-50 text-blue-700 ring-blue-600/20",
+  contactus: "bg-info-soft text-info ring-blue-600/20",
   popupenquery: "bg-violet-50 text-violet-700 ring-violet-600/20",
   contactus_visa: "bg-cyan-50 text-cyan-700 ring-cyan-600/20",
   contactus_corporate: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
@@ -32,11 +32,11 @@ const TYPE_STYLES: Record<string, string> = {
 
 const STATUS_STYLES = {
   open: {
-    badge: "bg-amber-50 text-amber-700 ring-amber-600/20",
+    badge: "bg-warning-soft text-warning ring-amber-600/20",
     dot: "bg-amber-500",
   },
   closed: {
-    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    badge: "bg-success-soft text-success ring-emerald-600/20",
     dot: "bg-emerald-500",
   },
 };
@@ -51,7 +51,7 @@ interface EnquiryListTableProps {
 }
 
 const actionIconClass =
-  "inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 disabled:opacity-40 transition-colors";
+  "inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/30 disabled:opacity-40 transition-colors";
 
 function formatPhone(enquiry: EnquiryRecord): string {
   const phone = enquiry.phone.trim();
@@ -146,7 +146,7 @@ function EnquiryRowActions({
         variant="ghost"
         onClick={handleDelete}
         disabled={busy}
-        className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-gray-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 disabled:opacity-40 transition-colors"
+        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:bg-danger-soft hover:border-danger/30 hover:text-danger disabled:opacity-40 transition-colors"
         title="Delete enquiry"
       >
         <Icon name="Trash2" size={15} />
@@ -157,7 +157,7 @@ function EnquiryRowActions({
 
 function LoadingSkeleton() {
   return (
-    <div className="divide-y divide-[#F1F5F9]">
+    <div className="divide-y divide-line">
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className="flex items-center gap-4 px-4 py-4">
           <div className="flex-1 space-y-2">
@@ -188,7 +188,7 @@ export default function EnquiryListTable({
     return (
       <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
         <div
-          className="flex h-14 w-14 items-center justify-center rounded-2xl ring-1 mb-4"
+          className="flex h-14 w-14 items-center justify-center rounded-xl ring-1 mb-4"
           style={{
             backgroundColor: `${GOLD}10`,
             color: GOLD,
@@ -197,7 +197,7 @@ export default function EnquiryListTable({
         >
           <Icon name="MessageSquare" size={24} />
         </div>
-        <p className="text-sm font-medium text-gray-700">{emptyMessage}</p>
+        <p className="text-sm font-medium text-ink-soft">{emptyMessage}</p>
       </div>
     );
   }
@@ -206,28 +206,28 @@ export default function EnquiryListTable({
     <div className="overflow-x-auto">
       <Table className="w-full text-sm">
         <TableHeader>
-          <TableRow className="border-b border-[#E8ECF0] bg-[#FAFBFC] hover:bg-[#FAFBFC]">
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <TableRow className="border-b border-line bg-surface-muted hover:bg-surface-muted">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Contact
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden md:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden md:table-cell">
               Type
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden lg:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden lg:table-cell">
               Destination
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Status
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden sm:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden sm:table-cell">
               Received
             </TableHead>
-            <TableHead className="text-right px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-right px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Actions
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-[#F1F5F9]">
+        <TableBody className="divide-y divide-line">
           {enquiries.map((enquiry) => {
             const open = isEnquiryOpen(enquiry.status);
             const statusStyle = open ? STATUS_STYLES.open : STATUS_STYLES.closed;
@@ -237,7 +237,7 @@ export default function EnquiryListTable({
             return (
               <TableRow
                 key={enquiry.id}
-                className="group hover:bg-[#FFFCF7]/60 transition-colors"
+                className="group hover:bg-brand-soft/60 transition-colors"
               >
                 <TableCell className="px-4 py-3.5">
                   <button
@@ -245,16 +245,16 @@ export default function EnquiryListTable({
                     onClick={() => onView?.(enquiry)}
                     className="text-left min-w-[200px]"
                   >
-                    <p className="font-medium text-[#1F2A44] truncate max-w-[280px] group-hover:text-[#A68231] transition-colors">
+                    <p className="font-medium text-ink truncate max-w-[280px] group-hover:text-brand transition-colors">
                       {enquiryDisplayName(enquiry)}
                     </p>
-                    <p className="mt-0.5 text-xs text-gray-500 truncate max-w-[280px]">
+                    <p className="mt-0.5 text-xs text-ink-muted truncate max-w-[280px]">
                       {enquiry.email.trim() || "No email"}
                     </p>
-                    <p className="mt-0.5 text-xs text-gray-400 truncate max-w-[280px]">
+                    <p className="mt-0.5 text-xs text-ink-subtle truncate max-w-[280px]">
                       {formatPhone(enquiry)}
                     </p>
-                    <p className="mt-1 text-xs text-gray-500 md:hidden">
+                    <p className="mt-1 text-xs text-ink-muted md:hidden">
                       {enquiryTypeLabel(enquiry.messageType)}
                     </p>
                   </button>
@@ -263,13 +263,13 @@ export default function EnquiryListTable({
                   <span
                     className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
                       TYPE_STYLES[enquiry.messageType] ??
-                      "bg-gray-100 text-gray-600 ring-gray-500/10"
+                      "bg-surface-muted text-ink-soft ring-gray-500/10"
                     }`}
                   >
                     {enquiryTypeLabel(enquiry.messageType)}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-600 hidden lg:table-cell">
+                <TableCell className="px-4 py-3.5 text-ink-soft hidden lg:table-cell">
                   {destination}
                 </TableCell>
                 <TableCell className="px-4 py-3.5">
@@ -280,7 +280,7 @@ export default function EnquiryListTable({
                     {open ? "Open" : "Closed"}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-500 text-xs whitespace-nowrap hidden sm:table-cell">
+                <TableCell className="px-4 py-3.5 text-ink-muted text-xs whitespace-nowrap hidden sm:table-cell">
                   {formatPackageDateTime(enquiry.insertDate)}
                 </TableCell>
                 <TableCell className="px-4 py-3.5">

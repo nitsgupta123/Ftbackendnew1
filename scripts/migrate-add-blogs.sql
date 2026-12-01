@@ -1,7 +1,7 @@
 -- Blog Management module — categories + posts
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 CREATE TABLE IF NOT EXISTS blog_categories (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

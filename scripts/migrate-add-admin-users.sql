@@ -1,7 +1,7 @@
 -- Admin authentication users table
--- Database: fz
+-- Database: fayyaz_new
 
-USE fz;
+USE fayyaz_new;
 
 CREATE TABLE IF NOT EXISTS admin_users (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

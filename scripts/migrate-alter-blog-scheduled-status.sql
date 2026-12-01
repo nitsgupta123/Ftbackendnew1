@@ -1,6 +1,6 @@
 -- Add scheduled status for upcoming blog posts
 
-USE fz;
+USE fayyaz_new;
 
 ALTER TABLE blog_posts
   MODIFY COLUMN status ENUM('draft', 'scheduled', 'published', 'archived')

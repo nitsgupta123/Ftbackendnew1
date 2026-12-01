@@ -6,7 +6,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Settings",
     icon: "Settings",
     children: [
-      { label: "General", href: "/settings/general" },
+      { label: "Room Types", href: "/settings/room-types" },
       { label: "User Management", href: "/user-management" },
       { label: "Role Management", href: "/settings/role-management" },
       { label: "Access Control", href: "/settings/roles" },

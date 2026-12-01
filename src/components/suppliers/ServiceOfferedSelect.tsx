@@ -26,7 +26,7 @@ interface ServiceOfferedSelectProps {
 }
 
 const fieldClass =
-  "w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]";
+  "w-full h-11 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand";
 
 export default function ServiceOfferedSelect({
   id,
@@ -166,7 +166,7 @@ export default function ServiceOfferedSelect({
         type="button"
         onClick={() => toggle(option.value)}
         className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 text-sm text-left rounded-md transition-colors ${
-          isSelected ? "bg-[#F1F5F9]" : "hover:bg-[#F8FAFC]"
+          isSelected ? "bg-surface-muted" : "hover:bg-surface-muted"
         }`}
       >
         <span
@@ -175,7 +175,7 @@ export default function ServiceOfferedSelect({
           {option.label}
         </span>
         {isSelected ? (
-          <Icon name="Check" size={16} className="text-[#1F2A44] shrink-0" />
+          <Icon name="Check" size={16} className="text-ink shrink-0" />
         ) : null}
       </button>
     );
@@ -186,14 +186,14 @@ export default function ServiceOfferedSelect({
       <div className="flex items-center justify-between gap-3 mb-1.5">
         <label
           htmlFor={id}
-          className="block text-sm font-semibold text-[#334155]"
+          className="block text-sm font-semibold text-ink-soft"
         >
           Services Offered
         </label>
-        <Button
+        <Button variant="outline"
           type="button"
           onClick={startAddService}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-[#E5E7EB] bg-white text-[#0B3A5C] shadow-sm hover:bg-[#F8FAFC]"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-line bg-surface text-ink hover:bg-surface-muted"
         >
           <Icon name="Plus" size={14} />
           Add Service
@@ -229,22 +229,22 @@ export default function ServiceOfferedSelect({
         }}
       >
         <PopoverTrigger asChild>
-          <Button
+          <Button variant="outline"
             id={id}
             type="button"
-            className="w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-left text-sm font-normal text-gray-500 hover:bg-[#F9FAFB] justify-between"
+            className="w-full h-11 px-3 rounded-lg border border-line bg-surface text-left text-sm font-normal text-ink-muted hover:bg-surface-muted justify-between"
           >
             <span className="truncate">
               {normalizedSelected.length > 0
                 ? `${normalizedSelected.length} selected`
                 : placeholder}
             </span>
-            <Icon name="ChevronDown" size={16} className="text-gray-400 shrink-0" />
+            <Icon name="ChevronDown" size={16} className="text-ink-subtle shrink-0" />
           </Button>
         </PopoverTrigger>
         <PopoverContent
           align="start"
-          className="w-[var(--radix-popover-trigger-width)] p-2 bg-white border border-[#E5E7EB] shadow-lg"
+          className="w-[var(--radix-popover-trigger-width)] p-2 bg-surface border border-line shadow-lg"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
           }}
@@ -253,7 +253,7 @@ export default function ServiceOfferedSelect({
             <Icon
               name="Search"
               size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
             />
             <Input
               ref={searchRef}
@@ -261,12 +261,12 @@ export default function ServiceOfferedSelect({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search services…"
-              className="h-9 pl-8 pr-3 text-sm border-[#E5E7EB] rounded-lg focus-visible:ring-0 focus-visible:border-[#E5E7EB]"
+              className="h-9 pl-8 pr-3 text-sm border-line rounded-lg focus-visible:ring-0 focus-visible:border-line"
             />
           </div>
           <div className="max-h-64 overflow-y-auto">
             {filtered.length === 0 ? (
-              <p className="px-2 py-3 text-xs text-gray-400">No services found.</p>
+              <p className="px-2 py-3 text-xs text-ink-subtle">No services found.</p>
             ) : (
               filtered.map((option) => renderOptionRow(option))
             )}
@@ -280,12 +280,12 @@ export default function ServiceOfferedSelect({
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-service-title"
-            className="relative w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white shadow-xl pointer-events-auto"
+            className="relative w-full max-w-md rounded-xl border border-line bg-surface shadow-xl pointer-events-auto"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[#E8ECF0] px-5 py-4">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
               <h3
                 id="add-service-title"
-                className="text-base font-semibold text-[#1F2A44]"
+                className="text-base font-semibold text-ink"
               >
                 Add Service
               </h3>
@@ -293,7 +293,7 @@ export default function ServiceOfferedSelect({
                 type="button"
                 variant="ghost"
                 onClick={cancelAddService}
-                className="size-8 p-0 text-gray-500 hover:text-gray-700"
+                className="size-8 p-0 text-ink-muted hover:text-ink-soft"
                 aria-label="Close"
               >
                 <Icon name="X" size={16} />
@@ -304,7 +304,7 @@ export default function ServiceOfferedSelect({
               <div>
                 <Label
                   htmlFor="new-service-name"
-                  className="block text-sm font-semibold text-[#334155] mb-1.5"
+                  className="block text-sm font-semibold text-ink-soft mb-1.5"
                 >
                   Service Offered <span className="text-red-500">*</span>
                 </Label>
@@ -324,7 +324,7 @@ export default function ServiceOfferedSelect({
               <div>
                 <Label
                   htmlFor="new-service-slug"
-                  className="block text-sm font-semibold text-[#334155] mb-1.5"
+                  className="block text-sm font-semibold text-ink-soft mb-1.5"
                 >
                   Slug <span className="text-red-500">*</span>
                 </Label>
@@ -339,28 +339,28 @@ export default function ServiceOfferedSelect({
                   placeholder="yacht-charter"
                   className={fieldClass}
                 />
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-ink-subtle">
                   Auto-generated from service offered. Example: yacht-charter
                 </p>
               </div>
 
               {formError ? (
-                <p className="text-xs text-red-600">{formError}</p>
+                <p className="text-xs text-danger">{formError}</p>
               ) : null}
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-[#E8ECF0] px-5 py-4">
-              <Button
+            <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-4">
+              <Button variant="outline"
                 type="button"
                 onClick={cancelAddService}
-                className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+                className="h-10 px-4 rounded-lg border border-danger/40 bg-surface text-sm font-medium text-danger hover:bg-danger-soft"
               >
                 Cancel
               </Button>
               <Button
                 type="button"
                 onClick={submitCustomService}
-                className="h-10 px-4 rounded-lg bg-[#A68231] text-sm font-semibold text-white hover:opacity-90"
+                className="h-10 px-4 rounded-lg bg-brand text-sm font-semibold text-white hover:opacity-90"
               >
                 Add Service
               </Button>

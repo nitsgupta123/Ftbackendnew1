@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import {
   createPromotion,
   deletePromotion,
@@ -7,10 +9,20 @@ import {
   updatePromotion,
 } from "../../src/lib/promotion-repository";
 import { createPromotionSchema, updatePromotionSchema } from "../../src/lib/validation";
+import { syncLegacyPromotions } from "../../src/lib/legacy-site-sync";
 import { getRequestAudit, requireSuperAdmin } from "../lib/audit";
 
+/**
+ * Promotions are read by the public site from `tbl_promotions.payload`, so every
+ * write mirrors the whole active set. Best effort — a failed mirror never fails
+ * the admin save.
+ */
+function mirrorToSite(): void {
+  void syncLegacyPromotions().catch(() => undefined);
+}
+
 function clientErrorStatus(error: unknown): number {
-  const message = error instanceof Error ? error.message : "";
+  const message = publicErrorMessage(error, "");
   if (
     message.includes("required") ||
     message.includes("must") ||
@@ -26,6 +38,8 @@ function clientErrorStatus(error: unknown): number {
 export const registerPromotionRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  app.addHook("preHandler", guardModule("packages"));
+
   app.get("/", async (_request, reply) => {
     try {
       const promotions = await listPromotions();
@@ -33,7 +47,7 @@ export const registerPromotionRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list promotions",
+        error: publicErrorMessage(error, "Failed to list promotions"),
       });
     }
   });
@@ -55,7 +69,7 @@ export const registerPromotionRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch promotion",
+        error: publicErrorMessage(error, "Failed to fetch promotion"),
       });
     }
   });
@@ -71,10 +85,11 @@ export const registerPromotionRoutes: FastifyPluginAsync = async (app) => {
       }
 
       const promotion = await createPromotion(parsed.data, getRequestAudit(request));
+      mirrorToSite();
       return reply.status(201).send({ promotion });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to create promotion";
+      const message = publicErrorMessage(error, "Failed to create promotion");
       return reply.status(clientErrorStatus(error)).send({ error: message });
     }
   });
@@ -100,10 +115,11 @@ export const registerPromotionRoutes: FastifyPluginAsync = async (app) => {
         return reply.status(404).send({ error: "Promotion not found" });
       }
 
+      mirrorToSite();
       return reply.send({ promotion });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to update promotion";
+      const message = publicErrorMessage(error, "Failed to update promotion");
       return reply.status(clientErrorStatus(error)).send({ error: message });
     }
   });
@@ -124,11 +140,13 @@ export const registerPromotionRoutes: FastifyPluginAsync = async (app) => {
         return reply.status(404).send({ error: "Promotion not found" });
       }
 
+      mirrorToSite();
+
       return reply.send({ ok: true });
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete promotion",
+        error: publicErrorMessage(error, "Failed to delete promotion"),
       });
     }
   });

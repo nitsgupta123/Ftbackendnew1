@@ -1,5 +1,5 @@
 -- Sample CMS pages (idempotent inserts)
-USE fz;
+USE fayyaz_new;
 
 INSERT INTO cms_pages (
   title, slug, excerpt, content, page_type, status, show_in_nav, display_order,

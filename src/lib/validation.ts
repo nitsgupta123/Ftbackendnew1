@@ -17,6 +17,8 @@ export const supplierPackageFileSchema = z.object({
 export type SupplierPackageFile = z.infer<typeof supplierPackageFileSchema>;
 
 export const supplierFormSchema = z.object({
+  /** Links the package to a record in the supplier directory. */
+  supplierId: z.string().optional(),
   supplierName: z.string().min(1, "Supplier name is required"),
   supplierPackageName: z.string().min(1, "Supplier package name is required"),
   supplierCountry: z.string().optional(),
@@ -43,6 +45,7 @@ export function normalizeSupplierFormValues(
   const emails = (emailsFromArray.length > 0 ? emailsFromArray : legacyEmail).filter(Boolean);
 
   return {
+    supplierId: data?.supplierId ?? "",
     supplierName: data?.supplierName ?? "",
     supplierPackageName: data?.supplierPackageName ?? "",
     supplierCountry: data?.supplierCountry ?? "",
@@ -60,6 +63,7 @@ export function normalizeSupplierFormValues(
 export function serializeSupplierFormValues(data: SupplierFormValues): SupplierFormValues {
   const emails = data.supplierEmails.map((e) => e.trim()).filter(Boolean);
   return {
+    supplierId: data.supplierId?.trim() || undefined,
     supplierName: data.supplierName.trim(),
     supplierPackageName: data.supplierPackageName.trim(),
     supplierCountry: data.supplierCountry?.trim() || undefined,
@@ -489,3 +493,25 @@ export const updatePromotionSchema = z
 
 export type CreatePromotionFormValues = z.infer<typeof createPromotionSchema>;
 export type UpdatePromotionFormValues = z.infer<typeof updatePromotionSchema>;
+
+const roomTypeFlagSchema = z.enum(["yes", "no", "on_request"]);
+
+export const createRoomTypeSchema = z.object({
+  name: z.string().trim().min(1, "Room type name is required").max(120),
+  max_adults: z.number().int().min(0).max(20).optional(),
+  max_children: z.number().int().min(0).max(20).optional(),
+  max_occupancy: z.number().int().min(1).max(30).optional(),
+  room_size: z.string().max(60).optional().nullable(),
+  bed_configuration: z.string().max(160).optional().nullable(),
+  connecting_rooms: roomTypeFlagSchema.optional(),
+  child_sharing_bed: roomTypeFlagSchema.optional(),
+  single_supplement: roomTypeFlagSchema.optional(),
+  description: z.string().optional().nullable(),
+  display_order: z.number().int().min(0).max(9999).optional(),
+  status: z.enum(["active", "inactive"]).optional(),
+});
+
+export const updateRoomTypeSchema = createRoomTypeSchema.partial();
+
+export type CreateRoomTypeFormValues = z.infer<typeof createRoomTypeSchema>;
+export type UpdateRoomTypeFormValues = z.infer<typeof updateRoomTypeSchema>;

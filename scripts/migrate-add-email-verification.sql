@@ -1,7 +1,7 @@
 -- Email verification for admin_users
 -- Unverified signups stay out of User Management until they confirm email.
 
-USE fz;
+USE fayyaz_new;
 
 ALTER TABLE admin_users
   ADD COLUMN email_verified TINYINT(1) NOT NULL DEFAULT 0 AFTER is_active,

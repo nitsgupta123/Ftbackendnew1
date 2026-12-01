@@ -22,9 +22,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 
 const inputClass =
-  "w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]";
+  "w-full h-11 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand";
 const textareaClass =
-  "w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C] resize-y min-h-[88px]";
+  "w-full px-3 py-2.5 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand resize-y min-h-[88px]";
 
 interface PackageTemplateFormProps {
   initialData?: PackageTemplateRecord | null;
@@ -43,8 +43,8 @@ function TemplateToggleField({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white px-4 py-3">
-      <span className="text-sm font-medium text-[#334155]">{label}</span>
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
+      <span className="text-sm font-medium text-ink-soft">{label}</span>
       <ToggleSwitch checked={enabled} onCheckedChange={onChange} />
     </div>
   );
@@ -131,15 +131,15 @@ export default function PackageTemplateForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="name" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="name" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Template Name <span className="text-red-500">*</span>
           </Label>
           <Input id="name" className={inputClass} {...register("name")} />
-          {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
+          {errors.name && <p className="mt-1 text-xs text-danger">{errors.name.message}</p>}
         </div>
 
         <div>
-          <Label htmlFor="slug" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="slug" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Slug
           </Label>
           <Input
@@ -149,12 +149,12 @@ export default function PackageTemplateForm({
               onChange: () => setSlugTouched(true),
             })}
           />
-          {errors.slug && <p className="mt-1 text-xs text-red-600">{errors.slug.message}</p>}
+          {errors.slug && <p className="mt-1 text-xs text-danger">{errors.slug.message}</p>}
         </div>
       </div>
 
       <div>
-        <Label htmlFor="description" className="block text-sm font-semibold text-[#334155] mb-1.5">
+        <Label htmlFor="description" className="block text-sm font-semibold text-ink-soft mb-1.5">
           Description
         </Label>
         <Textarea
@@ -165,9 +165,9 @@ export default function PackageTemplateForm({
         />
       </div>
 
-      <div className="border border-[#E5E7EB] rounded-xl p-4 bg-[#F9FAFB]/50">
-        <h3 className="text-sm font-bold text-[#1F2A44] mb-1">Included Wizard Steps</h3>
-        <p className="text-xs text-gray-500 mb-4">
+      <div className="border border-line rounded-xl p-4 bg-surface-muted/50">
+        <h3 className="text-sm font-bold text-ink mb-1">Included Wizard Steps</h3>
+        <p className="text-xs text-ink-muted mb-4">
           Select which package wizard sections this template pre-fills when applied.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -178,29 +178,29 @@ export default function PackageTemplateForm({
                 key={option.step}
                 className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-colors ${
                   checked
-                    ? "border-[#B48A2C]/40 bg-[#B48A2C]/5"
-                    : "border-[#E5E7EB] bg-white hover:bg-gray-50"
+                    ? "border-brand/40 bg-brand/5"
+                    : "border-line bg-surface hover:bg-surface-muted"
                 }`}
               >
                 <Checkbox
                   checked={checked}
                   onCheckedChange={(value) => toggleStep(option.step, value === true)}
                 />
-                <span className="text-sm text-gray-700">
-                  <span className="font-medium text-gray-900">{option.step}.</span> {option.label}
+                <span className="text-sm text-ink-soft">
+                  <span className="font-medium text-ink">{option.step}.</span> {option.label}
                 </span>
               </label>
             );
           })}
         </div>
         {errors.included_steps && (
-          <p className="mt-2 text-xs text-red-600">{errors.included_steps.message}</p>
+          <p className="mt-2 text-xs text-danger">{errors.included_steps.message}</p>
         )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <Label htmlFor="template_type" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="template_type" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Template Type
           </Label>
           <NativeSelect id="template_type" className={inputClass} {...register("template_type")}>
@@ -210,7 +210,7 @@ export default function PackageTemplateForm({
         </div>
 
         <div>
-          <Label htmlFor="display_order" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="display_order" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Display Order
           </Label>
           <Input
@@ -223,7 +223,7 @@ export default function PackageTemplateForm({
         </div>
 
         <div>
-          <Label htmlFor="status" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="status" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Status
           </Label>
           <NativeSelect id="status" className={inputClass} {...register("status")}>
@@ -246,24 +246,24 @@ export default function PackageTemplateForm({
       />
 
       {slugValue && (
-        <p className="text-xs text-gray-400">
-          Preview slug: <span className="font-mono text-gray-600">{slugValue}</span>
+        <p className="text-xs text-ink-subtle">
+          Preview slug: <span className="font-mono text-ink-soft">{slugValue}</span>
         </p>
       )}
 
       <div className="flex items-center justify-end gap-3 pt-2">
-        <Button
+        <Button variant="outline"
           type="button"
           onClick={onCancel}
           disabled={isSaving}
-          className="h-11 px-5 rounded-xl border border-[#E5E7EB] text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          className="h-11 px-5 rounded-xl border border-danger/40 text-sm font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={isSaving}
-          className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold text-white bg-[#B48A2C] rounded-xl hover:bg-[#B48A2C]/90 disabled:opacity-50"
+          className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand/90 disabled:opacity-50"
         >
           {isSaving && <Icon name="Loader2" size={16} className="animate-spin" />}
           {isSaving ? "Saving…" : isEdit ? "Update Template" : "Create Template"}

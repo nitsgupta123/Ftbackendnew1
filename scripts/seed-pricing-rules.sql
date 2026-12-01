@@ -1,5 +1,5 @@
 -- Default pricing rules seed (idempotent via INSERT IGNORE)
-USE fz;
+USE fayyaz_new;
 
 INSERT IGNORE INTO pricing_rules (
   name,

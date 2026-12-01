@@ -156,18 +156,18 @@ export default function PackageOverviewSection({ packages, recentPublished }: Pa
 
   return (
     <section className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-      <div className="xl:col-span-2 rounded-2xl border border-[#E8ECF4] bg-white p-4 shadow-sm sm:p-5">
+      <div className="xl:col-span-2 rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-[#111827]">Package Overview</h2>
-            <p className="text-xs text-gray-500 mt-1">Updated packages by current status.</p>
+            <h2 className="text-base font-semibold text-ink">Package Overview</h2>
+            <p className="text-xs text-ink-muted mt-1">Updated packages by current status.</p>
           </div>
           <NativeSelect
             value={period}
             onChange={(e) => setPeriod(e.target.value as ChartPeriod)}
             size="sm"
             wrapperClassName="w-auto min-w-[140px]"
-            className="h-9 cursor-pointer border-[#E5E7EB] bg-white text-xs text-gray-600 focus-visible:ring-[#B48A2C]/30"
+            className="h-9 cursor-pointer border-line bg-surface text-xs text-ink-soft focus-visible:ring-brand/30"
             aria-label="Chart period"
           >
             {PERIODS.map((option) => (
@@ -178,13 +178,13 @@ export default function PackageOverviewSection({ packages, recentPublished }: Pa
           </NativeSelect>
         </div>
 
-        <div className="mb-3 flex flex-wrap items-center gap-3 sm:gap-5 text-xs text-gray-500">
+        <div className="mb-3 flex flex-wrap items-center gap-3 sm:gap-5 text-xs text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-success" />
             Published
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-info" />
             Draft
           </span>
         </div>
@@ -194,7 +194,7 @@ export default function PackageOverviewSection({ packages, recentPublished }: Pa
           {ticks.map((tick) =>
           <g key={tick}>
               <line x1={padding.left} y1={toY(tick)} x2={width - padding.right} y2={toY(tick)} stroke="#EEF2F7" />
-              <text x={padding.left - 8} y={toY(tick) + 3} textAnchor="end" className="fill-[#9CA3AF] text-[10px]">
+              <text x={padding.left - 8} y={toY(tick) + 3} textAnchor="end" className="fill-ink-subtle text-[9.5px]">
                 {tick}
               </text>
             </g>
@@ -228,7 +228,7 @@ export default function PackageOverviewSection({ packages, recentPublished }: Pa
                   </>
                 }
                 {showLabel ? (
-                  <text x={x} y={height - 10} textAnchor="middle" className="fill-[#9CA3AF] text-[10px]">
+                  <text x={x} y={height - 10} textAnchor="middle" className="fill-ink-subtle text-[9.5px]">
                     {point.day}
                   </text>
                 ) : null}
@@ -239,12 +239,12 @@ export default function PackageOverviewSection({ packages, recentPublished }: Pa
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#E8ECF4] bg-white p-4 shadow-sm sm:p-5">
+      <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[#111827]">Recently Published Packages</h2>
+          <h2 className="text-base font-semibold text-ink">Recently Published Packages</h2>
           <Link
             href={packageAllPackagesHref("published")}
-            className="text-xs font-medium text-[#374151] hover:text-[#111827]">
+            className="text-xs font-medium text-ink-soft hover:text-ink">
             
             View All
           </Link>
@@ -255,21 +255,21 @@ export default function PackageOverviewSection({ packages, recentPublished }: Pa
           recentPublishedItems.map((item) =>
           <div key={item.key} className="flex items-start gap-2 sm:items-center sm:gap-3">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#111827] truncate">{item.title}</p>
-                  <p className="text-xs text-[#6B7280] truncate">{item.subtitle}</p>
+                  <p className="text-sm font-medium text-ink truncate">{item.title}</p>
+                  <p className="text-xs text-ink-muted truncate">{item.subtitle}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-[#6B7280]">Source</p>
-                  <p className="text-xs font-semibold text-[#111827]">{item.source}</p>
+                  <p className="text-xs text-ink-muted">Source</p>
+                  <p className="text-xs font-semibold text-ink">{item.source}</p>
                 </div>
                 <div className="w-16 text-right sm:w-20">
-                  <p className="text-xs text-[#6B7280]">Published</p>
-                  <p className="text-xs font-semibold text-[#111827]">{item.publishedAt}</p>
+                  <p className="text-xs text-ink-muted">Published</p>
+                  <p className="text-xs font-semibold text-ink">{item.publishedAt}</p>
                 </div>
               </div>
           ) :
 
-          <p className="text-sm text-gray-500">No published packages yet.</p>
+          <p className="text-sm text-ink-muted">No published packages yet.</p>
           }
         </div>
       </div>

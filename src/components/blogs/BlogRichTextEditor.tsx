@@ -69,11 +69,11 @@ interface BlogRichTextEditorProps {
 }
 
 const TEXT_STYLES = [
-  { label: "Normal text", value: "p", previewClassName: "text-sm text-[#3C4043]" },
-  { label: "Heading 1", value: "h1", previewClassName: "text-2xl font-semibold text-[#202124]" },
-  { label: "Heading 2", value: "h2", previewClassName: "text-xl font-semibold text-[#202124]" },
-  { label: "Heading 3", value: "h3", previewClassName: "text-lg font-medium text-[#5F6368]" },
-  { label: "Heading 4", value: "h4", previewClassName: "text-base font-medium text-[#5F6368]" },
+  { label: "Normal text", value: "p", previewClassName: "text-sm text-ink-soft" },
+  { label: "Heading 1", value: "h1", previewClassName: "text-2xl font-semibold text-ink" },
+  { label: "Heading 2", value: "h2", previewClassName: "text-xl font-semibold text-ink" },
+  { label: "Heading 3", value: "h3", previewClassName: "text-lg font-medium text-ink-muted" },
+  { label: "Heading 4", value: "h4", previewClassName: "text-base font-medium text-ink-muted" },
 ];
 
 const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 24, 36, 48];
@@ -100,7 +100,7 @@ const TEXT_COLOR_PALETTE = [
       "#0000FF",
       "#9900FF",
       "#FF00FF",
-      "#A68231",
+      "#2563EB",
       "#E06666",
     ],
   },
@@ -395,7 +395,7 @@ function useEditorRefresh(editor: Editor) {
 }
 
 function ToolbarSeparator() {
-  return <div className="mx-1 h-7 w-px shrink-0 bg-[#DADCE0]" />;
+  return <div className="mx-1 h-7 w-px shrink-0 bg-line-strong" />;
 }
 
 function ToolbarIconButton({
@@ -417,8 +417,8 @@ function ToolbarIconButton({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-[#D3D8E0] disabled:cursor-not-allowed disabled:opacity-40 ${
-        active ? "bg-[#C8D0DB] text-[#1F2937]" : "text-[#3C4043]"
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-line-strong disabled:cursor-not-allowed disabled:opacity-40 ${
+        active ? "bg-line-strong text-ink" : "text-ink-soft"
       }`}
     >
       {children}
@@ -442,8 +442,8 @@ function TextColorSwatch({
       type="button"
       title={color}
       onClick={onClick}
-      className={`flex h-7 w-7 items-center justify-center rounded-md border bg-white text-sm font-semibold transition hover:scale-105 ${
-        selected ? "border-[#1A73E8] ring-2 ring-[#1A73E8]/30" : "border-[#DADCE0]"
+      className={`flex h-7 w-7 items-center justify-center rounded-md border bg-surface text-sm font-semibold transition hover:scale-105 ${
+        selected ? "border-info ring-2 ring-info/30" : "border-line-strong"
       }`}
     >
       <span style={{ color }} className={isLight ? "drop-shadow-sm" : undefined}>
@@ -468,7 +468,7 @@ function HighlightColorSwatch({
       title={color}
       onClick={onClick}
       className={`h-7 w-7 rounded-md border transition hover:scale-105 ${
-        selected ? "border-[#1A73E8] ring-2 ring-[#1A73E8]/30" : "border-[#DADCE0]"
+        selected ? "border-info ring-2 ring-info/30" : "border-line-strong"
       }`}
       style={{ backgroundColor: color }}
     />
@@ -493,11 +493,11 @@ function ColorPalettePanel({
   variant: "text" | "highlight";
 }) {
   return (
-    <div className="w-[236px] rounded-lg border border-[#DADCE0] bg-white p-3 shadow-xl">
-      <p className="mb-2 text-xs font-semibold text-[#3C4043]">{title}</p>
+    <div className="w-[236px] rounded-lg border border-line-strong bg-surface p-3 shadow-xl">
+      <p className="mb-2 text-xs font-semibold text-ink-soft">{title}</p>
       {groups.map((group) => (
         <div key={group.label} className="mb-3 last:mb-0">
-          <p className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-[#80868B]">
+          <p className="mb-1.5 text-[9.5px] font-medium uppercase tracking-wide text-ink-muted">
             {group.label}
           </p>
           <div className="grid grid-cols-8 gap-1.5">
@@ -524,7 +524,7 @@ function ColorPalettePanel({
       <button
         type="button"
         onClick={onReset}
-        className="mt-2 w-full rounded-md border border-[#DADCE0] px-2 py-1.5 text-left text-xs text-[#3C4043] hover:bg-[#F1F3F4]"
+        className="mt-2 w-full rounded-md border border-line-strong px-2 py-1.5 text-left text-xs text-ink-soft hover:bg-surface-muted"
       >
         {resetLabel}
       </button>
@@ -565,21 +565,21 @@ function ToolbarSelect({
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-8 w-full items-center justify-between gap-1 rounded border-0 bg-transparent px-2 text-sm text-[#3C4043] hover:bg-[#D3D8E0] focus:outline-none focus:ring-1 focus:ring-[#A68231]/40"
+        className="inline-flex h-8 w-full items-center justify-between gap-1 rounded border-0 bg-transparent px-2 text-sm text-ink-soft hover:bg-line-strong focus:outline-none focus:ring-1 focus:ring-brand/40"
       >
         <span className="truncate">{selected}</span>
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#5F6368]" />
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
       </button>
       {open && (
-        <div className="absolute left-0 top-[calc(100%+4px)] z-[100] min-w-[210px] overflow-hidden rounded-lg border border-[#DADCE0] bg-white py-1 shadow-xl">
+        <div className="absolute left-0 top-[calc(100%+4px)] z-[100] min-w-[210px] overflow-hidden rounded-lg border border-line-strong bg-surface py-1 shadow-xl">
           {options.map((option) => {
             const isSelected = option.value === value;
             return (
               <button
                 key={option.value}
                 type="button"
-                className={`flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#F1F3F4] ${
-                  isSelected && !showCheck ? "bg-[#E8F0FE]" : ""
+                className={`flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-muted ${
+                  isSelected && !showCheck ? "bg-info-soft" : ""
                 }`}
                 onClick={() => {
                   onChange(option.value);
@@ -587,12 +587,12 @@ function ToolbarSelect({
                 }}
               >
                 {showCheck && (
-                  <span className="w-4 shrink-0 text-[#3C4043]">
+                  <span className="w-4 shrink-0 text-ink-soft">
                     {isSelected && <Check className="h-4 w-4" />}
                   </span>
                 )}
                 <span
-                  className={`truncate ${option.previewClassName ?? "text-sm text-[#3C4043]"}`}
+                  className={`truncate ${option.previewClassName ?? "text-sm text-ink-soft"}`}
                   style={option.previewStyle}
                 >
                   {option.label}
@@ -689,8 +689,10 @@ function GoogleDocsToolbar({
   }
 
   return (
-    <div className="border-b border-[#DADCE0] bg-[#EDF2FA]">
-      <div className="relative z-30 flex flex-wrap items-center gap-0.5 overflow-visible px-2 py-1.5">
+    <div className="border-b border-line-strong bg-surface-muted">
+      {/* z-10 keeps the toolbar + its menus below the sticky form action bar (z-20)
+          so the "Create post/page" bar is never covered while scrolling. */}
+      <div className="relative z-10 flex flex-wrap items-center gap-0.5 overflow-visible px-2 py-1.5">
         <ToolbarIconButton title="Undo" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()}>
           <Undo2 className="h-4 w-4" />
         </ToolbarIconButton>
@@ -719,22 +721,22 @@ function GoogleDocsToolbar({
           showCheck
         />
 
-        <div className="flex shrink-0 items-center rounded-md border border-[#DADCE0] bg-white">
+        <div className="flex shrink-0 items-center rounded-md border border-line-strong bg-surface">
           <button
             type="button"
             title="Decrease font size"
-            className="flex h-7 w-7 items-center justify-center text-[#3C4043] hover:bg-[#F1F3F4]"
+            className="flex h-7 w-7 items-center justify-center text-ink-soft hover:bg-surface-muted"
             onClick={() => changeFontSize(-1)}
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
-          <span className="flex h-7 min-w-[28px] items-center justify-center border-x border-[#DADCE0] px-1 text-sm text-[#3C4043]">
+          <span className="flex h-7 min-w-[28px] items-center justify-center border-x border-line-strong px-1 text-sm text-ink-soft">
             {fontSize}
           </span>
           <button
             type="button"
             title="Increase font size"
-            className="flex h-7 w-7 items-center justify-center text-[#3C4043] hover:bg-[#F1F3F4]"
+            className="flex h-7 w-7 items-center justify-center text-ink-soft hover:bg-surface-muted"
             onClick={() => changeFontSize(1)}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -758,7 +760,7 @@ function GoogleDocsToolbar({
             <span className="flex flex-col items-center">
               <Type className="h-4 w-4" style={{ color: currentTextColor || "#3C4043" }} />
               <span
-                className="mt-0.5 h-1 w-4 rounded-sm border border-[#DADCE0]"
+                className="mt-0.5 h-1 w-4 rounded-sm border border-line-strong"
                 style={{ backgroundColor: currentTextColor || "#000000" }}
               />
             </span>
@@ -789,7 +791,7 @@ function GoogleDocsToolbar({
             <span className="relative flex h-4 w-4 items-center justify-center">
               <Highlighter className="h-4 w-4" />
               <span
-                className="absolute -bottom-1 left-0 right-0 h-1 rounded-sm border border-[#DADCE0]"
+                className="absolute -bottom-1 left-0 right-0 h-1 rounded-sm border border-line-strong"
                 style={{ backgroundColor: currentHighlightColor || "#FFFF00" }}
               />
             </span>
@@ -850,13 +852,13 @@ function GoogleDocsToolbar({
             type="button"
             title="Alignment"
             onClick={() => setShowAlignMenu((value) => !value)}
-            className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded px-1.5 text-[#3C4043] hover:bg-[#D3D8E0]"
+            className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded px-1.5 text-ink-soft hover:bg-line-strong"
           >
             <AlignLeft className="h-4 w-4" />
             <ChevronDown className="h-3.5 w-3.5" />
           </button>
           {showAlignMenu && (
-            <div className="absolute left-0 top-full z-20 mt-1 flex rounded-lg border border-[#DADCE0] bg-white p-1 shadow-lg">
+            <div className="absolute left-0 top-full z-20 mt-1 flex rounded-lg border border-line-strong bg-surface p-1 shadow-lg">
               {[
                 { icon: AlignLeft, align: "left" as const },
                 { icon: AlignCenter, align: "center" as const },
@@ -866,8 +868,8 @@ function GoogleDocsToolbar({
                 <button
                   key={align}
                   type="button"
-                  className={`flex h-8 w-8 items-center justify-center rounded hover:bg-[#F1F3F4] ${
-                    editor.isActive({ textAlign: align }) ? "bg-[#E8EAED]" : ""
+                  className={`flex h-8 w-8 items-center justify-center rounded hover:bg-surface-muted ${
+                    editor.isActive({ textAlign: align }) ? "bg-surface-muted" : ""
                   }`}
                   onClick={() => {
                     editor.chain().focus().setTextAlign(align).run();
@@ -886,19 +888,19 @@ function GoogleDocsToolbar({
             type="button"
             title="Line spacing"
             onClick={() => setShowLineMenu((value) => !value)}
-            className="inline-flex h-8 shrink-0 items-center rounded px-1.5 text-[#3C4043] hover:bg-[#D3D8E0]"
+            className="inline-flex h-8 shrink-0 items-center rounded px-1.5 text-ink-soft hover:bg-line-strong"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M8 6h12M8 12h12M8 18h12M4 6v12" />
             </svg>
           </button>
           {showLineMenu && (
-            <div className="absolute left-0 top-full z-20 mt-1 min-w-[120px] rounded-lg border border-[#DADCE0] bg-white py-1 shadow-lg">
+            <div className="absolute left-0 top-full z-20 mt-1 min-w-[120px] rounded-lg border border-line-strong bg-surface py-1 shadow-lg">
               {LINE_HEIGHTS.map((item) => (
                 <button
                   key={item.value}
                   type="button"
-                  className="block w-full px-3 py-1.5 text-left text-sm text-[#3C4043] hover:bg-[#F1F3F4]"
+                  className="block w-full px-3 py-1.5 text-left text-sm text-ink-soft hover:bg-surface-muted"
                   onClick={() => {
                     setBlockLineHeight(editor, item.value);
                     setShowLineMenu(false);
@@ -955,10 +957,10 @@ function GoogleDocsToolbar({
             <MoreVertical className="h-4 w-4" />
           </ToolbarIconButton>
           {showMoreMenu && (
-            <div className="absolute right-0 top-full z-20 mt-1 min-w-[180px] rounded-lg border border-[#DADCE0] bg-white py-1 shadow-lg">
+            <div className="absolute right-0 top-full z-20 mt-1 min-w-[180px] rounded-lg border border-line-strong bg-surface py-1 shadow-lg">
               <button
                 type="button"
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#F1F3F4]"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-muted"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
                   const chain = editor.chain().focus();
@@ -979,7 +981,7 @@ function GoogleDocsToolbar({
               </button>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#F1F3F4]"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-muted"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
                   const chain = editor.chain().focus();
@@ -1000,7 +1002,7 @@ function GoogleDocsToolbar({
               </button>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#F1F3F4]"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-muted"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
                   editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -1011,7 +1013,7 @@ function GoogleDocsToolbar({
               </button>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#F1F3F4]"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-muted"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
                   setShowMoreMenu(false);
@@ -1138,7 +1140,7 @@ export default function BlogRichTextEditor({
     editorProps: {
       attributes: {
         class:
-          "blog-editor-content h-full min-h-full px-6 py-3 text-sm text-gray-900 focus:outline-none max-w-none",
+          "blog-editor-content h-full min-h-full px-6 py-3 text-sm text-ink focus:outline-none max-w-none",
       },
     },
     onUpdate({ editor: currentEditor }) {
@@ -1227,7 +1229,7 @@ export default function BlogRichTextEditor({
 
   if (!editor) {
     return (
-      <div className="rounded-lg border border-[#DADCE0] bg-white px-3 py-2.5 text-sm text-gray-400">
+      <div className="rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink-subtle">
         Loading editor...
       </div>
     );
@@ -1237,8 +1239,8 @@ export default function BlogRichTextEditor({
     <div
       className={
         isMaximized
-          ? "blog-rich-text-editor fixed inset-0 z-[80] flex h-dvh flex-col overflow-hidden rounded-none border-0 bg-white shadow-none"
-          : "blog-rich-text-editor overflow-hidden rounded-lg border border-[#DADCE0] bg-white shadow-sm"
+          ? "blog-rich-text-editor fixed inset-0 z-[80] flex h-dvh flex-col overflow-hidden rounded-none border-0 bg-surface shadow-none"
+          : "blog-rich-text-editor overflow-hidden rounded-lg border border-line-strong bg-surface"
       }
     >
       <input
@@ -1276,7 +1278,7 @@ export default function BlogRichTextEditor({
       />
 
       {uploadError && (
-        <p className="border-b border-[#FECACA] bg-[#FEF2F2] px-3 py-1.5 text-xs text-[#B91C1C]">
+        <p className="border-b border-danger bg-danger-soft px-3 py-1.5 text-xs text-danger">
           {uploadError}
         </p>
       )}
@@ -1294,14 +1296,14 @@ export default function BlogRichTextEditor({
           type="button"
           aria-label="Resize editor"
           title="Drag to resize. Double-click to maximize."
-          className="flex h-4 w-full cursor-ns-resize touch-none items-center justify-center border-t border-[#E8EAED] bg-[#F8F9FA] select-none hover:bg-[#EEF1F4]"
+          className="flex h-4 w-full cursor-ns-resize touch-none items-center justify-center border-t border-line bg-surface-muted select-none hover:bg-surface-muted"
           onPointerDown={handleResizeStart}
           onPointerMove={handleResizeMove}
           onPointerUp={handleResizeEnd}
           onPointerCancel={handleResizeEnd}
           onDoubleClick={() => setIsMaximized(true)}
         >
-          <span className="h-1 w-10 rounded-full bg-[#C4C7C5]" />
+          <span className="h-1 w-10 rounded-full bg-line-strong" />
         </button>
       )}
     </div>
@@ -1312,7 +1314,7 @@ export default function BlogRichTextEditor({
       <>
         <div
           aria-hidden
-          className="rounded-lg border border-dashed border-[#DADCE0] bg-[#F8F9FA]"
+          className="rounded-lg border border-dashed border-line-strong bg-surface-muted"
           style={{ height: editorHeight + 52 }}
         />
         {createPortal(editorUi, document.body)}

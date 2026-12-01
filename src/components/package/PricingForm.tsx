@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../ui/icons";
+import { scrollCollapsibleIntoView } from "@/lib/collapsible-scroll";
 import type {
   BookingRange,
   ChildPriceType,
@@ -71,20 +72,20 @@ const CHILD_TYPE_LABELS: Record<ChildPriceType, string> = {
 
 const addButtonClass =
   "mt-3 w-fit h-10 px-5 text-sm font-medium rounded-[10px] transition-colors flex items-center gap-2";
-const addButtonDarkClass = `${addButtonClass} text-white bg-[#1F2A44] hover:bg-[#1F2A44]/90`;
-const addButtonGoldClass = `${addButtonClass} text-white bg-[#B48A2C] hover:bg-[#B48A2C]/90`;
-const addButtonOutlineClass = `${addButtonClass} text-[#1F2A44] bg-white border border-[#E5E7EB] hover:bg-gray-50`;
+const addButtonDarkClass = `${addButtonClass} btn-blue-1`;
+const addButtonGoldClass = `${addButtonClass} btn-blue-2`;
+const addButtonOutlineClass = `${addButtonClass} text-ink bg-surface border border-line hover:bg-surface-muted`;
 const iconBtnClass =
-  "inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E5E7EB] bg-white text-gray-500 hover:text-[#1F2A44] hover:border-gray-300 transition-colors";
+  "inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-line bg-surface text-ink-muted hover:text-ink hover:border-line-strong transition-colors";
 const tableInputClass =
-  "w-full h-[40px] px-3 text-sm border border-[#E5E7EB] rounded-[8px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+  "w-full h-[40px] px-3 text-sm border border-line rounded-[8px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
 const inputClass =
-  "w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
-const labelClass = "block text-sm font-medium text-gray-700 mb-1.5";
+  "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
+const labelClass = "block text-sm font-medium text-ink-soft mb-1.5";
 const sectionCardClass =
-  "bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6";
+  "bg-surface rounded-lg border border-line p-6";
 const nestedCardClass =
-  "bg-[#F8F9FB] rounded-[12px] border border-[#E5E7EB] p-4";
+  "bg-surface-muted rounded-lg border border-line p-4";
 const dateInputClass = `${tableInputClass} pr-9 [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`;
 
 function uid(prefix = "id") {
@@ -175,13 +176,13 @@ function DateInput({
           onFocus={onFocus}
           className={`${className ?? dateInputClass} relative text-left disabled:cursor-not-allowed disabled:opacity-60`}
         >
-          <span className={value ? "text-gray-900" : "text-gray-400"}>
+          <span className={value ? "text-ink" : "text-ink-subtle"}>
             {value ? formatIsoDateLabel(value) : "dd-mm-yyyy"}
           </span>
           <Icon
             name="Calendar"
             size={14}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
           />
         </button>
       </PopoverTrigger>
@@ -210,7 +211,7 @@ function DateInput({
             ))}
           </NativeSelect>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-gray-400">
+        <div className="grid grid-cols-7 gap-1 text-center text-[10.5px] font-medium text-ink-subtle">
           {WEEKDAY_LABELS.map((label) => (
             <span key={label} className="h-7 leading-7">
               {label}
@@ -229,8 +230,8 @@ function DateInput({
                 }}
                 className={`h-8 rounded-full text-sm transition-colors ${
                   value === cell
-                    ? "bg-[#B48A2C] text-white"
-                    : "text-[#1F2A44] hover:bg-[#FFF9EB]"
+                    ? "bg-brand text-white"
+                    : "text-ink hover:bg-brand-soft"
                 }`}
               >
                 {Number(cell.slice(-2))}
@@ -398,6 +399,7 @@ function createDepartureMonth(month = ""): DepartureMonth {
 function createHotelCategory(category: HotelCategoryKey): HotelCategoryPricing {
   return {
     category,
+    blackouts: [],
     bookingRanges: [
       createBookingRange("Low Season"),
       createBookingRange("High Season"),
@@ -429,7 +431,7 @@ function formatMonthLabel(value: string) {
 }
 
 function formatDisplayDate(value: string) {
-  if (!value) return "—";
+  if (!value) return "â€”";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("en-GB", {
@@ -550,11 +552,17 @@ function hydrateCategories(initial?: PricingData | null): HotelCategoryPricing[]
     return HOTEL_CATEGORIES.map(({ key }) => {
       const existing = byKey.get(key);
       if (!existing) return createHotelCategory(key);
+      const legacyBlackouts = (existing.bookingRanges ?? []).flatMap(
+        (range) => range.blackouts ?? [],
+      );
+      const blackouts = existing.blackouts?.length ? existing.blackouts : legacyBlackouts;
       return {
         category: key,
+        blackouts,
         bookingRanges: existing.bookingRanges?.length
           ? existing.bookingRanges.map((range) => ({
               ...range,
+              blackouts: [],
               pricing: ensurePricing(range.pricing),
             }))
           : createHotelCategory(key).bookingRanges,
@@ -603,7 +611,7 @@ function AdultPricingTable({
     <div>
       <div className="overflow-x-auto -mx-2 sm:mx-0">
         <div className="min-w-[720px] px-2 sm:px-0">
-          <div className="grid grid-cols-[1.1fr_1fr_1fr_1fr_88px] gap-3 text-xs font-semibold text-[#1F2A44] uppercase tracking-wide pb-3 border-b border-gray-100">
+          <div className="grid grid-cols-[1.1fr_1fr_1fr_1fr_88px] gap-3 text-xs font-semibold text-ink uppercase tracking-wide pb-3 border-b border-line">
             <span>Pax</span>
             <span>Net Price</span>
             <span>Margin</span>
@@ -693,7 +701,7 @@ function ChildPricingSection({
   return (
     <div className="overflow-x-auto -mx-2 sm:mx-0">
       <div className="min-w-[640px] px-2 sm:px-0">
-        <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-3 text-xs font-semibold text-[#1F2A44] uppercase tracking-wide pb-3 border-b border-gray-100">
+        <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-3 text-xs font-semibold text-ink uppercase tracking-wide pb-3 border-b border-line">
           <span>Type</span>
           <span>Net Price</span>
           <span>Margin</span>
@@ -705,7 +713,7 @@ function ChildPricingSection({
               key={row.type}
               className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-3 py-2.5 items-center"
             >
-              <span className="text-sm font-medium text-[#1F2A44]">
+              <span className="text-sm font-medium text-ink">
                 {CHILD_TYPE_LABELS[row.type]}
               </span>
               <Input
@@ -776,7 +784,7 @@ function PromotionsSection({
   return (
     <div>
       {rows.length === 0 && (
-        <p className="text-sm text-gray-400 py-4">
+        <p className="text-sm text-ink-subtle py-4">
           No promotions yet. Add a promotional price when needed.
         </p>
       )}
@@ -784,7 +792,7 @@ function PromotionsSection({
         {rows.map((row) => (
           <div
             key={row.id}
-            className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 space-y-4"
+            className="rounded-lg border border-line bg-surface p-4 space-y-4"
           >
             <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1.1fr_0.8fr_auto_auto] gap-3 items-end">
               <div>
@@ -823,8 +831,8 @@ function PromotionsSection({
               <span
                 className={`inline-flex h-10 items-center justify-center px-2 py-1 text-xs font-semibold rounded-full ${
                   row.active
-                    ? "bg-green-100 text-green-700 border border-green-200"
-                    : "bg-gray-100 text-gray-500 border border-gray-200"
+                    ? "bg-success-soft text-success border border-success/30"
+                    : "bg-surface-muted text-ink-muted border border-line"
                 }`}
               >
                 {row.active ? "Active" : "Inactive"}
@@ -850,9 +858,9 @@ function PromotionsSection({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-[10px] border border-[#E5E7EB] bg-[#F8F9FB] p-3">
-                <p className="text-sm font-semibold text-[#1F2A44]">Booking window</p>
-                <p className="text-xs text-gray-400 mt-0.5 mb-3">
+              <div className="rounded-[10px] border border-line bg-surface-muted p-3">
+                <p className="text-sm font-semibold text-ink">Booking window</p>
+                <p className="text-xs text-ink-subtle mt-0.5 mb-3">
                   Dates the customer must book for this offer to apply.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
@@ -874,9 +882,9 @@ function PromotionsSection({
                   </div>
                 </div>
               </div>
-              <div className="rounded-[10px] border border-[#E5E7EB] bg-[#F8F9FB] p-3">
-                <p className="text-sm font-semibold text-[#1F2A44]">Travel window</p>
-                <p className="text-xs text-gray-400 mt-0.5 mb-3">
+              <div className="rounded-[10px] border border-line bg-surface-muted p-3">
+                <p className="text-sm font-semibold text-ink">Travel window</p>
+                <p className="text-xs text-ink-subtle mt-0.5 mb-3">
                   Travel dates this offer applies to.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
@@ -922,8 +930,8 @@ function PricingDetailsEditor({
   return (
     <div className="space-y-6">
       <div>
-        <h4 className="text-sm font-semibold text-[#1F2A44] mb-3">Adult Pricing</h4>
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] p-4">
+        <h4 className="text-sm font-semibold text-ink mb-3">Adult Pricing</h4>
+        <div className="bg-surface rounded-lg border border-line p-4">
           <AdultPricingTable
             rows={pricing.adultTiers}
             onChange={(adultTiers) => onChange({ ...pricing, adultTiers })}
@@ -932,8 +940,8 @@ function PricingDetailsEditor({
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-[#1F2A44] mb-3">Child Pricing</h4>
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] p-4">
+        <h4 className="text-sm font-semibold text-ink mb-3">Child Pricing</h4>
+        <div className="bg-surface rounded-lg border border-line p-4">
           <ChildPricingSection
             rows={pricing.childRows}
             onChange={(childRows) => onChange({ ...pricing, childRows })}
@@ -944,8 +952,8 @@ function PricingDetailsEditor({
       {afterPax}
 
       <div>
-        <h4 className="text-sm font-semibold text-[#1F2A44] mb-3">Promotions</h4>
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] p-4">
+        <h4 className="text-sm font-semibold text-ink mb-3">Promotions</h4>
+        <div className="bg-surface rounded-lg border border-line p-4">
           <PromotionsSection
             rows={pricing.promotions}
             onChange={(promotions) => onChange({ ...pricing, promotions })}
@@ -996,7 +1004,7 @@ function BlackoutDatesSection({
     <div>
       <div className="overflow-x-auto -mx-2 sm:mx-0">
         <div className="min-w-[760px] px-2 sm:px-0">
-          <div className="grid grid-cols-[100px_1fr_1fr_1.4fr_88px] gap-3 text-xs font-semibold text-[#1F2A44] uppercase tracking-wide pb-3 border-b border-gray-100">
+          <div className="grid grid-cols-[100px_1fr_1fr_1.4fr_88px] gap-3 text-xs font-semibold text-ink uppercase tracking-wide pb-3 border-b border-line">
             <span>Type</span>
             <span>From Date</span>
             <span>To Date</span>
@@ -1005,8 +1013,8 @@ function BlackoutDatesSection({
           </div>
           <div className="divide-y divide-gray-50">
             {rows.length === 0 && (
-              <p className="text-sm text-gray-400 py-4">
-                No blackout dates for this booking range.
+              <p className="text-sm text-ink-subtle py-4">
+                No blackout dates for this hotel category.
               </p>
             )}
             {rows.map((row) => (
@@ -1014,7 +1022,7 @@ function BlackoutDatesSection({
                 key={row.id}
                 className="grid grid-cols-[100px_1fr_1fr_1.4fr_88px] gap-3 py-2.5 items-center"
               >
-                <span className="text-xs font-medium text-gray-600">
+                <span className="text-xs font-medium text-ink-soft">
                   {row.kind === "single" ? "Single" : "Range"}
                 </span>
                 <DateInput
@@ -1078,23 +1086,23 @@ function BookingRangesEditor({
   return (
     <div className="space-y-6">
       {ranges.length === 0 && (
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-ink-subtle">
           Add a season to set adult, child, and infant prices.
         </p>
       )}
       {ranges.map((range) => (
         <div
           key={range.id}
-          className="rounded-[12px] border border-[#E5E7EB] bg-[#F8F9FB] p-4 space-y-6"
+          className="rounded-lg border border-line bg-surface-muted p-4 space-y-6"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h4 className="text-sm font-semibold text-[#1F2A44]">
+              <h4 className="text-sm font-semibold text-ink">
                 {range.name || "Untitled season"}
               </h4>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-ink-muted mt-1">
                 {range.fromDate || range.toDate
-                  ? `${formatDisplayDate(range.fromDate)} – ${formatDisplayDate(range.toDate)}`
+                  ? `${formatDisplayDate(range.fromDate)} â€“ ${formatDisplayDate(range.toDate)}`
                   : "Set the season dates, then enter prices for this season only."}
               </p>
             </div>
@@ -1108,10 +1116,7 @@ function BookingRangesEditor({
                     ...range,
                     id: uid("range"),
                     name: `${range.name || "Season"} (copy)`,
-                    blackouts: range.blackouts.map((row) => ({
-                      ...row,
-                      id: uid("blackout"),
-                    })),
+                    blackouts: [],
                     pricing: clonePricing(range.pricing),
                   };
                   onChange([...ranges, duplicate]);
@@ -1173,19 +1178,6 @@ function BookingRangesEditor({
           <PricingDetailsEditor
             pricing={ensurePricing(range.pricing)}
             onChange={(pricing) => updateRange(range.id, { pricing })}
-            afterPax={
-              <div>
-                <h4 className="text-sm font-semibold text-[#1F2A44] mb-3">
-                  Blackout dates
-                </h4>
-                <div className="bg-white rounded-[12px] border border-[#E5E7EB] p-4">
-                  <BlackoutDatesSection
-                    rows={range.blackouts}
-                    onChange={(blackouts) => updateRange(range.id, { blackouts })}
-                  />
-                </div>
-              </div>
-            }
           />
         </div>
       ))}
@@ -1269,12 +1261,12 @@ function categoryPriceLabel(range: BookingRange): string {
   const priced = pricing.adultTiers.some(
     (tier) => (tier.netPrice ?? "").trim() || (tier.retailPrice ?? "").trim()
   );
-  const blackouts = range.blackouts?.length ?? 0;
-  if (!priced && blackouts === 0) return "Add adult, child, and infant prices";
-  const parts: string[] = [];
-  if (priced) parts.push("Prices added");
-  if (blackouts > 0) parts.push(`${blackouts} blackout${blackouts === 1 ? "" : "s"}`);
-  return parts.join(" · ");
+  if (!priced) return "Add adult, child, and infant prices";
+  return "Prices added";
+}
+
+function seasonAnchor(seasonName: string) {
+  return seasonName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
 function SeasonPricingBoard({
@@ -1286,6 +1278,7 @@ function SeasonPricingBoard({
 }) {
   const [openSeason, setOpenSeason] = useState<string>(STANDARD_SEASON_NAMES[0]);
   const [openCategory, setOpenCategory] = useState<HotelCategoryKey | "">("3star");
+  const [openBlackouts, setOpenBlackouts] = useState<HotelCategoryKey | "">("");
   const [openExtra, setOpenExtra] = useState(false);
 
   const seasonRange = (categoryKey: HotelCategoryKey, seasonName: string) => {
@@ -1302,47 +1295,118 @@ function SeasonPricingBoard({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500">
-        Open a season to set its travel periods. Each hotel category collapses, so you can price 3-star, 4-star, and 5-star without leaving the season.
+      <p className="text-sm text-ink-muted">
+        Open a season to set its travel periods. Each hotel category collapses, so you can price 3-star, 4-star, and 5-star without leaving the season. Blackout dates are set once per hotel category and apply to every season.
       </p>
+
+      <div className="rounded-lg border border-line bg-surface">
+        <div className="border-b border-line px-4 py-3">
+          <h4 className="text-sm font-semibold text-ink">Blackout dates by hotel category</h4>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Stored once per category, so every season shares the same blocked dates.
+          </p>
+        </div>
+        <div className="space-y-2 p-4">
+          {HOTEL_CATEGORIES.map((tab) => {
+            const category = categories.find((item) => item.category === tab.key);
+            const rows = category?.blackouts ?? [];
+            const open = openBlackouts === tab.key;
+            return (
+              <div
+                key={tab.key}
+                id={`pricing-blackouts-${tab.key}`}
+                className="overflow-hidden rounded-[10px] border border-line"
+              >
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => {
+                    const next = open ? "" : tab.key;
+                    setOpenBlackouts(next);
+                    if (next) scrollCollapsibleIntoView(`pricing-blackouts-${next}`);
+                  }}
+                  className="flex w-full items-center justify-between gap-3 bg-surface-muted px-4 py-3 text-left"
+                >
+                  <span className="text-sm font-semibold text-ink">{tab.label}</span>
+                  <span className="flex items-center gap-2 text-xs text-ink-muted">
+                    {rows.length
+                      ? `${rows.length} blackout${rows.length === 1 ? "" : "s"}`
+                      : "None"}
+                    <Icon
+                      name={open ? "ChevronDown" : "ChevronRight"}
+                      size={16}
+                      className="text-ink-subtle"
+                    />
+                  </span>
+                </button>
+                {open ? (
+                  <div className="border-t border-line bg-surface p-4">
+                    <BlackoutDatesSection
+                      rows={rows}
+                      onChange={(blackouts) =>
+                        onChange(
+                          categories.some((item) => item.category === tab.key)
+                            ? categories.map((item) =>
+                                item.category === tab.key ? { ...item, blackouts } : item
+                              )
+                            : [...categories, { ...createHotelCategory(tab.key), blackouts }]
+                        )
+                      }
+                    />
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {STANDARD_SEASON_NAMES.map((seasonName) => {
         const open = openSeason === seasonName;
         const periods = sharedPeriods(seasonName);
         const periodLabel = periods
           .filter((period) => period.fromDate || period.toDate)
-          .map((period) => `${formatDisplayDate(period.fromDate)} – ${formatDisplayDate(period.toDate)}`)
-          .join(" · ");
+          .map((period) => `${formatDisplayDate(period.fromDate)} â€“ ${formatDisplayDate(period.toDate)}`)
+          .join(" Â· ");
         return (
-          <div key={seasonName} className="rounded-[12px] border border-[#E5E7EB] bg-[#F8F9FB]">
+          <div
+            key={seasonName}
+            id={`pricing-season-${seasonAnchor(seasonName)}`}
+            className="rounded-lg border border-line bg-surface-muted"
+          >
             <button
               type="button"
               aria-expanded={open}
-              onClick={() => setOpenSeason(open ? "" : seasonName)}
+              onClick={() => {
+                const next = open ? "" : seasonName;
+                setOpenSeason(next);
+                if (next) scrollCollapsibleIntoView(`pricing-season-${seasonAnchor(next)}`);
+              }}
               className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
             >
               <span>
-                <span className="block text-sm font-semibold text-[#1F2A44]">{seasonName}</span>
-                <span className="mt-0.5 block text-xs text-gray-500">
+                <span className="block text-sm font-semibold text-ink">{seasonName}</span>
+                <span className="mt-0.5 block text-xs text-ink-muted">
                   {periodLabel || "Add one or more travel periods, then price each hotel category."}
                 </span>
               </span>
-              <Icon name={open ? "ChevronDown" : "ChevronRight"} size={16} className="text-gray-400" />
+              <Icon name={open ? "ChevronDown" : "ChevronRight"} size={16} className="text-ink-subtle" />
             </button>
             {open ? (
-              <div className="space-y-5 border-t border-[#E5E7EB] px-4 py-4">
+              <div className="space-y-5 border-t border-line px-4 py-4">
                 <div className="space-y-3">
                   <div>
-                    <h4 className="text-sm font-semibold text-[#1F2A44]">Travel periods</h4>
-                    <p className="mt-0.5 text-xs text-gray-500">
+                    <h4 className="text-sm font-semibold text-ink">Travel periods</h4>
+                    <p className="mt-0.5 text-xs text-ink-muted">
                       These dates apply to every hotel category in {seasonName}.
                     </p>
                   </div>
                   {periods.map((period, index) => (
                     <div
                       key={period.id}
-                      className="rounded-[10px] border border-[#E5E7EB] bg-white p-3"
+                      className="rounded-[10px] border border-line bg-surface p-3"
                     >
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
                         Travel period {index + 1}
                       </p>
                       <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
@@ -1415,37 +1479,46 @@ function SeasonPricingBoard({
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="text-sm font-semibold text-[#1F2A44]">Hotel categories</h4>
+                  <h4 className="text-sm font-semibold text-ink">Hotel categories</h4>
                   {HOTEL_CATEGORIES.map((tab) => {
                     const range = seasonRange(tab.key, seasonName);
                     const categoryOpen = openCategory === tab.key;
                     return (
                       <div
                         key={tab.key}
-                        className="overflow-hidden rounded-[12px] border border-[#E5E7EB] bg-white"
+                        id={`pricing-category-${seasonAnchor(seasonName)}-${tab.key}`}
+                        className="overflow-hidden rounded-lg border border-line bg-surface"
                       >
                         <button
                           type="button"
                           aria-expanded={categoryOpen}
-                          onClick={() => setOpenCategory(categoryOpen ? "" : tab.key)}
+                          onClick={() => {
+                            const next = categoryOpen ? "" : tab.key;
+                            setOpenCategory(next);
+                            if (next) {
+                              scrollCollapsibleIntoView(
+                                `pricing-category-${seasonAnchor(seasonName)}-${next}`
+                              );
+                            }
+                          }}
                           className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
                         >
                           <span>
-                            <span className="block text-sm font-semibold text-[#1F2A44]">
+                            <span className="block text-sm font-semibold text-ink">
                               {tab.label}
                             </span>
-                            <span className="mt-0.5 block text-xs text-gray-500">
+                            <span className="mt-0.5 block text-xs text-ink-muted">
                               {categoryPriceLabel(range)}
                             </span>
                           </span>
                           <Icon
                             name={categoryOpen ? "ChevronDown" : "ChevronRight"}
                             size={16}
-                            className="text-gray-400"
+                            className="text-ink-subtle"
                           />
                         </button>
                         {categoryOpen ? (
-                          <div className="space-y-4 border-t border-[#E5E7EB] px-4 py-4">
+                          <div className="space-y-4 border-t border-line px-4 py-4">
                             <PricingDetailsEditor
                               pricing={ensurePricing(range.pricing)}
                               onChange={(pricing) =>
@@ -1455,29 +1528,6 @@ function SeasonPricingBoard({
                                     pricing,
                                   }))
                                 )
-                              }
-                              afterPax={
-                                <div>
-                                  <h4 className="text-sm font-semibold text-[#1F2A44] mb-3">
-                                    Blackout dates
-                                  </h4>
-                                  <BlackoutDatesSection
-                                    rows={range.blackouts ?? []}
-                                    onChange={(blackouts) =>
-                                      onChange(
-                                        upsertSeasonRange(
-                                          categories,
-                                          seasonName,
-                                          tab.key,
-                                          (current) => ({
-                                            ...withTravelPeriods(current, periods),
-                                            blackouts,
-                                          })
-                                        )
-                                      )
-                                    }
-                                  />
-                                </div>
                               }
                             />
                           </div>
@@ -1492,23 +1542,27 @@ function SeasonPricingBoard({
         );
       })}
 
-      <div className="rounded-[12px] border border-dashed border-[#E5E7EB]">
+      <div id="pricing-additional-seasons" className="rounded-lg border border-dashed border-line">
         <button
           type="button"
-          onClick={() => setOpenExtra((value) => !value)}
-          className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-[#1F2A44]"
+          onClick={() => {
+            const next = !openExtra;
+            setOpenExtra(next);
+            if (next) scrollCollapsibleIntoView("pricing-additional-seasons");
+          }}
+          className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-ink"
         >
           Additional seasons
-          <Icon name={openExtra ? "ChevronDown" : "ChevronRight"} size={16} className="text-gray-400" />
+          <Icon name={openExtra ? "ChevronDown" : "ChevronRight"} size={16} className="text-ink-subtle" />
         </button>
         {openExtra ? (
-          <div className="space-y-6 border-t border-[#E5E7EB] px-4 py-4">
+          <div className="space-y-6 border-t border-line px-4 py-4">
             {HOTEL_CATEGORIES.map((tab) => {
               const category = categories.find((item) => item.category === tab.key);
               const extras = (category?.bookingRanges ?? []).filter((range) => !isStandardSeason(range.name));
               return (
                 <div key={tab.key}>
-                  <h4 className="mb-3 text-sm font-semibold text-[#1F2A44]">{tab.label}</h4>
+                  <h4 className="mb-3 text-sm font-semibold text-ink">{tab.label}</h4>
                   <BookingRangesEditor
                     ranges={extras}
                     onChange={(nextExtras) =>
@@ -1600,27 +1654,28 @@ export default function PricingForm({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 pt-6 pb-5">
+      <div className="bg-surface rounded-lg border border-line px-6 pt-6 pb-5">
         <div className="flex items-center gap-2.5 mb-2">
-          <h2 className="text-lg font-semibold text-[#1F2A44]">Pricing</h2>
-          <Icon name="Info" size={16} className="text-gray-400" />
+          <h2 className="text-lg font-semibold text-ink">Pricing</h2>
+          <Icon name="Info" size={16} className="text-ink-subtle" />
         </div>
-        <p className="text-sm text-gray-400 leading-relaxed max-w-3xl">
+        <p className="text-sm text-ink-subtle leading-relaxed max-w-3xl">
           Low Season, High Season, and Peak Season each collapse. Inside a season,
-          add the travel periods, then open 3-star, 4-star, or 5-star to set that category’s prices.
-          Fixed Departure also lists the dates customers can book.
+          add the travel periods, then open 3-star, 4-star, or 5-star to set that categoryâ€™s prices.
+          Blackout dates are set once per hotel category. Fixed Departure also lists the dates
+          customers can book.
         </p>
       </div>
 
       <div className={sectionCardClass}>
-        <h3 className="text-base font-semibold text-[#1F2A44] mb-4">Pricing type</h3>
+        <h3 className="text-base font-semibold text-ink mb-4">Pricing type</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {(
             [
               {
                 value: "general" as const,
                 title: "General Package",
-                description: "FIT / Solo / Group — customer picks travel date",
+                description: "FIT / Solo / Group â€” customer picks travel date",
               },
               {
                 value: "fixed_departure" as const,
@@ -1635,27 +1690,27 @@ export default function PricingForm({
                 key={option.value}
                 type="button"
                 onClick={() => setPricingType(option.value)}
-                className={`text-left rounded-[12px] border p-4 transition-colors ${
+                className={`text-left rounded-lg border p-4 transition-colors ${
                   selected
-                    ? "border-[#B48A2C] bg-[#FFF9EB]"
-                    : "border-[#E5E7EB] bg-white hover:border-gray-300"
+                    ? "border-brand bg-brand-soft"
+                    : "border-line bg-surface hover:border-line-strong"
                 }`}
               >
                 <div className="flex items-center justify-between gap-3 mb-1">
-                  <span className="text-sm font-semibold text-[#1F2A44]">
+                  <span className="text-sm font-semibold text-ink">
                     {option.title}
                   </span>
                   <span
                     className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${
-                      selected ? "border-[#B48A2C]" : "border-gray-300"
+                      selected ? "border-brand" : "border-line-strong"
                     }`}
                   >
                     {selected && (
-                      <span className="h-2 w-2 rounded-full bg-[#B48A2C]" />
+                      <span className="h-2 w-2 rounded-full bg-brand" />
                     )}
                   </span>
                 </div>
-                <p className="text-xs text-gray-500 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   {option.description}
                 </p>
               </button>
@@ -1665,14 +1720,14 @@ export default function PricingForm({
       </div>
 
       <div className={sectionCardClass}>
-        <h3 className="text-base font-semibold text-[#1F2A44] mb-4">
+        <h3 className="text-base font-semibold text-ink mb-4">
           Pricing entries
         </h3>
         <SeasonPricingBoard categories={hotelCategories} onChange={setHotelCategories} />
 
         {pricingType === "fixed_departure" ? (
           <div className="space-y-6 mt-6">
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-ink-muted">
               Add the scheduled departure dates for this package. The customer can only book one of these dates. Adult, child, and infant prices stay on the seasons above.
             </p>
             <div className="flex flex-wrap gap-2">
@@ -1689,8 +1744,8 @@ export default function PricingForm({
                     }}
                     className={`h-10 px-5 rounded-[10px] text-sm font-medium transition-colors ${
                       active
-                        ? "bg-[#1F2A44] text-white"
-                        : "bg-white text-[#1F2A44] border border-[#E5E7EB] hover:bg-gray-50"
+                        ? "bg-navy text-white"
+                        : "bg-surface text-ink border border-line hover:bg-surface-muted"
                     }`}
                   >
                     {tab.label}
@@ -1699,7 +1754,7 @@ export default function PricingForm({
               })}
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-[#1F2A44] mb-3">
+              <h4 className="text-sm font-semibold text-ink mb-3">
                 Departure months
               </h4>
               <div className={nestedCardClass}>
@@ -1711,8 +1766,8 @@ export default function PricingForm({
                         key={month.id}
                         className={`flex flex-col sm:flex-row sm:items-center gap-3 rounded-[10px] border px-3 py-3 ${
                           selected
-                            ? "border-[#B48A2C] bg-[#FFF9EB]"
-                            : "border-[#E5E7EB] bg-white"
+                            ? "border-brand bg-brand-soft"
+                            : "border-line bg-surface"
                         }`}
                       >
                         <div className="flex-1">
@@ -1747,7 +1802,7 @@ export default function PricingForm({
                           />
                         </div>
                         <div className="flex items-center gap-2 sm:pt-6">
-                          <span className="text-sm text-gray-500 min-w-[110px]">
+                          <span className="text-sm text-ink-muted min-w-[110px]">
                             {formatMonthLabel(month.month)}
                           </span>
                           <button
@@ -1809,10 +1864,10 @@ export default function PricingForm({
             {selectedMonth ? (
               <div className="space-y-6">
                 <div>
-                  <h4 className="text-sm font-semibold text-[#1F2A44] mb-1">
-                    Departure dates · {formatMonthLabel(selectedMonth.month)}
+                  <h4 className="text-sm font-semibold text-ink mb-1">
+                    Departure dates Â· {formatMonthLabel(selectedMonth.month)}
                   </h4>
-                  <p className="text-xs text-gray-400 mb-3">
+                  <p className="text-xs text-ink-subtle mb-3">
                     {monthDateBounds(selectedMonth.month)
                       ? `Only days in ${formatMonthLabel(selectedMonth.month)} can be scheduled. The customer picks from this list.`
                       : "Choose the month and year above, then add the scheduled departure dates."}
@@ -1820,7 +1875,7 @@ export default function PricingForm({
                   <div className={nestedCardClass}>
                     <div className="overflow-x-auto -mx-2 sm:mx-0">
                       <div className="min-w-[640px] px-2 sm:px-0">
-                        <div className="grid grid-cols-[1.2fr_1.4fr_120px] gap-3 text-xs font-semibold text-[#1F2A44] uppercase tracking-wide pb-3 border-b border-gray-100">
+                        <div className="grid grid-cols-[1.2fr_1.4fr_120px] gap-3 text-xs font-semibold text-ink uppercase tracking-wide pb-3 border-b border-line">
                           <span>Departure Date</span>
                           <span>Status</span>
                           <span>Actions</span>
@@ -1832,7 +1887,7 @@ export default function PricingForm({
                               <div
                                 key={dep.id}
                                 className={`grid grid-cols-[1.2fr_1.4fr_120px] gap-3 py-2.5 items-center ${
-                                  selected ? "bg-[#FFF9EB]/80" : ""
+                                  selected ? "bg-brand-soft/80" : ""
                                 }`}
                               >
                                 <DepartureDateSelect
@@ -1998,7 +2053,7 @@ export default function PricingForm({
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-ink-subtle">
                 Add a departure month to manage dates.
               </p>
             )}
@@ -2006,7 +2061,7 @@ export default function PricingForm({
         ) : null}
       </div>
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button
           type="button"
           onClick={onPrevious}
@@ -2016,7 +2071,7 @@ export default function PricingForm({
           Previous
         </Button>
 
-        <p className="text-xs text-gray-400 flex-1 text-center">
+        <p className="text-xs text-ink-subtle flex-1 text-center">
           Incomplete sections stay as draft.
         </p>
 

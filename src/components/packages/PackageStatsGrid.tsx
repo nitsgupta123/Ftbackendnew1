@@ -39,40 +39,40 @@ const STAT_ITEMS: StatItem[] = [
     label: "Total Packages",
     filter: "all",
     icon: "Package",
-    iconClass: "text-[#8B5CF6]",
-    iconBg: "bg-[#F3E8FF]",
+    iconClass: "text-info",
+    iconBg: "bg-info-soft",
   },
   {
     key: "published",
     label: "Published Packages",
     filter: "published",
     icon: "Globe",
-    iconClass: "text-[#22C55E]",
-    iconBg: "bg-[#DCFCE7]",
+    iconClass: "text-success",
+    iconBg: "bg-success-soft",
   },
   {
     key: "draft",
     label: "Draft Packages",
     filter: "draft",
     icon: "FileText",
-    iconClass: "text-[#F59E0B]",
-    iconBg: "bg-[#FEF3C7]",
+    iconClass: "text-warning",
+    iconBg: "bg-warning-soft",
   },
   {
     key: "pending_review",
     label: "Pending Review",
     filter: "pending_review",
     icon: "Clock",
-    iconClass: "text-[#3B82F6]",
-    iconBg: "bg-[#DBEAFE]",
+    iconClass: "text-info",
+    iconBg: "bg-info-soft",
   },
   {
     key: "expiring_rates",
     label: "Expired Packages",
     href: "/packages/expiring-rates",
     icon: "Calendar",
-    iconClass: "text-[#EF4444]",
-    iconBg: "bg-[#FEE2E2]",
+    iconClass: "text-danger",
+    iconBg: "bg-danger-soft",
   },
 ];
 
@@ -132,20 +132,20 @@ function getTrend(item: StatItem, packages: PackageRecord[]) {
   if (!previous && !current) {
     return {
       text: "No activity in 30 days",
-      className: "text-gray-500",
+      className: "text-ink-muted",
     };
   }
   if (!previous) {
     return {
       text: `${current} new in 30 days`,
-      className: current ? "text-emerald-600" : "text-gray-500",
+      className: current ? "text-success" : "text-ink-muted",
     };
   }
 
   const change = Math.round(((current - previous) / previous) * 100);
   return {
     text: `${change > 0 ? "+" : ""}${change}% vs previous 30 days`,
-    className: change > 0 ? "text-emerald-600" : change < 0 ? "text-rose-600" : "text-gray-500",
+    className: change > 0 ? "text-success" : change < 0 ? "text-rose-600" : "text-ink-muted",
   };
 }
 
@@ -159,16 +159,16 @@ export default function PackageStatsGrid({ stats, packages, loading }: PackageSt
           <Link
             key={item.key}
             href={getStatHref(item)}
-            className="rounded-2xl border border-[#E8ECF4] bg-white p-4 shadow-sm hover:shadow-md transition-shadow"
+            className="rounded-xl border border-line bg-surface p-4 hover:shadow-md transition-shadow"
           >
             <div className={`h-10 w-10 rounded-full ${item.iconBg} flex items-center justify-center mb-3`}>
               <Icon name={item.icon} size={18} className={item.iconClass} />
             </div>
-            <p className="text-3xl leading-none font-bold text-[#111827]">
-              {loading ? "—" : (stats?.[item.key] ?? 0)}
+            <p className="text-3xl leading-none font-bold text-ink">
+              {loading ? "â€”" : (stats?.[item.key] ?? 0)}
             </p>
-            <p className="text-xs font-medium text-[#6B7280] mt-2">{item.label}</p>
-            <p className={`text-[11px] mt-2 ${trend.className}`}>{loading ? "Loading activity..." : trend.text}</p>
+            <p className="text-xs font-medium text-ink-muted mt-2">{item.label}</p>
+            <p className={`text-[10.5px] mt-2 ${trend.className}`}>{loading ? "Loading activity..." : trend.text}</p>
           </Link>
         );
       })}

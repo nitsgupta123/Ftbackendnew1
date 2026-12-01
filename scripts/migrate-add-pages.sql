@@ -1,7 +1,7 @@
 -- Page Management module — CMS pages
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 CREATE TABLE IF NOT EXISTS cms_pages (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -203,6 +203,8 @@ export interface HotelCategoryPricing {
   category: HotelCategoryKey;
   bookingRanges: BookingRange[];
   departureMonths: DepartureMonth[];
+  /** Blackout dates that apply to every season in this hotel category. */
+  blackouts?: PricingBlackout[];
 }
 
 export interface PricingData {
@@ -267,6 +269,15 @@ export interface ItineraryData {
 
 export type HotelNotesVisibility = "client" | "internal";
 
+/** Room type configured once per package, shared by every hotel. */
+export interface RoomTypeConfig {
+  id: string;
+  name: string;
+  /** Maximum guests per room. */
+  maxOccupancy: string;
+  description?: string;
+}
+
 export interface HotelEntry {
   hotelName?: string;
   city?: string;
@@ -274,6 +285,8 @@ export interface HotelEntry {
   starCategory?: HotelCategoryKey;
   starRating?: string;
   roomType?: string;
+  /** Links this hotel to a room type in the package room-type configuration. */
+  roomTypeId?: string;
   /** @deprecated Removed from the hotel form. Duration stays on Package Basics. */
   nights?: string;
   childPolicy?: string;
@@ -292,6 +305,8 @@ export interface HotelEntry {
 
 export interface HotelsSection {
   entries: HotelEntry[];
+  /** Central room types and occupancy, used by every hotel in the package. */
+  roomTypes?: RoomTypeConfig[];
   /** Shown with the hotel list on the client-facing website. */
   disclaimer?: string;
 }
@@ -402,6 +417,8 @@ export interface SeoData {
   metaDescription?: string;
   focusKeyword?: string;
   secondaryKeywords?: string;
+  /** Long-tail search phrases, kept separate from secondary keywords. */
+  longTailKeywords?: string;
   relatedPackages?: string;
   manualRelatedPackages?: string;
   internalLinks?: string;

@@ -6,7 +6,8 @@ WORKDIR /app
 COPY . .
 
 # Install deps (postinstall copies TinyMCE assets to public/tinymce)
-RUN npm ci
+# legacy-peer-deps: tip tap extension versions conflict with starter-kit peers
+RUN npm ci --legacy-peer-deps
 
 # Build the Next.js web app
 RUN npm run build
@@ -36,4 +37,4 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 
 EXPOSE 3000 4000
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
-CMD ["sh", "-c", "concurrently -n api,web -c blue,green \"npm run start:api\" \"npm run start:web\""]
+CMD ["sh", "-c", "concurrently -n api,web -c blue,green \"npm run start:api\" \"npm run start\""]

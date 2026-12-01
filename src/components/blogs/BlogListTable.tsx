@@ -11,11 +11,11 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 
 const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
   draft: {
-    badge: "bg-amber-50 text-amber-700 ring-amber-600/20",
+    badge: "bg-warning-soft text-warning ring-amber-600/20",
     dot: "bg-amber-500",
   },
   pending_review: {
@@ -27,11 +27,11 @@ const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
     dot: "bg-sky-500",
   },
   published: {
-    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    badge: "bg-success-soft text-success ring-emerald-600/20",
     dot: "bg-emerald-500",
   },
   archived: {
-    badge: "bg-gray-100 text-gray-600 ring-gray-500/10",
+    badge: "bg-surface-muted text-ink-soft ring-gray-500/10",
     dot: "bg-gray-400",
   },
 };
@@ -79,14 +79,14 @@ function BlogRowActions({
         type="button"
         variant="ghost"
         onClick={() => onView?.(post)}
-        className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 disabled:opacity-40 transition-colors"
+        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/30 disabled:opacity-40 transition-colors"
         title="View post"
       >
         <Icon name="Eye" size={15} />
       </Button>
       <Link
         href={`/blogs/edit/${post.id}`}
-        className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 transition-colors"
+        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/30 transition-colors"
         title="Edit post"
       >
         <Icon name="Pencil" size={15} />
@@ -97,7 +97,7 @@ function BlogRowActions({
           variant="ghost"
           onClick={handleDelete}
           disabled={busy}
-          className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-gray-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 disabled:opacity-40 transition-colors"
+          className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:bg-danger-soft hover:border-danger/30 hover:text-danger disabled:opacity-40 transition-colors"
           title="Delete post"
         >
           <Icon name="Trash2" size={15} />
@@ -109,7 +109,7 @@ function BlogRowActions({
 
 function LoadingSkeleton() {
   return (
-    <div className="divide-y divide-[#F1F5F9]">
+    <div className="divide-y divide-line">
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className="flex items-center gap-4 px-4 py-4">
           <div className="flex-1 space-y-2">
@@ -134,10 +134,10 @@ export default function BlogListTable({
   onPostRemoved,
 }: BlogListTableProps) {
   const resolvePublishedByName = (post: BlogPostRecord) =>
-    post.created_by ?? post.author_name ?? "—";
+    post.created_by ?? post.author_name ?? "â€”";
 
   const resolveUpdatedByName = (post: BlogPostRecord) =>
-    post.updated_by ?? post.created_by ?? post.author_name ?? "—";
+    post.updated_by ?? post.created_by ?? post.author_name ?? "â€”";
 
   if (loading) {
     return <LoadingSkeleton />;
@@ -147,12 +147,12 @@ export default function BlogListTable({
     return (
       <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
         <div
-          className="flex h-14 w-14 items-center justify-center rounded-2xl ring-1 mb-4"
+          className="flex h-14 w-14 items-center justify-center rounded-xl ring-1 mb-4"
           style={{ backgroundColor: `${GOLD}10`, color: GOLD, borderColor: `${GOLD}25` }}
         >
           <Icon name="FileText" size={24} />
         </div>
-        <p className="text-sm font-medium text-gray-700">{emptyMessage}</p>
+        <p className="text-sm font-medium text-ink-soft">{emptyMessage}</p>
         <WriteNewBlogLink href={createHref} className="mt-4" />
       </div>
     );
@@ -162,42 +162,42 @@ export default function BlogListTable({
     <div className="overflow-x-auto">
       <Table className="w-full text-sm">
         <TableHeader>
-          <TableRow className="border-b border-[#E8ECF0] bg-[#FAFBFC] hover:bg-[#FAFBFC]">
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <TableRow className="border-b border-line bg-surface-muted hover:bg-surface-muted">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Post
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden md:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden md:table-cell">
               Category
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden lg:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden lg:table-cell">
               Author
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Status
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden sm:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden sm:table-cell">
               Published
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden xl:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden xl:table-cell">
               Updated
             </TableHead>
-            <TableHead className="text-right px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-right px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Actions
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-[#F1F5F9]">
+        <TableBody className="divide-y divide-line">
           {posts.map((post) => {
             const statusStyle = STATUS_STYLES[post.status] ?? STATUS_STYLES.draft;
 
             return (
-              <TableRow key={post.id} className="group hover:bg-[#FFFCF7]/60 transition-colors">
+              <TableRow key={post.id} className="group hover:bg-brand-soft/60 transition-colors">
                 <TableCell className="px-4 py-3.5">
                   <div className="min-w-[220px]">
-                    <p className="font-medium text-[#1F2A44] truncate max-w-[280px] group-hover:text-[#A68231] transition-colors">
+                    <p className="font-medium text-ink truncate max-w-[280px] group-hover:text-brand transition-colors">
                       {post.title}
                     </p>
-                      <p className="mt-0.5 text-xs text-gray-400 font-mono truncate max-w-[280px]">
+                      <p className="mt-0.5 text-xs text-ink-subtle font-mono truncate max-w-[280px]">
                         /{post.slug}
                       </p>
                       {post.is_featured && (
@@ -209,23 +209,23 @@ export default function BlogListTable({
                           Featured
                         </span>
                       )}
-                      <p className="mt-1 text-xs text-gray-500 md:hidden truncate">
+                      <p className="mt-1 text-xs text-ink-muted md:hidden truncate">
                         {post.category_name ?? "Uncategorized"}
-                        {post.author_name ? ` · ${post.author_name}` : ""}
+                        {post.author_name ? ` Â· ${post.author_name}` : ""}
                       </p>
                   </div>
                 </TableCell>
                 <TableCell className="px-4 py-3.5 hidden md:table-cell">
                   {post.category_name ? (
-                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
+                    <span className="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-ink-soft">
                       {post.category_name}
                     </span>
                   ) : (
-                    <span className="text-xs text-gray-400">Uncategorized</span>
+                    <span className="text-xs text-ink-subtle">Uncategorized</span>
                   )}
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-600 hidden lg:table-cell">
-                  {post.author_name ?? post.created_by ?? "—"}
+                <TableCell className="px-4 py-3.5 text-ink-soft hidden lg:table-cell">
+                  {post.author_name ?? post.created_by ?? "â€”"}
                 </TableCell>
                 <TableCell className="px-4 py-3.5">
                   <span
@@ -235,16 +235,16 @@ export default function BlogListTable({
                     {formatBlogStatusLabel(post.status)}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-500 text-xs hidden sm:table-cell">
+                <TableCell className="px-4 py-3.5 text-ink-muted text-xs hidden sm:table-cell">
                   <div className="space-y-0.5">
-                    <p>{post.published_at ? formatPackageDateTimeSgt(post.published_at) : "—"}</p>
-                    <p className="text-[11px] text-gray-400">By {resolvePublishedByName(post)}</p>
+                    <p>{post.published_at ? formatPackageDateTimeSgt(post.published_at) : "â€”"}</p>
+                    <p className="text-[10.5px] text-ink-subtle">By {resolvePublishedByName(post)}</p>
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-500 text-xs hidden xl:table-cell">
+                <TableCell className="px-4 py-3.5 text-ink-muted text-xs hidden xl:table-cell">
                   <div className="space-y-0.5">
                     <p>{formatPackageDateTime(post.updated_at)}</p>
-                    <p className="text-[11px] text-gray-400">By {resolveUpdatedByName(post)}</p>
+                    <p className="text-[10.5px] text-ink-subtle">By {resolveUpdatedByName(post)}</p>
                   </div>
                 </TableCell>
                 <TableCell className="px-4 py-3.5">

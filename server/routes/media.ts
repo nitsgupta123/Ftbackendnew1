@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import { createWriteStream } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
 import path from "node:path";
@@ -12,7 +14,6 @@ const IMAGE_MIME = new Set([
   "image/png",
   "image/gif",
   "image/webp",
-  "image/svg+xml",
 ]);
 
 const VIDEO_MIME = new Set([
@@ -39,21 +40,29 @@ function kindFor(filename: string, mimetype: string): UploadKind | null {
 
   const ext = path.extname(filename).toLowerCase();
   if ([".pdf", ".doc", ".docx", ".xls", ".xlsx"].includes(ext)) return "document";
-  if ([".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"].includes(ext)) return "image";
+  if ([".jpg", ".jpeg", ".png", ".gif", ".webp"].includes(ext)) return "image";
   if ([".mp4", ".webm", ".ogg", ".ogv", ".mov"].includes(ext)) return "video";
   return null;
 }
 
+/** Uploads are served from our own origin, so SVG is not accepted (stored XSS). */
+function isSafeExtension(ext: string): boolean {
+  return (
+    [".jpg", ".jpeg", ".png", ".gif", ".webp"].includes(ext) ||
+    [".mp4", ".webm", ".ogg", ".ogv", ".mov"].includes(ext) ||
+    [".pdf", ".doc", ".docx", ".xls", ".xlsx"].includes(ext)
+  );
+}
+
 function extensionFor(filename: string, mimetype: string): string {
   const fromName = path.extname(filename).toLowerCase();
-  if (fromName && fromName.length <= 8) return fromName;
+  if (fromName && fromName.length <= 8 && isSafeExtension(fromName)) return fromName;
 
   const mimeMap: Record<string, string> = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
     "image/gif": ".gif",
     "image/webp": ".webp",
-    "image/svg+xml": ".svg",
     "video/mp4": ".mp4",
     "video/webm": ".webm",
     "video/ogg": ".ogv",
@@ -75,6 +84,8 @@ function folderFor(kind: UploadKind): string {
 
 export const registerMediaRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
+
+  app.addHook("preHandler", guardModule("media"));
 
   app.post("/upload", async (request, reply) => {
     try {
@@ -117,7 +128,7 @@ export const registerMediaRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to upload file",
+        error: publicErrorMessage(error, "Failed to upload file"),
       });
     }
   });

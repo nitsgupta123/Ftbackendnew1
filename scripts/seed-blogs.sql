@@ -1,4 +1,4 @@
-USE fz;
+USE fayyaz_new;
 
 INSERT IGNORE INTO blog_categories (name, slug, description, display_order, status, seo_meta_title, created_by, updated_by)
 VALUES

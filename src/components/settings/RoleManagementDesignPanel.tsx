@@ -29,7 +29,7 @@ import { formatPackageDateTime } from "@/lib/format-date";
 import type { ManageableUser, RoleMeta } from "@/components/settings/access-control/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 const PROTECTED_ROLES = new Set(["admin", "owner", "super_admin"]);
 const LOCAL_STORAGE_ROLE_META = "ftadmin-role-meta-v1";
 const ACTOR_ROLE_LABEL = "Super Admin";
@@ -423,7 +423,7 @@ export default forwardRef<RoleManagementDesignPanelHandle>(function RoleManageme
         ].map((item) => (
           <div
             key={item.label}
-            className="flex items-center gap-3 rounded-xl border border-[#E8ECF0] bg-white px-4 py-3.5 shadow-sm"
+            className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5"
           >
             <div
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
@@ -432,20 +432,20 @@ export default forwardRef<RoleManagementDesignPanelHandle>(function RoleManageme
               <Icon name={item.icon} size={18} />
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">{item.label}</p>
-              <p className="text-lg font-semibold text-[#1F2A44]">
-                {loading ? "—" : item.value.toLocaleString()}
+              <p className="text-[10.5px] uppercase tracking-wide text-ink-muted">{item.label}</p>
+              <p className="text-lg font-semibold text-ink">
+                {loading ? "â€”" : item.value.toLocaleString()}
               </p>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[#E8ECF0] bg-white shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white">
+      <div className="rounded-xl border border-line bg-surface overflow-hidden">
+        <div className="px-5 py-4 border-b border-line bg-surface">
           <div>
-            <h2 className="text-lg font-semibold text-[#1F2A44]">Role Management</h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <h2 className="text-lg font-semibold text-ink">Role Management</h2>
+            <p className="text-sm text-ink-muted mt-1">
               Design, assign, and govern role structures for every department.
             </p>
           </div>
@@ -455,12 +455,12 @@ export default forwardRef<RoleManagementDesignPanelHandle>(function RoleManageme
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search role name or description..."
-              className="h-10 border-[#E5E7EB]"
+              className="h-10 border-line"
             />
             <NativeSelect
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="h-10 border-[#E5E7EB]"
+              className="h-10 border-line"
             >
               <option value="all">All Roles</option>
               {roles.map((role) => (
@@ -473,12 +473,12 @@ export default forwardRef<RoleManagementDesignPanelHandle>(function RoleManageme
         </div>
 
         {success && (
-          <div className="mx-5 mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          <div className="mx-5 mt-4 rounded-lg border border-emerald-200 bg-success-soft px-4 py-3 text-sm text-success">
             {success}
           </div>
         )}
         {error && (
-          <div className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mx-5 mt-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
             {error}
           </div>
         )}
@@ -486,7 +486,7 @@ export default forwardRef<RoleManagementDesignPanelHandle>(function RoleManageme
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px]">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-[#E8ECF0]">
+              <tr className="text-left text-xs uppercase tracking-wide text-ink-muted border-b border-line">
                 <th className="px-4 py-3">Role Name</th>
                 <th className="px-4 py-3">Users</th>
                 <th className="px-4 py-3">Description</th>
@@ -497,27 +497,27 @@ export default forwardRef<RoleManagementDesignPanelHandle>(function RoleManageme
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.key} className="border-b border-[#EEF1F4]">
+                <tr key={row.key} className="border-b border-line">
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-gray-50 px-3 py-1 text-sm text-[#1F2A44] ring-1 ring-[#E5E7EB]">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-surface-muted px-3 py-1 text-sm text-ink ring-1 ring-line">
                       <Icon name={row.protected ? "Shield" : "User"} size={13} />
                       {row.name}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-[#1F2A44]">{row.usersCount}</td>
-                  <td className="px-4 py-3 text-gray-600">{row.description}</td>
-                  <td className="px-4 py-3 text-gray-600">
-                    <p className="text-[15px] leading-5 text-[#1F2A44]">{row.createdTime}</p>
-                    <p className="text-xs text-[#64748B] mt-1">By {row.createdBy}</p>
+                  <td className="px-4 py-3 text-ink">{row.usersCount}</td>
+                  <td className="px-4 py-3 text-ink-soft">{row.description}</td>
+                  <td className="px-4 py-3 text-ink-soft">
+                    <p className="text-[14px] leading-5 text-ink">{row.createdTime}</p>
+                    <p className="text-xs text-ink-muted mt-1">By {row.createdBy}</p>
                     {row.createdByName ? (
-                      <p className="text-xs text-[#94A3B8] mt-0.5">{row.createdByName}</p>
+                      <p className="text-xs text-ink-subtle mt-0.5">{row.createdByName}</p>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 text-gray-600">
-                    <p className="text-[15px] leading-5 text-[#1F2A44]">{row.updatedTime}</p>
-                    <p className="text-xs text-[#64748B] mt-1">By {row.updatedBy}</p>
+                  <td className="px-4 py-3 text-ink-soft">
+                    <p className="text-[14px] leading-5 text-ink">{row.updatedTime}</p>
+                    <p className="text-xs text-ink-muted mt-1">By {row.updatedBy}</p>
                     {row.updatedByName ? (
-                      <p className="text-xs text-[#94A3B8] mt-0.5">By {row.updatedByName}</p>
+                      <p className="text-xs text-ink-subtle mt-0.5">By {row.updatedByName}</p>
                     ) : null}
                   </td>
                   <td className="px-4 py-3">
@@ -556,7 +556,7 @@ export default forwardRef<RoleManagementDesignPanelHandle>(function RoleManageme
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-ink-muted">
                     No roles match your current filters.
                   </td>
                 </tr>

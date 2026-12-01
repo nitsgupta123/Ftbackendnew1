@@ -10,6 +10,7 @@ import type {
   UpdatePackageInput,
 } from "./package-types";
 import { sanitizePackageUpdate } from "./package-content";
+import { syncLegacySite } from "./legacy-site-sync";
 import { normalizeSupplierFormValues, serializeSupplierFormValues } from "./validation";
 
 function stringifySupplierSource(value: unknown): string {
@@ -22,9 +23,9 @@ function stringifySupplierSource(value: unknown): string {
   );
 }
 
-const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fz";
+const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fayyaz_new";
 const TBL_PACKAGES = `${LEGACY_DB}.tbl_packages`;
-const ADD_PACKAGE_TABLE = `${process.env.DB_NAME ?? "fz"}.add_package`;
+const ADD_PACKAGE_TABLE = `${process.env.DB_NAME ?? "fayyaz_new"}.add_package`;
 
 const JSON_COLUMNS = [
   "supplier_source",
@@ -492,6 +493,10 @@ export async function updatePackage(
   }
 
   await syncTblPackage(existing.package_id, input);
+
+  // Mirror the builder modules into the legacy website tables so the public site
+  // shows what was saved here. Best effort: never fails the save.
+  await syncLegacySite(id, input.status);
 
   if (input.package_basics && "categoryIds" in input.package_basics) {
     const categoryIds = Array.isArray(input.package_basics.categoryIds)

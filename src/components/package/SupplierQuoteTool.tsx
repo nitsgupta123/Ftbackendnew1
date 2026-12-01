@@ -89,10 +89,10 @@ function FormSection({
 }) {
   return (
     <section className="space-y-4">
-      <div className="border-b border-[#E5E7EB] pb-3">
-        <h3 className="text-sm font-bold tracking-wide text-[#1F2A44]">{title}</h3>
+      <div className="border-b border-line pb-3">
+        <h3 className="text-sm font-bold tracking-wide text-ink">{title}</h3>
         {description ? (
-          <p className="mt-1 text-xs leading-relaxed text-gray-500">{description}</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">{description}</p>
         ) : null}
       </div>
       {children}
@@ -113,24 +113,24 @@ function ToggleCard({
     <button
       type="button"
       onClick={() => onChange(!active)}
-      className="flex w-full items-center justify-between gap-4 rounded-[12px] border border-[#E5E7EB] bg-white px-4 py-3.5 text-left transition-colors hover:border-gray-300"
+      className="flex w-full items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3.5 text-left transition-colors hover:border-line-strong"
     >
-      <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-[#1F2A44]">
+      <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-ink">
         {label}
       </span>
       <span className="flex shrink-0 items-center gap-2.5">
         <span
-          className={`w-7 text-right text-xs font-semibold ${active ? "text-[#16A34A]" : "text-[#64748B]"}`}
+          className={`w-7 text-right text-xs font-semibold ${active ? "text-success" : "text-ink-muted"}`}
         >
           {active ? "Yes" : "No"}
         </span>
         <span
           role="switch"
           aria-checked={active}
-          className={`relative inline-flex h-[26px] w-[46px] items-center rounded-full transition-colors duration-300 ease-in-out ${active ? "bg-[#22C55E]" : "bg-[#CBD5E1]"}`}
+          className={`relative inline-flex h-[26px] w-[46px] items-center rounded-full transition-colors duration-300 ease-in-out ${active ? "bg-success" : "bg-line-strong"}`}
         >
           <span
-            className={`inline-block h-[20px] w-[20px] transform rounded-full bg-white shadow-sm ring-0 transition-transform duration-300 ease-in-out ${active ? "translate-x-[23px]" : "translate-x-[3px]"}`}
+            className={`inline-block h-[20px] w-[20px] transform rounded-full bg-surface shadow-sm ring-0 transition-transform duration-300 ease-in-out ${active ? "translate-x-[23px]" : "translate-x-[3px]"}`}
           />
         </span>
       </span>
@@ -166,7 +166,7 @@ function recipientSourceLabel(recipient: QuoteRecipientOption): string {
     recipient.sources.length === 0 ? "Previously selected" : "",
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(" Â· ");
 }
 
 function recipientCaution(recipient: QuoteRecipientOption): string {
@@ -175,7 +175,7 @@ function recipientCaution(recipient: QuoteRecipientOption): string {
     recipient.relationshipStatus === "blacklisted" ? "Blacklisted" : "",
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(" Â· ");
 }
 
 function buildInitialForm(
@@ -602,7 +602,7 @@ export default function SupplierQuoteTool({
         toast.success(
           `Quote email captured (dev preview).${ccNote}${bccNote}${attachNote}`,
           {
-            description: "Open preview to view the message — not delivered to a real inbox.",
+            description: "Open preview to view the message â€” not delivered to a real inbox.",
             action: {
               label: "Open preview",
               onClick: () => window.open(result.previewUrl, "_blank", "noopener,noreferrer"),
@@ -625,17 +625,17 @@ export default function SupplierQuoteTool({
   };
 
   const inputClass =
-    "w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+    "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   const selectClass = `${inputClass} cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239CA3AF%27 stroke-width=%272%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E')] bg-[length:12px] bg-[right_16px_center] bg-no-repeat pr-10`;
-  const labelClass = "block text-sm font-bold text-[#1F2A44] mb-2";
+  const labelClass = "block text-sm font-bold text-ink mb-2";
   const textareaClass =
-    "w-full min-h-[120px] px-4 py-3 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors resize-y";
+    "w-full min-h-[120px] px-4 py-3 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors resize-y";
 
   return (
-    <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm animate-fade-in relative">
-      <div className="px-6 py-5 border-b border-[#E5E7EB]">
-        <h2 className="text-lg font-bold text-[#1F2A44]">Supplier Quote Tool</h2>
-        <p className="text-sm text-gray-400 mt-1">
+    <div className="bg-surface rounded-lg border border-line animate-fade-in relative">
+      <div className="px-6 py-5 border-b border-line">
+        <h2 className="text-lg font-bold text-ink">Supplier Quote Tool</h2>
+        <p className="text-sm text-ink-subtle mt-1">
           Consultants can send the package to a supplier without exposing Fayyaz
           pricing or internal notes.
         </p>
@@ -659,7 +659,7 @@ export default function SupplierQuoteTool({
                 value={formData.referenceCode}
                 onChange={(e) => updateField("referenceCode", e.target.value)}
               />
-              <p className="mt-1.5 text-xs text-gray-500">
+              <p className="mt-1.5 text-xs text-ink-muted">
                 Required. This is added to the supplier email subject so replies come back to you.
               </p>
             </div>
@@ -724,7 +724,7 @@ export default function SupplierQuoteTool({
                   <Icon
                     name="Calendar"
                     size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
                   />
                 </div>
               </div>
@@ -743,7 +743,7 @@ export default function SupplierQuoteTool({
                 <Input
                   id="clientTravelDates"
                   type="text"
-                  placeholder="e.g. 15–22 Aug 2026"
+                  placeholder="e.g. 15â€“22 Aug 2026"
                   className={inputClass}
                   value={formData.clientTravelDates}
                   onChange={(e) => updateField("clientTravelDates", e.target.value)}
@@ -893,7 +893,7 @@ export default function SupplierQuoteTool({
                 onChange={(value) => updateField("attachPackage", value)}
               />
             </div>
-            <p className="text-xs leading-relaxed text-gray-500">
+            <p className="text-xs leading-relaxed text-ink-muted">
               The package attachment uses the quotation, brochure, or rate sheet uploaded
               in Supplier Source. If no file is saved there, a package summary is attached
               instead.
@@ -902,18 +902,18 @@ export default function SupplierQuoteTool({
 
         <FormSection
           title="Recipients"
-          description="Every address saved on this package’s Supplier Source, and every address saved in the Supplier Module. Select or deselect each recipient. Management CC and BCC are applied automatically."
+          description="Every address saved on this packageâ€™s Supplier Source, and every address saved in the Supplier Module. Select or deselect each recipient. Management CC and BCC are applied automatically."
         >
-            <div className="grid grid-cols-1 items-start gap-5 rounded-[12px] border border-[#E5E7EB] bg-[#FAFBFC] p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.75fr)]">
+            <div className="grid grid-cols-1 items-start gap-5 rounded-lg border border-line bg-surface-muted p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.75fr)]">
               <div>
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div>
                     <p className={labelClass}>Saved supplier emails</p>
-                    <p className="text-xs text-gray-500 -mt-1">
-                      {sourceRecipientCount} from Supplier Source · {moduleRecipientCount} from
+                    <p className="text-xs text-ink-muted -mt-1">
+                      {sourceRecipientCount} from Supplier Source Â· {moduleRecipientCount} from
                       Supplier Module
                       {listedRecipients.length > 0
-                        ? ` · ${formData.toEmails.length} selected`
+                        ? ` Â· ${formData.toEmails.length} selected`
                         : ""}
                     </p>
                   </div>
@@ -921,14 +921,14 @@ export default function SupplierQuoteTool({
                     <div className="flex shrink-0 gap-2">
                       <button
                         type="button"
-                        className="text-xs font-semibold text-[#1F2A44] underline underline-offset-2"
+                        className="text-xs font-semibold text-ink underline underline-offset-2"
                         onClick={() => setShownRecipients(true)}
                       >
                         {recipientQuery.trim() ? "Select shown" : "Select all"}
                       </button>
                       <button
                         type="button"
-                        className="text-xs font-semibold text-[#64748B] underline underline-offset-2"
+                        className="text-xs font-semibold text-ink-muted underline underline-offset-2"
                         onClick={() => setShownRecipients(false)}
                       >
                         {recipientQuery.trim() ? "Deselect shown" : "Deselect all"}
@@ -947,16 +947,16 @@ export default function SupplierQuoteTool({
                   />
                 )}
                 {!moduleEmailsLoaded && listedRecipients.length === 0 ? (
-                  <p className="text-sm text-gray-500 bg-white border border-[#E5E7EB] rounded-lg px-3 py-2">
-                    Loading saved supplier emails…
+                  <p className="text-sm text-ink-muted bg-surface border border-line rounded-lg px-3 py-2">
+                    Loading saved supplier emailsâ€¦
                   </p>
                 ) : listedRecipients.length === 0 ? (
-                  <p className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+                  <p className="text-sm text-warning bg-warning-soft border border-amber-100 rounded-lg px-3 py-2">
                     No saved supplier emails found. Add them in Supplier Source or the
                     Supplier Module, or enter recipients manually below.
                   </p>
                 ) : visibleRecipients.length === 0 ? (
-                  <p className="text-sm text-gray-500 bg-white border border-[#E5E7EB] rounded-lg px-3 py-2">
+                  <p className="text-sm text-ink-muted bg-surface border border-line rounded-lg px-3 py-2">
                     No saved emails match that search.
                   </p>
                 ) : (
@@ -968,20 +968,20 @@ export default function SupplierQuoteTool({
                       const caution = recipientCaution(recipient);
                       return (
                         <li key={recipient.email}>
-                          <label className="flex items-center gap-3 text-sm text-[#1F2A44] bg-white border border-[#E5E7EB] rounded-lg px-3 py-2.5 cursor-pointer hover:border-gray-300">
+                          <label className="flex items-center gap-3 text-sm text-ink bg-surface border border-line rounded-lg px-3 py-2.5 cursor-pointer hover:border-line-strong">
                             <input
                               type="checkbox"
-                              className="h-4 w-4 accent-[#B48A2C]"
+                              className="h-4 w-4 accent-brand"
                               checked={checked}
                               onChange={() => toggleSupplierEmail(recipient.email)}
                             />
                             <span className="min-w-0">
                               <span className="block break-all">{recipient.email}</span>
-                              <span className="block text-xs text-gray-500">
+                              <span className="block text-xs text-ink-muted">
                                 {recipientSourceLabel(recipient)}
-                                {recipient.supplierName ? ` · ${recipient.supplierName}` : ""}
+                                {recipient.supplierName ? ` Â· ${recipient.supplierName}` : ""}
                                 {caution ? (
-                                  <span className="text-amber-700"> · {caution}</span>
+                                  <span className="text-warning"> Â· {caution}</span>
                                 ) : null}
                               </span>
                             </span>
@@ -1016,7 +1016,7 @@ export default function SupplierQuoteTool({
                   <Button
                     type="button"
                     onClick={addAdditionalEmail}
-                    className="h-12 px-4 rounded-[12px] bg-[#1F2A44] text-white hover:bg-[#1F2A44]/90"
+                    className="h-12 px-4 rounded-lg btn-blue-2"
                   >
                     Add
                   </Button>
@@ -1026,16 +1026,16 @@ export default function SupplierQuoteTool({
                     {formData.additionalEmails.map((email) => (
                       <li
                         key={email}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E5E7EB] px-3 py-1 text-xs text-[#1F2A44]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line px-3 py-1 text-xs text-ink"
                       >
                         {email}
                         <button
                           type="button"
                           aria-label={`Remove ${email}`}
-                          className="text-gray-400 hover:text-red-500"
+                          className="text-ink-subtle hover:text-red-500"
                           onClick={() => removeAdditionalEmail(email)}
                         >
-                          ×
+                          Ã—
                         </button>
                       </li>
                     ))}
@@ -1044,15 +1044,15 @@ export default function SupplierQuoteTool({
               </div>
 
               <div className="grid grid-cols-1 gap-3 text-xs">
-                <div className="rounded-lg bg-white border border-[#E5E7EB] px-3 py-2.5">
-                  <p className="font-semibold text-[#1F2A44]">Auto CC (management)</p>
-                  <p className="text-gray-500 mt-1 break-words">
+                <div className="rounded-lg bg-surface border border-line px-3 py-2.5">
+                  <p className="font-semibold text-ink">Auto CC (management)</p>
+                  <p className="text-ink-muted mt-1 break-words">
                     {managementCc.length > 0 ? managementCc.join(", ") : "Not configured"}
                   </p>
                 </div>
-                <div className="rounded-lg bg-white border border-[#E5E7EB] px-3 py-2.5">
-                  <p className="font-semibold text-[#1F2A44]">Auto BCC (management)</p>
-                  <p className="text-gray-500 mt-1 break-words">
+                <div className="rounded-lg bg-surface border border-line px-3 py-2.5">
+                  <p className="font-semibold text-ink">Auto BCC (management)</p>
+                  <p className="text-ink-muted mt-1 break-words">
                     {managementBcc.length > 0
                       ? managementBcc.join(", ")
                       : "Not configured"}
@@ -1067,15 +1067,15 @@ export default function SupplierQuoteTool({
           title="Email"
           description="Your reference code is included in the subject. Edit the subject, body, and signature before sending."
         >
-            <div className="space-y-4 rounded-[12px] border border-[#D6E6FA] bg-[#F4F8FF] p-5">
+            <div className="space-y-4 rounded-lg border border-info-soft bg-info-soft p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1">
-                  <Label htmlFor="emailSubject" className="text-xs font-semibold text-[#1F2A44]">
+                  <Label htmlFor="emailSubject" className="text-xs font-semibold text-ink">
                     Subject
                   </Label>
                   <Input
                     id="emailSubject"
-                    className="mt-1 h-10 rounded-lg bg-white border-[#E5E7EB] text-sm"
+                    className="mt-1 h-10 rounded-lg bg-surface border-line text-sm"
                     value={formData.emailSubject}
                     onChange={(e) => {
                       setSubjectEdited(true);
@@ -1087,7 +1087,7 @@ export default function SupplierQuoteTool({
                   type="button"
                   variant="outline"
                   onClick={handleRegenerateClick}
-                  className="h-10 shrink-0 rounded-lg border-[#BFDBFE] bg-white px-4 text-xs"
+                  className="h-10 shrink-0 rounded-lg border-info-soft bg-surface px-4 text-xs"
                 >
                   Regenerate
                 </Button>
@@ -1095,13 +1095,13 @@ export default function SupplierQuoteTool({
 
               <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,0.7fr)]">
               <div>
-                <Label htmlFor="emailBody" className="text-xs font-semibold text-[#1F2A44]">
+                <Label htmlFor="emailBody" className="text-xs font-semibold text-ink">
                   Body
                 </Label>
                 <Textarea
                   id="emailBody"
                   rows={14}
-                  className="mt-1 min-h-[280px] rounded-lg bg-white border-[#E5E7EB] text-sm leading-relaxed"
+                  className="mt-1 min-h-[280px] rounded-lg bg-surface border-line text-sm leading-relaxed"
                   value={formData.emailBody}
                   onChange={(e) => {
                     setBodyEdited(true);
@@ -1109,11 +1109,11 @@ export default function SupplierQuoteTool({
                   }}
                 />
               </div>
-                <div className="rounded-lg border border-[#D6E6FA] bg-white px-3 py-2.5">
+                <div className="rounded-lg border border-info-soft bg-surface px-3 py-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <Label
                       htmlFor="emailSignature"
-                      className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]"
+                      className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted"
                     >
                       Email signature
                     </Label>
@@ -1125,7 +1125,7 @@ export default function SupplierQuoteTool({
                         updateField("emailSignature", loginSignature);
                         toast.success("Signature reset to your login details");
                       }}
-                      className="h-7 px-2 text-[11px] rounded-md border-[#BFDBFE] bg-white"
+                      className="h-7 px-2 text-[10.5px] rounded-md border-info-soft bg-surface"
                     >
                       Use login details
                     </Button>
@@ -1133,29 +1133,29 @@ export default function SupplierQuoteTool({
                   <Textarea
                     id="emailSignature"
                     rows={4}
-                    className="mt-1.5 min-h-[180px] rounded-lg bg-white border-[#E5E7EB] text-sm leading-relaxed"
+                    className="mt-1.5 min-h-[180px] rounded-lg bg-surface border-line text-sm leading-relaxed"
                     value={formData.emailSignature}
                     onChange={(e) => {
                       setSignatureEdited(true);
                       updateField("emailSignature", e.target.value);
                     }}
                   />
-                  <p className="mt-1.5 text-[11px] text-gray-500">
+                  <p className="mt-1.5 text-[10.5px] text-ink-muted">
                     Filled from your login. Edit it if you want a different name or title.
                   </p>
                 </div>
               </div>
 
               {formData.attachPackage && (
-                <div className="rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-xs text-[#1F2A44] space-y-1.5">
+                <div className="rounded-lg border border-info-soft bg-surface px-3 py-2 text-xs text-ink space-y-1.5">
                   {sourceFiles.length === 0 ? (
-                    <p className="text-amber-700">
+                    <p className="text-warning">
                       No package file in Supplier Source. A generated summary will be attached. Upload the file in Step 1 to send the original document.
                     </p>
                   ) : (
                     attachmentNames.map((name) => (
                       <div key={name} className="flex items-center gap-2">
-                        <Icon name="FileText" size={14} className="text-[#B48A2C] shrink-0" />
+                        <Icon name="FileText" size={14} className="text-brand shrink-0" />
                         <span className="truncate">
                           Will attach <strong>{name}</strong>
                         </span>
@@ -1165,8 +1165,8 @@ export default function SupplierQuoteTool({
                 </div>
               )}
 
-              <div className="flex flex-col gap-3 border-t border-[#D6E6FA] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs text-gray-500">
+              <div className="flex flex-col gap-3 border-t border-info-soft pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-ink-muted">
                   {lastSentAt
                     ? `Last sent ${formatPackageDateTime(lastSentAt)}${lastSentBy ? ` by ${lastSentBy}` : ""}.`
                     : "This quote has not been sent yet."}
@@ -1175,7 +1175,7 @@ export default function SupplierQuoteTool({
                   type="button"
                   onClick={handleSend}
                   disabled={sending || isSaving}
-                  className="h-11 px-6 text-sm font-bold text-white uppercase tracking-wide bg-[#B48A2C] rounded-[12px] hover:bg-[#B48A2C]/90 transition-colors shadow-sm disabled:opacity-60 sm:w-auto"
+                  className="h-11 px-6 text-sm font-bold text-white uppercase tracking-wide bg-brand rounded-lg hover:bg-brand/90 transition-colors shadow-sm disabled:opacity-60 sm:w-auto"
                 >
                   {sending ? "Sending..." : "Send quote email"}
                 </Button>
@@ -1184,8 +1184,8 @@ export default function SupplierQuoteTool({
         </FormSection>
       </div>
 
-      <div className="sticky bottom-0 left-0 right-0 bg-white border-t border-[#E5E7EB] px-6 py-4 flex items-center justify-between flex-wrap gap-3 rounded-b-[12px] z-10 mt-6">
-        <p className="text-xs text-gray-400">
+      <div className="sticky bottom-0 left-0 right-0 bg-surface border-t border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3 rounded-b-[12px] z-10 mt-6">
+        <p className="text-xs text-ink-subtle">
           Save draft to keep recipients and email content with this package.
         </p>
 
@@ -1202,7 +1202,7 @@ export default function SupplierQuoteTool({
             data-package-step-save="" className={stepSaveButtonClass}
           >
             {saveButtonLabel(isSaving)}
-            <span className="text-base leading-none">→</span>
+            <span className="text-base leading-none">â†’</span>
           </Button>
         </div>
       </div>

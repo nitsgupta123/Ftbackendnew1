@@ -22,9 +22,9 @@ import { NativeSelect } from "@/components/ui/native-select";
 import ServiceOfferedSelect from "@/components/suppliers/ServiceOfferedSelect";
 
 const inputClass =
-  "w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]";
+  "w-full h-11 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand";
 const textareaClass =
-  "w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C] resize-y min-h-[88px]";
+  "w-full px-3 py-2.5 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand resize-y min-h-[88px]";
 
 interface SupplierFormProps {
   initialData?: SupplierRecord | null;
@@ -35,7 +35,7 @@ interface SupplierFormProps {
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="mt-1 text-xs text-red-600">{message}</p>;
+  return <p className="mt-1 text-xs text-danger">{message}</p>;
 }
 
 function FieldLabel({
@@ -48,7 +48,7 @@ function FieldLabel({
   required?: boolean;
 }) {
   return (
-    <Label htmlFor={htmlFor} className="block text-sm font-semibold text-[#334155] mb-1.5">
+    <Label htmlFor={htmlFor} className="block text-sm font-semibold text-ink-soft mb-1.5">
       {children}
       {required ? <span className="text-red-500"> *</span> : null}
     </Label>
@@ -163,11 +163,11 @@ export default function SupplierForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <div className="rounded-xl border border-[#0B3A5C]/15 bg-[#F3F7FA] px-4 py-3">
-        <p className="text-sm font-semibold text-[#0B3A5C]">
+      <div className="rounded-xl border border-navy/15 bg-surface-muted px-4 py-3">
+        <p className="text-sm font-semibold text-ink">
           Fill all supplier details (same columns as the Vendor/Supplier sheet)
         </p>
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-ink-muted">
           Summary is generated automatically from the fields below.
         </p>
       </div>
@@ -181,7 +181,7 @@ export default function SupplierForm({
             className={inputClass}
             {...register("date_added_updated")}
           />
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-1 text-xs text-ink-subtle">
             Shown from the record — change it anytime and save.
           </p>
         </div>
@@ -317,17 +317,17 @@ export default function SupplierForm({
         <div className="md:col-span-2 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-[#334155]">
+              <p className="text-sm font-semibold text-ink-soft">
                 Additional Points of Contact
               </p>
-              <p className="mt-0.5 text-xs text-gray-500">
+              <p className="mt-0.5 text-xs text-ink-muted">
                 Optional contacts beyond the main point of contact.
               </p>
             </div>
             <Button
               type="button"
               onClick={() => append(emptyAdditionalContact())}
-              className="h-9 shrink-0 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-[#0B3A5C] hover:bg-[#F3F7FA]"
+              className="h-9 shrink-0 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink hover:bg-surface-muted"
             >
               <Icon name="Plus" size={14} className="mr-1.5" />
               Add Point of Contact
@@ -335,7 +335,7 @@ export default function SupplierForm({
           </div>
 
           {fields.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3 text-xs text-gray-500">
+            <p className="rounded-lg border border-dashed border-line bg-surface-muted px-4 py-3 text-xs text-ink-muted">
               No additional contacts yet. Use Add Point of Contact to add Name, Email, and
               Contact Number.
             </p>
@@ -344,16 +344,16 @@ export default function SupplierForm({
               {fields.map((field, index) => (
                 <div
                   key={field.id}
-                  className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4"
+                  className="rounded-xl border border-line bg-surface-muted p-4"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                       Additional contact {index + 1}
                     </p>
                     <Button
                       type="button"
                       onClick={() => remove(index)}
-                      className="h-8 px-2.5 rounded-lg border border-transparent bg-transparent text-sm text-red-600 hover:bg-red-50"
+                      className="h-8 px-2.5 rounded-lg border border-transparent bg-transparent text-sm text-danger hover:bg-danger-soft"
                       aria-label={`Remove additional contact ${index + 1}`}
                     >
                       <Icon name="Trash2" size={14} className="mr-1" />
@@ -462,19 +462,19 @@ export default function SupplierForm({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#E8ECF0]">
-        <Button
+      <div className="flex items-center justify-end gap-3 pt-2 border-t border-line">
+        <Button variant="outline"
           type="button"
           onClick={onCancel}
           disabled={isSaving}
-          className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+          className="h-10 px-4 rounded-lg border border-danger/40 bg-surface text-sm font-medium text-danger hover:bg-danger-soft"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={isSaving}
-          className="h-10 px-5 rounded-lg bg-[#A68231] text-sm font-semibold text-white hover:bg-[#A68231]/90 disabled:opacity-60"
+          className="h-10 px-5 rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand/90 disabled:opacity-60"
         >
           {isSaving ? "Saving…" : isEdit ? "Save Changes" : "Add Supplier"}
         </Button>

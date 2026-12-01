@@ -39,7 +39,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 
 const PAGE_SIZE = 10;
 const filterControlClass =
-  "h-9 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#A68231]/25 focus:border-[#A68231] transition-colors";
+  "h-9 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand transition-colors";
 const filterSelectClass =
   `${filterControlClass} !w-full max-w-full shrink-0 px-2.5 pr-7`;
 
@@ -245,12 +245,12 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
 
   if (!can("suppliers")) {
     return (
-      <div className="rounded-2xl border border-[#E8ECF4] bg-white px-6 py-12 text-center shadow-sm">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+      <div className="rounded-xl border border-line bg-surface px-6 py-12 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-surface-muted text-ink-subtle">
           <Icon name="Shield" size={22} />
         </div>
-        <p className="text-sm font-medium text-gray-700">Access restricted</p>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="text-sm font-medium text-ink-soft">Access restricted</p>
+        <p className="mt-1 text-sm text-ink-muted">
           You do not have permission to view suppliers.
         </p>
       </div>
@@ -261,14 +261,14 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
     <>
       <SupplierStatsGrid stats={stats} loading={statsLoading || loading} />
 
-      <div className="overflow-hidden rounded-2xl border border-[#E8ECF0] bg-white shadow-sm">
-        <div className="border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white px-4 py-4 sm:px-5">
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="border-b border-line bg-surface px-4 py-4 sm:px-5">
           <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
             <div className="relative w-[13.5rem] shrink-0 sm:w-[15rem]">
               <Icon
                 name="Search"
                 size={15}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400"
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
               />
               <Input
                 type="search"
@@ -365,11 +365,11 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
               <option value="desc">Descending</option>
             </NativeSelect>
 
-            <Button
+            <Button variant="outline"
               type="button"
               onClick={handleDownloadExcel}
               disabled={isExporting || loading}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm font-semibold text-[#0B3A5C] shadow-sm transition hover:bg-[#F8FAFC] disabled:opacity-50"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink transition hover:bg-surface-muted disabled:opacity-50"
             >
               <Icon name="FileSpreadsheet" size={15} />
               {isExporting ? "Preparing…" : "Export Excel"}
@@ -377,25 +377,25 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
           </div>
 
           {(hasActiveFilters || total > 0) && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-3">
-              <p className="text-xs text-gray-500">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              <p className="text-xs text-ink-muted">
                 {loading ? (
                   <span className="inline-flex items-center gap-1.5">
                     <Icon
                       name="Loader2"
                       size={12}
-                      className="animate-spin text-[#A68231]"
+                      className="animate-spin text-brand"
                     />
                     Loading suppliers…
                   </span>
                 ) : total > 0 ? (
                   <>
                     Showing{" "}
-                    <span className="font-semibold text-gray-700">
+                    <span className="font-semibold text-ink-soft">
                       {suppliers.length}
                     </span>{" "}
                     of{" "}
-                    <span className="font-semibold text-gray-700">{total}</span>{" "}
+                    <span className="font-semibold text-ink-soft">{total}</span>{" "}
                     suppliers
                     {hasActiveFilters ? " (filtered)" : ""}
                   </>
@@ -408,7 +408,7 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
                 <Button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#A68231] hover:bg-[#A68231]/10"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-brand hover:bg-brand/10"
                 >
                   <Icon name="X" size={12} />
                   Clear filters
@@ -419,7 +419,7 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
         </div>
 
         {error && (
-          <div className="mx-4 mt-4 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mx-5">
+          <div className="mx-4 mt-4 flex items-start gap-2 rounded-xl border border-red-100 bg-danger-soft px-4 py-3 text-sm text-danger sm:mx-5">
             <Icon name="AlertCircle" size={16} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
@@ -447,18 +447,18 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
         />
 
         {totalPages > 1 && (
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E8ECF0] bg-[#FAFBFC] px-4 py-3.5 sm:flex-row sm:px-5">
-            <span className="text-sm text-gray-500">
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-line bg-surface-muted px-4 py-3.5 sm:flex-row sm:px-5">
+            <span className="text-sm text-ink-muted">
               Page{" "}
-              <span className="font-medium text-gray-700">{page}</span> of{" "}
-              <span className="font-medium text-gray-700">{totalPages}</span>
+              <span className="font-medium text-ink-soft">{page}</span> of{" "}
+              <span className="font-medium text-ink-soft">{totalPages}</span>
             </span>
             <div className="flex items-center gap-2">
               <Button
                 type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => setPage((p) => p - 1)}
-                className="inline-flex h-9 items-center rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-white hover:border-gray-300 disabled:opacity-40"
+                className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition hover:bg-surface hover:border-line-strong disabled:opacity-40"
               >
                 <Icon name="ChevronLeft" size={16} className="mr-1" />
                 Previous
@@ -467,7 +467,7 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
                 type="button"
                 disabled={page >= totalPages || loading}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex h-9 items-center rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-white hover:border-gray-300 disabled:opacity-40"
+                className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition hover:bg-surface hover:border-line-strong disabled:opacity-40"
               >
                 Next
                 <Icon name="ChevronRight" size={16} className="ml-1" />
@@ -489,15 +489,15 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
                 setEditingSupplier(null);
               }
             }}
-            className="absolute inset-0 bg-[#0B3A5C]/35 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-navy/35 backdrop-blur-[2px]"
           />
-          <div className="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-2xl sm:p-6">
-            <div className="mb-5 flex items-start justify-between gap-3 border-b border-[#F1F5F9] pb-4">
+          <div className="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-2xl sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-3 border-b border-line pb-4">
               <div>
-                <h2 className="text-lg font-semibold text-[#1F2A44]">
+                <h2 className="text-lg font-semibold text-ink">
                   {formMode === "edit" ? "Edit Supplier" : "Add Supplier"}
                 </h2>
-                <p className="mt-0.5 text-sm text-gray-500">
+                <p className="mt-0.5 text-sm text-ink-muted">
                   {formMode === "edit"
                     ? "Update vendor details and relationship status."
                     : "Add a new vendor to the supplier directory."}
@@ -512,7 +512,7 @@ const SuppliersPanel = forwardRef<SuppliersPanelHandle>(function SuppliersPanel(
                     setEditingSupplier(null);
                   }
                 }}
-                className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 disabled:opacity-40"
+                className="rounded-lg p-1.5 text-ink-subtle transition hover:bg-surface-muted hover:text-ink-soft disabled:opacity-40"
                 aria-label="Close"
                 title="Close"
               >

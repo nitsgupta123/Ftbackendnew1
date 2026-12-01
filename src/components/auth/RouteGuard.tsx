@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 
-const PUBLIC_PATHS = new Set(["/login", "/signup"]);
+const PUBLIC_PATHS = new Set(["/login", "/signup", "/verify-email"]);
 
 export default function RouteGuard({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -27,7 +27,7 @@ export default function RouteGuard({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center text-sm text-gray-500">
+      <div className="min-h-screen bg-surface-muted flex items-center justify-center text-sm text-ink-muted">
         Checking session...
       </div>
     );
@@ -35,7 +35,7 @@ export default function RouteGuard({ children }: { children: ReactNode }) {
 
   if (!isAuthenticated && !isPublicPath) {
     return (
-      <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center text-sm text-gray-500">
+      <div className="min-h-screen bg-surface-muted flex items-center justify-center text-sm text-ink-muted">
         Redirecting to sign in...
       </div>
     );
@@ -43,7 +43,7 @@ export default function RouteGuard({ children }: { children: ReactNode }) {
 
   if (isAuthenticated && isPublicPath) {
     return (
-      <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center text-sm text-gray-500">
+      <div className="min-h-screen bg-surface-muted flex items-center justify-center text-sm text-ink-muted">
         Redirecting...
       </div>
     );

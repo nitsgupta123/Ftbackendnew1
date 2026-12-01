@@ -48,7 +48,7 @@ export default function PageHeader({
     <div className="mb-6">
       <Link
         href="/packages"
-        className="mb-3 flex w-fit items-center gap-1.5 text-sm text-gray-400 transition-colors hover:text-gray-600"
+        className="mb-3 flex w-fit items-center gap-1.5 text-sm text-ink-subtle transition-colors hover:text-ink-soft"
       >
         <Icon name="ArrowLeft" size={16} />
         <span>Back to package list</span>
@@ -56,15 +56,15 @@ export default function PageHeader({
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#1F2A44] lg:text-3xl">
+          <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">
             {isEditing ? packageTitle || "Edit Package" : "Add Package"}
           </h1>
-          <div className="mt-2 flex items-center gap-2.5">
-            <span className="text-lg text-gray-500">
+          <div className="mt-1.5 flex items-center gap-2 text-[12.5px]">
+            <span className="text-ink-muted">
               Step {currentStep} of {STEPS.length}
             </span>
-            <span className="h-1.5 w-1.5 rounded-full bg-gray-300" />
-            <span className="text-lg font-medium text-[#B48A2C]">
+            <span className="h-1 w-1 rounded-full bg-line-strong" />
+            <span className="font-medium text-ink">
               {currentStepData?.title ?? "Supplier Source"}
             </span>
           </div>
@@ -79,7 +79,7 @@ export default function PageHeader({
                 onStatusChange?.(e.target.value as PackageStatus)
               }
               wrapperClassName="w-auto"
-              className="h-10 w-auto min-w-[150px] cursor-pointer rounded-[12px] border border-[#E5E7EB] bg-white pl-3 pr-8 text-sm text-gray-700 transition-colors hover:border-gray-300 focus:border-[#B48A2C] focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-10 w-auto min-w-[150px] cursor-pointer rounded-lg border border-line bg-surface pl-3 pr-8 text-sm text-ink-soft transition-colors hover:border-line-strong focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {STATUS_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -89,31 +89,31 @@ export default function PageHeader({
             </NativeSelect>
           </div>
 
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onUseTemplate}
             disabled={isEditing || isSaving}
-            className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[12px] border border-[#E5E7EB] px-3 text-sm text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-40"
+            className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 text-sm text-ink-soft transition-colors hover:bg-surface-muted disabled:opacity-40"
           >
             <Icon name="FileSpreadsheet" size={14} />
             <span className="hidden sm:inline">Use Template</span>
           </Button>
 
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onDuplicate}
             disabled={isSaving}
-            className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[12px] border border-[#E5E7EB] px-3 text-sm text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-40"
+            className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 text-sm text-ink-soft transition-colors hover:bg-surface-muted disabled:opacity-40"
           >
             <Icon name="Copy" size={14} />
             <span className="hidden sm:inline">Duplicate Existing</span>
           </Button>
 
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onPreview}
             disabled={isSaving}
-            className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[12px] border border-[#E5E7EB] px-3 text-sm text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-40"
+            className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-3 text-sm text-ink-soft transition-colors hover:bg-surface-muted disabled:opacity-40"
           >
             <Icon name="EyeIcon" size={14} />
             <span className="hidden sm:inline">Preview</span>
@@ -123,7 +123,7 @@ export default function PageHeader({
             type="button"
             onClick={onSaveDraft}
             disabled={isSaving}
-            className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[12px] bg-[#1F2A44] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#1F2A44]/90 disabled:opacity-60"
+            className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md bg-brand-solid px-3.5 text-[12.5px] font-medium text-on-brand-solid transition-colors hover:bg-brand-solid-hover disabled:opacity-60"
           >
             <Icon name="Save" size={14} />
             {isSaving ? "Saving..." : "Save Draft"}

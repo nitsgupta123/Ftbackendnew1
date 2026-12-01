@@ -34,7 +34,7 @@ import type {
 import { normalizeExtended, useRolePermissions } from "@/components/settings/access-control/useRolePermissions";
 import { useEmployeeOverrides } from "@/components/settings/access-control/useEmployeeOverrides";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 const PROTECTED_ROLES = new Set(["owner", "super_admin"]);
 const LOCAL_STORAGE_ACTIVITY = "ftadmin-access-activity-v1";
 
@@ -202,20 +202,20 @@ export default function RolesPanel() {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-[#E8ECF0] bg-gradient-to-br from-[#FFFDF8] via-white to-[#FAFBFC] p-5 shadow-sm">
+      <div className="rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#A68231]/10 text-[#A68231] ring-1 ring-[#A68231]/20">
-                <Icon name="Shield" size={18} />
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-surface-muted text-ink-subtle">
+                <Icon name="Shield" size={16} />
               </div>
-              <h2 className="text-lg font-semibold text-[#1F2A44]">Access Control Center</h2>
+              <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">Access Control Center</h2>
             </div>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-1.5 text-[12.5px] text-ink-muted">
               Centralized role-based access controls with employee-level overrides and audit trail.
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#FFF6E5] px-3 py-1.5 text-xs font-medium text-[#8A6A1E] ring-1 ring-[#F1DEB3]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1.5 text-xs font-medium text-brand-ink ring-1 ring-brand">
             <Icon name="Info" size={14} />
             Enterprise RBAC Mode
           </div>
@@ -263,7 +263,7 @@ export default function RolesPanel() {
         ].map((item) => (
           <div
             key={item.label}
-            className="flex items-center gap-3 rounded-xl border border-[#E8ECF0] bg-white px-4 py-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+            className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md"
           >
             <div
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
@@ -275,23 +275,23 @@ export default function RolesPanel() {
               <Icon name={item.icon} size={18} />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">
+              <p className="text-[10.5px] font-medium uppercase tracking-wide text-ink-muted">
                 {item.label}
               </p>
-              <p className="text-lg font-semibold text-[#1F2A44] leading-tight">
-                {loading && !stats ? "—" : item.value.toLocaleString()}
+              <p className="text-lg font-semibold text-ink leading-tight">
+                {loading && !stats ? "â€”" : item.value.toLocaleString()}
               </p>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[#E8ECF0] bg-white shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white">
+      <div className="rounded-xl border border-line bg-surface overflow-hidden">
+        <div className="px-5 py-4 border-b border-line bg-surface">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-[#1F2A44]">Employee Access Management</h2>
-              <p className="text-sm text-gray-500 mt-1 max-w-2xl">
+              <h2 className="text-lg font-semibold text-ink">Employee Access Management</h2>
+              <p className="text-sm text-ink-muted mt-1 max-w-2xl">
                 Assign roles, control access levels, and open detailed permission controls per employee.
               </p>
             </div>
@@ -299,19 +299,19 @@ export default function RolesPanel() {
         </div>
 
         {!canManage && (
-          <div className="mx-5 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <div className="mx-5 mt-4 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-amber-800">
             Only Super Admins can edit the permission matrix. You can review access for
               each role below. Owner and Super Admin are protected.
           </div>
         )}
 
         {roleState.error && (
-          <div className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mx-5 mt-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
             {roleState.error}
           </div>
         )}
         {roleState.success && (
-          <div className="mx-5 mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          <div className="mx-5 mt-4 rounded-lg border border-emerald-200 bg-success-soft px-4 py-3 text-sm text-success">
             {roleState.success}
           </div>
         )}
@@ -342,12 +342,12 @@ export default function RolesPanel() {
 
         <ActivityLogTable activityLog={activityLog} />
 
-        <div className="px-5 py-3 border-t border-[#E8ECF0] bg-[#FAFBFC] text-xs text-gray-500 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-3 border-t border-line bg-surface-muted text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
           <span>
             Access changes are logged instantly for compliance and audit visibility.
           </span>
           {roleState.dirty && canManage && (
-            <span className="text-amber-700 font-medium">Unsaved changes</span>
+            <span className="text-warning font-medium">Unsaved changes</span>
           )}
         </div>
       </div>
@@ -399,7 +399,7 @@ export default function RolesPanel() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="border-danger/40 bg-surface text-danger hover:bg-danger-soft hover:text-danger">Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {

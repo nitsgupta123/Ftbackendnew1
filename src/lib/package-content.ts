@@ -11,6 +11,7 @@ import type {
   MediaFrontendData,
   PackageHighlight,
   PricingData,
+  RoomTypeConfig,
   UpdatePackageInput,
 } from "./package-types";
 
@@ -26,6 +27,85 @@ export const HOTEL_CATEGORY_OPTIONS: { key: HotelCategoryKey; label: string; sta
   { key: "4star", label: "4-star package option", stars: "4" },
   { key: "5star", label: "5-star package option", stars: "5" },
 ];
+
+/** Central room types every hotel in the package can pick from. */
+export const DEFAULT_ROOM_TYPES: RoomTypeConfig[] = [
+  { id: "room-type-standard", name: "Standard", maxOccupancy: "2" },
+  { id: "room-type-deluxe", name: "Deluxe", maxOccupancy: "3" },
+  { id: "room-type-suite", name: "Suite", maxOccupancy: "4" },
+];
+
+export function createRoomType(name = "", maxOccupancy = ""): RoomTypeConfig {
+  return {
+    id: `room-type-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    maxOccupancy,
+  };
+}
+
+function roomTypeIdFromName(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+  return `room-type-${slug || "custom"}`;
+}
+
+/**
+ * Reads the package room-type configuration. Older drafts only stored room type
+ * text on each hotel, so those values become the central list.
+ */
+export function normalizeRoomTypes(
+  value: unknown,
+  hotels: HotelEntry[] = []
+): RoomTypeConfig[] {
+  if (Array.isArray(value)) {
+    const configured = value
+      .filter((item): item is Partial<RoomTypeConfig> => Boolean(item) && typeof item === "object")
+      .map((item) => {
+        const name = typeof item.name === "string" ? item.name.trim() : "";
+        return {
+          id: typeof item.id === "string" && item.id.trim() ? item.id : roomTypeIdFromName(name),
+          name,
+          maxOccupancy:
+            typeof item.maxOccupancy === "string" ? item.maxOccupancy.trim() : "",
+          description:
+            typeof item.description === "string" && item.description.trim()
+              ? item.description.trim()
+              : undefined,
+        };
+      })
+      .filter((item) => item.name);
+    if (configured.length) return configured;
+  }
+
+  const derived = new Map<string, RoomTypeConfig>();
+  for (const hotel of hotels) {
+    const name = hotel.roomType?.trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (derived.has(key)) continue;
+    derived.set(key, {
+      id: hotel.roomTypeId?.trim() || roomTypeIdFromName(name),
+      name,
+      maxOccupancy: hotel.maxOccupancy?.trim() || "",
+    });
+  }
+  if (derived.size) return Array.from(derived.values());
+  return DEFAULT_ROOM_TYPES.map((roomType) => ({ ...roomType }));
+}
+
+export function serializeRoomTypes(roomTypes?: RoomTypeConfig[] | null): RoomTypeConfig[] {
+  return (roomTypes ?? [])
+    .map((roomType) => ({
+      id: roomType.id || roomTypeIdFromName(roomType.name ?? ""),
+      name: roomType.name?.trim() ?? "",
+      maxOccupancy: roomType.maxOccupancy?.trim() ?? "",
+      description: roomType.description?.trim() || undefined,
+    }))
+    .filter((roomType) => roomType.name);
+}
 
 /** Package sections a consultant may open but must not change. */
 export const CONSULTANT_READONLY_SECTIONS = new Set<string>([
@@ -116,28 +196,41 @@ export function highlightValidationError(highlights: PackageHighlight[]): string
 
 export function normalizeHotels(value: unknown): HotelsSection {
   if (Array.isArray(value)) {
+    const entries = asHotelEntries(value);
     return {
-      entries: asHotelEntries(value),
+      entries,
+      roomTypes: normalizeRoomTypes(null, entries),
       disclaimer: DEFAULT_HOTEL_DISCLAIMER,
     };
   }
   if (value && typeof value === "object") {
-    const record = value as { entries?: unknown; hotels?: unknown; disclaimer?: unknown };
+    const record = value as {
+      entries?: unknown;
+      hotels?: unknown;
+      roomTypes?: unknown;
+      disclaimer?: unknown;
+    };
     const entries = Array.isArray(record.entries)
       ? record.entries
       : Array.isArray(record.hotels)
         ? record.hotels
         : [];
+    const hotels = asHotelEntries(entries);
     const disclaimer =
       typeof record.disclaimer === "string" && record.disclaimer.trim()
         ? record.disclaimer.trim()
         : DEFAULT_HOTEL_DISCLAIMER;
     return {
-      entries: asHotelEntries(entries),
+      entries: hotels,
+      roomTypes: normalizeRoomTypes(record.roomTypes, hotels),
       disclaimer,
     };
   }
-  return { entries: [], disclaimer: DEFAULT_HOTEL_DISCLAIMER };
+  return {
+    entries: [],
+    roomTypes: normalizeRoomTypes(null, []),
+    disclaimer: DEFAULT_HOTEL_DISCLAIMER,
+  };
 }
 
 export function inferStarCategory(hotel: HotelEntry): HotelCategoryKey | "" {
@@ -180,6 +273,7 @@ export function serializeHotelEntry(hotel: HotelEntry): HotelEntry {
     hotelName: rest.hotelName?.trim() || undefined,
     city: rest.city?.trim() || undefined,
     roomType: rest.roomType?.trim() || undefined,
+    roomTypeId: rest.roomTypeId?.trim() || undefined,
     childPolicy: rest.childPolicy?.trim() || undefined,
     maxOccupancy: rest.maxOccupancy?.trim() || undefined,
     address: rest.address?.trim() || undefined,
@@ -194,6 +288,7 @@ export function serializeHotels(value: unknown): HotelsSection {
   const section = normalizeHotels(value);
   return {
     entries: section.entries.map(serializeHotelEntry),
+    roomTypes: serializeRoomTypes(section.roomTypes),
     disclaimer: section.disclaimer?.trim() || DEFAULT_HOTEL_DISCLAIMER,
   };
 }
@@ -233,15 +328,13 @@ export function inclusionImportantInfo(
 }
 
 export function sanitizeInclusions(data: InclusionsData): InclusionsData {
+  // Transport inclusion toggles are retired; only the lists and notes persist.
   return {
     included: data.included,
     excluded: data.excluded,
     optionalAddons: data.optionalAddons,
     importantInfo: inclusionImportantInfo(data),
     consultantMustExplain: data.consultantMustExplain,
-    flightsIncluded: data.flightsIncluded,
-    trainIncluded: data.trainIncluded,
-    transfersIncluded: data.transfersIncluded,
   };
 }
 
@@ -255,10 +348,11 @@ export function mergeObjectionText(data?: ConsultantViewData | null): string {
 }
 
 export function sanitizeConsultantView(data: ConsultantViewData): ConsultantViewData {
-  const { suggestedResponse: _suggestedResponse, ...rest } = data;
+  // Objections and suggested responses are separate fields now, so keep them apart.
   return {
-    ...rest,
-    commonObjections: mergeObjectionText(data) || undefined,
+    ...data,
+    commonObjections: data.commonObjections?.trim() || undefined,
+    suggestedResponse: data.suggestedResponse?.trim() || undefined,
   };
 }
 
@@ -290,20 +384,37 @@ export function sanitizePricing(data: PricingData): PricingData {
   if (!data.hotelCategories?.length) return data;
   return {
     ...data,
-    hotelCategories: data.hotelCategories.map((category) => ({
-      ...category,
-      bookingRanges: (category.bookingRanges ?? []).map((range) => {
+    hotelCategories: data.hotelCategories.map((category) => {
+      // Blackout dates are configured per hotel category now. Any blackout still
+      // stored on a season is lifted to the category so nothing is lost.
+      const blackouts = [...(category.blackouts ?? [])];
+      const bookingRanges = (category.bookingRanges ?? []).map((range) => {
+        for (const blackout of range.blackouts ?? []) {
+          const duplicate = blackouts.some(
+            (item) =>
+              item.id === blackout.id &&
+              item.fromDate === blackout.fromDate &&
+              item.toDate === blackout.toDate
+          );
+          if (!duplicate) blackouts.push(blackout);
+        }
         const periods =
           range.travelPeriods?.filter((period) => period.fromDate || period.toDate) ?? [];
         const first = periods[0];
         return {
           ...range,
+          blackouts: [],
           travelPeriods: periods.length ? periods : range.travelPeriods,
           fromDate: first?.fromDate || range.fromDate,
           toDate: first?.toDate || range.toDate,
         };
-      }),
-    })),
+      });
+      return {
+        ...category,
+        blackouts,
+        bookingRanges,
+      };
+    }),
   };
 }
 

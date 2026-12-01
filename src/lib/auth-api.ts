@@ -43,6 +43,15 @@ export async function verifyEmailRequest(token: string): Promise<AuthResponse & 
   return parseApiResponse<AuthResponse & { message?: string }>(response);
 }
 
+export async function resendVerificationRequest(email: string): Promise<{ status?: string; message?: string; mailMode?: string }> {
+  const response = await fetch(apiUrl("/api/auth/resend-verification"), {
+    method: "POST",
+    headers: authHeaders(true),
+    body: JSON.stringify({ email }),
+  });
+  return parseApiResponse<{ status?: string; message?: string; mailMode?: string }>(response);
+}
+
 export async function loginRequest(input: LoginInput): Promise<AuthResponse> {
   const response = await fetch(apiUrl("/api/auth/login"), {
     method: "POST",

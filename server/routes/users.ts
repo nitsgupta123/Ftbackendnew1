@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
+import { invalidateActorCache } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import {
   createAdminUserByAdmin,
   deleteAdminUser,
@@ -30,19 +32,25 @@ function parseStatus(value?: string): "active" | "inactive" | "all" | undefined 
 export const registerUserRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
-  app.get("/stats", async (_request, reply) => {
+  app.get("/stats", async (request, reply) => {
+    const forbidden = await requireSuperAdmin(request, reply);
+    if (forbidden) return forbidden;
+
     try {
       const stats = await getAdminUserStats();
       return reply.send({ stats });
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch user stats",
+        error: publicErrorMessage(error, "Failed to fetch user stats"),
       });
     }
   });
 
   app.get("/", async (request, reply) => {
+    const forbidden = await requireSuperAdmin(request, reply);
+    if (forbidden) return forbidden;
+
     try {
       const query = request.query as Record<string, string | undefined>;
       const result = await listAdminUsers({
@@ -61,12 +69,15 @@ export const registerUserRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list users",
+        error: publicErrorMessage(error, "Failed to list users"),
       });
     }
   });
 
   app.get("/:id", async (request, reply) => {
+    const forbidden = await requireSuperAdmin(request, reply);
+    if (forbidden) return forbidden;
+
     try {
       const { id } = request.params as { id: string };
       const userId = Number(id);
@@ -83,7 +94,7 @@ export const registerUserRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch user",
+        error: publicErrorMessage(error, "Failed to fetch user"),
       });
     }
   });
@@ -144,10 +155,10 @@ export const registerUserRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       if (error instanceof Error && error.message.includes("already exists")) {
-        return reply.status(409).send({ error: error.message });
+        return reply.status(409).send({ error: "An account with this email already exists" });
       }
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to create user",
+        error: publicErrorMessage(error, "Failed to create user"),
       });
     }
   });
@@ -221,6 +232,7 @@ export const registerUserRoutes: FastifyPluginAsync = async (app) => {
       }
 
       const user = await updateAdminUser(userId, parsed.data);
+      invalidateActorCache(userId);
       if (!user) {
         return reply.status(404).send({ error: "User not found" });
       }
@@ -229,7 +241,7 @@ export const registerUserRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to update user",
+        error: publicErrorMessage(error, "Failed to update user"),
       });
     }
   });
@@ -255,14 +267,17 @@ export const registerUserRoutes: FastifyPluginAsync = async (app) => {
       }
 
       await deleteAdminUser(userId);
+      invalidateActorCache(userId);
       return reply.send({ success: true });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to delete user";
-      if (message.includes("last active Super Admin")) {
-        return reply.status(400).send({ error: message });
+      const raw = error instanceof Error ? error.message : "";
+      if (raw.includes("last active Super Admin")) {
+        return reply.status(400).send({ error: "Cannot delete the last active Super Admin" });
       }
-      return reply.status(500).send({ error: message });
+      return reply.status(500).send({
+        error: publicErrorMessage(error, "Failed to delete user"),
+      });
     }
   });
 };

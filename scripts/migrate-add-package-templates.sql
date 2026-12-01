@@ -1,7 +1,7 @@
 -- Package Templates module — reusable package skeletons
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 CREATE TABLE IF NOT EXISTS package_templates (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

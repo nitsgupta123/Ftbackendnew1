@@ -17,7 +17,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const inputClass =
-  "w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]";
+  "w-full h-11 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand";
 
 export interface PromotionFormValues {
   title: string;
@@ -56,6 +56,13 @@ function endOnOrAfterStart(start: string, end: string) {
   return "End date must be on or after the start date";
 }
 
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function validDateOrEmpty(value: string) {
+  if (!value || DATE_PATTERN.test(value)) return true;
+  return "Use a valid date (YYYY-MM-DD)";
+}
+
 function DateWindow({
   title,
   hint,
@@ -78,17 +85,20 @@ function DateWindow({
   const toError = errors[toId]?.message;
 
   return (
-    <div className="rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4">
-      <p className="text-sm font-semibold text-[#1F2A44]">{title}</p>
-      <p className="text-xs text-gray-400 mt-0.5 mb-3">{hint}</p>
+    <div className="rounded-lg border border-line bg-surface-muted p-4">
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      <p className="text-xs text-ink-subtle mt-0.5 mb-3">{hint}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <Label htmlFor={fromId} className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor={fromId} className="block text-sm font-semibold text-ink-soft mb-1.5">
             {fromLabel}
           </Label>
           <Controller
             control={control}
             name={fromId}
+            rules={{
+              validate: (value) => validDateOrEmpty(value),
+            }}
             render={({ field }) => (
               <IsoDateField
                 id={fromId}
@@ -99,16 +109,22 @@ function DateWindow({
               />
             )}
           />
+          {errors[fromId]?.message && (
+            <p className="mt-1 text-xs text-danger">{errors[fromId]?.message}</p>
+          )}
         </div>
         <div>
-          <Label htmlFor={toId} className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor={toId} className="block text-sm font-semibold text-ink-soft mb-1.5">
             {toLabel}
           </Label>
           <Controller
             control={control}
             name={toId}
             rules={{
-              validate: (value, formValues) => endOnOrAfterStart(formValues[fromId], value),
+              validate: (value, formValues) =>
+                validDateOrEmpty(value) === true
+                  ? endOnOrAfterStart(formValues[fromId], value)
+                  : validDateOrEmpty(value),
             }}
             render={({ field }) => (
               <IsoDateField
@@ -120,7 +136,7 @@ function DateWindow({
               />
             )}
           />
-          {toError && <p className="mt-1 text-xs text-red-600">{toError}</p>}
+          {toError && <p className="mt-1 text-xs text-danger">{toError}</p>}
         </div>
       </div>
     </div>
@@ -177,7 +193,7 @@ export default function PromotionForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         <div className="md:col-span-6">
-          <Label htmlFor="title" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="title" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Promotion Title
           </Label>
           <Input
@@ -187,7 +203,7 @@ export default function PromotionForm({
             {...register("title", { required: "Promotion title is required" })}
           />
           {errors.title && (
-            <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>
+            <p className="mt-1 text-xs text-danger">{errors.title.message}</p>
           )}
         </div>
 
@@ -218,7 +234,7 @@ export default function PromotionForm({
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         <div className="md:col-span-3">
-          <Label htmlFor="discount_type" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="discount_type" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Discount Type
           </Label>
           <NativeSelect id="discount_type" className={inputClass} {...register("discount_type")}>
@@ -231,7 +247,7 @@ export default function PromotionForm({
         </div>
 
         <div className="md:col-span-3">
-          <Label htmlFor="value" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="value" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Value
           </Label>
           <Input
@@ -245,15 +261,19 @@ export default function PromotionForm({
               valueAsNumber: true,
               required: "Value is required",
               min: { value: 0.01, message: "Value must be greater than 0" },
+              validate: (value, formValues) =>
+                formValues.discount_type === "percentage" && value > 100
+                  ? "Percentage cannot be more than 100"
+                  : true,
             })}
           />
           {errors.value && (
-            <p className="mt-1 text-xs text-red-600">{errors.value.message}</p>
+            <p className="mt-1 text-xs text-danger">{errors.value.message}</p>
           )}
         </div>
 
         <div className="md:col-span-6">
-          <Label className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label className="block text-sm font-semibold text-ink-soft mb-1.5">
             Apply to Packages
           </Label>
           <Controller
@@ -280,26 +300,26 @@ export default function PromotionForm({
               <Checkbox
                 checked={field.value}
                 onCheckedChange={(checked) => field.onChange(checked === true)}
-                className="size-[18px] rounded border-[#D1D5DB] data-[state=checked]:bg-[#A68231] data-[state=checked]:border-[#A68231]"
+                className="size-[18px] rounded border-line-strong data-[state=checked]:bg-brand data-[state=checked]:border-brand"
               />
-              <span className="text-sm font-medium text-[#334155]">Active</span>
+              <span className="text-sm font-medium text-ink-soft">Active</span>
             </label>
           )}
         />
 
         <div className="flex items-center justify-end gap-3">
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onCancel}
             disabled={isSaving}
-            className="h-11 px-5 rounded-lg border border-[#E5E7EB] bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            className="h-11 px-5 rounded-lg border border-danger/40 bg-surface text-sm font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
           >
             Cancel
           </Button>
           <Button
             type="submit"
             disabled={isSaving}
-            className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold text-white bg-[#A68231] rounded-lg hover:opacity-90 disabled:opacity-50"
+            className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold text-white bg-brand rounded-lg hover:opacity-90 disabled:opacity-50"
           >
             {isSaving ? (
               <Icon name="Loader2" size={16} className="animate-spin" />

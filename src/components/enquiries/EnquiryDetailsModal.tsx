@@ -29,8 +29,8 @@ function DetailItem({
 }) {
   return (
     <div>
-      <dt className="text-xs font-medium text-gray-500 uppercase">{label}</dt>
-      <dd className="mt-0.5 text-gray-900 break-words">{value}</dd>
+      <dt className="text-xs font-medium text-ink-muted uppercase">{label}</dt>
+      <dd className="mt-0.5 text-ink break-words">{value}</dd>
     </div>
   );
 }
@@ -72,20 +72,20 @@ export default function EnquiryDetailsModal({
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl border border-[#E5E7EB]">
-        <div className="sticky top-0 flex items-center justify-between px-6 py-4 border-b border-[#E5E7EB] bg-white z-10">
+      <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-surface rounded-xl shadow-xl border border-line">
+        <div className="sticky top-0 flex items-center justify-between px-6 py-4 border-b border-line bg-surface z-10">
           <div className="pr-4 min-w-0">
-            <h2 className="text-lg font-bold text-gray-900 truncate">
+            <h2 className="text-lg font-bold text-ink truncate">
               {enquiryDisplayName(enquiry)}
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-ink-muted mt-0.5">
               Enquiry #{enquiry.id} · {enquiryTypeLabel(enquiry.messageType)}
             </p>
           </div>
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 shrink-0"
+            className="p-1 rounded-lg text-ink-subtle hover:text-ink-soft hover:bg-surface-muted shrink-0"
           >
             <Icon name="X" size={20} />
           </Button>
@@ -96,13 +96,13 @@ export default function EnquiryDetailsModal({
             <span
               className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${
                 open
-                  ? "bg-amber-50 text-amber-700"
-                  : "bg-emerald-50 text-emerald-700"
+                  ? "bg-warning-soft text-warning"
+                  : "bg-success-soft text-success"
               }`}
             >
               {open ? "Open" : "Closed"}
             </span>
-            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-muted text-ink-soft">
               {enquiryTypeLabel(enquiry.messageType)}
             </span>
           </div>
@@ -170,10 +170,10 @@ export default function EnquiryDetailsModal({
 
           {enquiry.message.trim() ? (
             <div>
-              <h3 className="text-xs font-medium text-gray-500 uppercase mb-1">
+              <h3 className="text-xs font-medium text-ink-muted uppercase mb-1">
                 Message
               </h3>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap rounded-xl border border-[#E5E7EB] bg-gray-50 p-4">
+              <p className="text-sm text-ink-soft whitespace-pre-wrap rounded-xl border border-line bg-surface-muted p-4">
                 {enquiry.message}
               </p>
             </div>
@@ -181,14 +181,14 @@ export default function EnquiryDetailsModal({
 
           {enquiry.pageUrl.trim() ? (
             <div>
-              <h3 className="text-xs font-medium text-gray-500 uppercase mb-1">
+              <h3 className="text-xs font-medium text-ink-muted uppercase mb-1">
                 Source URL
               </h3>
               <a
                 href={enquiry.pageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-[#A68231] hover:underline break-all"
+                className="text-sm text-brand hover:underline break-all"
               >
                 {enquiry.pageUrl}
               </a>

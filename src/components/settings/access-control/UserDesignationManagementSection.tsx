@@ -40,10 +40,10 @@ export default function UserDesignationManagementSection({
   onManageAccess,
 }: UserDesignationManagementSectionProps) {
   return (
-    <div className="rounded-xl border border-[#E8ECF0] bg-white shadow-sm">
-      <div className="px-4 py-3 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white">
-        <h3 className="text-sm font-semibold text-[#1F2A44]">User Management Directory</h3>
-        <p className="text-xs text-gray-500 mt-1">
+    <div className="rounded-xl border border-line bg-surface">
+      <div className="px-4 py-3 border-b border-line bg-surface">
+        <h3 className="text-sm font-semibold text-ink">User Management Directory</h3>
+        <p className="text-xs text-ink-muted mt-1">
           Manage employee role, status, access level, and direct access panel controls.
         </p>
       </div>
@@ -53,19 +53,19 @@ export default function UserDesignationManagementSection({
             <Icon
               name="Search"
               size={15}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
             />
             <Input
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search name, email..."
-              className="h-10 border-[#E5E7EB] pl-9"
+              className="h-10 border-line pl-9"
             />
           </div>
           <NativeSelect
             value={roleFilter}
             onChange={(e) => onRoleFilterChange(e.target.value)}
-            className="h-10 border-[#E5E7EB]"
+            className="h-10 border-line"
           >
             <option value="all">All Roles</option>
             {availableRoles.map((role) => (
@@ -77,7 +77,7 @@ export default function UserDesignationManagementSection({
           <NativeSelect
             value={statusFilter}
             onChange={(e) => onStatusFilterChange(e.target.value)}
-            className="h-10 border-[#E5E7EB]"
+            className="h-10 border-line"
           >
             <option value="all">All Status</option>
             <option value="active">Active</option>
@@ -88,13 +88,13 @@ export default function UserDesignationManagementSection({
         <div className="overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[980px] text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-[#E8ECF0] bg-[#FAFBFC]">
-                <th className="sticky left-0 z-20 bg-[#FAFBFC] px-3 py-2.5">Name</th>
+              <tr className="text-left text-xs uppercase tracking-wide text-ink-muted border-b border-line bg-surface-muted">
+                <th className="sticky left-0 z-20 bg-surface-muted px-3 py-2.5">Name</th>
                 <th className="px-3 py-2.5">Email</th>
                 <th className="px-3 py-2.5">Role</th>
                 <th className="px-3 py-2.5">Status</th>
                 <th className="px-3 py-2.5">Access Level</th>
-                <th className="sticky right-0 z-20 bg-[#FAFBFC] px-3 py-2.5 text-right">Manage Access</th>
+                <th className="sticky right-0 z-20 bg-surface-muted px-3 py-2.5 text-right">Manage Access</th>
               </tr>
             </thead>
             <tbody>
@@ -103,14 +103,14 @@ export default function UserDesignationManagementSection({
                 return (
                   <tr
                     key={userRow.id}
-                    className="border-b border-[#EEF1F4] transition-colors hover:bg-[#FFFCF5]"
+                    className="border-b border-line transition-colors hover:bg-brand-soft"
                   >
-                    <td className="sticky left-0 z-10 bg-white px-3 py-2.5 font-medium text-[#1F2A44]">{userRow.fullName}</td>
-                    <td className="px-3 py-2.5 text-gray-600">{userRow.email}</td>
+                    <td className="sticky left-0 z-10 bg-surface px-3 py-2.5 font-medium text-ink">{userRow.fullName}</td>
+                    <td className="px-3 py-2.5 text-ink-soft">{userRow.email}</td>
                     <td className="px-3 py-2.5">
                       <NativeSelect
                         value={userRow.role}
-                        className="h-8 border-[#E5E7EB]"
+                        className="h-8 border-line"
                         disabled={!canManage}
                         onChange={(e) => onRoleChange(userRow.id, e.target.value)}
                       >
@@ -125,8 +125,8 @@ export default function UserDesignationManagementSection({
                       <span
                         className={`inline-flex rounded-full px-2 py-0.5 text-xs ${
                           userRow.isActive
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-gray-100 text-gray-600"
+                            ? "bg-success-soft text-success"
+                            : "bg-surface-muted text-ink-soft"
                         }`}
                       >
                         {userRow.isActive ? "Active" : "Inactive"}
@@ -135,7 +135,7 @@ export default function UserDesignationManagementSection({
                     <td className="px-3 py-2.5">
                       <NativeSelect
                         value={profile?.accessLevel ?? "Standard"}
-                        className="h-8 border-[#E5E7EB]"
+                        className="h-8 border-line"
                         disabled={!canManage}
                         onChange={(e) =>
                           onProfileChange(userRow.id, { accessLevel: e.target.value })
@@ -146,12 +146,12 @@ export default function UserDesignationManagementSection({
                         <option value="Restricted">Restricted</option>
                       </NativeSelect>
                     </td>
-                    <td className="sticky right-0 z-10 bg-white px-3 py-2.5 text-right">
+                    <td className="sticky right-0 z-10 bg-surface px-3 py-2.5 text-right">
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-8 rounded-md border-[#E7BD58] bg-white px-3 text-[11px] font-semibold text-[#B5881E] hover:bg-[#FFF9EA] hover:text-[#9C741B]"
+                        className="h-8 rounded-md border-brand bg-surface px-3 text-[10.5px] font-semibold text-brand hover:bg-brand-soft hover:text-brand"
                         onClick={() => onManageAccess(userRow.id)}
                       >
                         Manage Access

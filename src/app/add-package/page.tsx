@@ -33,6 +33,7 @@ import {
   updatePackage,
 } from "@/lib/package-api";
 import { applyPackageTemplate } from "@/lib/package-template-api";
+import { validatePackageStep } from "@/lib/package-step-validation";
 import { PACKAGE_STEP_FIELDS } from "@/lib/package-types";
 import type {
   PackageRecord,
@@ -43,6 +44,10 @@ import type {
 import type { SupplierFormValues, PackageBasicsValues } from "@/lib/validation";
 import { usePermissions } from "@/components/auth/PermissionsProvider";
 import { PACKAGE_STEP_PERMISSION_KEYS } from "@/lib/permission-types";
+import { scrollNodeIntoAppView } from "@/lib/app-scroll";
+import { phaseForStep, stepTitle } from "@/components/package/package-step-phases";
+import { useStepAutosave } from "@/components/package/use-step-autosave";
+import { Icon } from "@/components/ui/icons";
 
 function ReadOnlyStepShell({
   locked,
@@ -74,7 +79,7 @@ function ReadOnlyStepShell({
   return (
     <div className="space-y-4">
       {locked && (
-        <div className="rounded-[12px] border border-[#FCD34D] bg-[#FFFBEB] px-5 py-4 text-sm leading-relaxed text-[#92400E]">
+        <div className="rounded-lg border border-brand/30 bg-brand-soft px-5 py-4 text-sm leading-relaxed text-brand-ink">
           Read-only. You can view the supplier brochure, Internal Supplier Notes, pricing, and package
           details. You cannot edit them.
         </div>
@@ -83,7 +88,7 @@ function ReadOnlyStepShell({
         ref={ref}
         className={
           locked
-            ? "pointer-events-none [&_a]:pointer-events-auto [&_.consultant-crm]:pointer-events-auto [&_.consultant-crm]:select-text [&_input]:bg-[#F9FAFB] [&_textarea]:bg-[#F9FAFB]"
+            ? "pointer-events-none [&_a]:pointer-events-auto [&_.consultant-crm]:pointer-events-auto [&_.consultant-crm]:select-text [&_input]:bg-surface-muted [&_textarea]:bg-surface-muted"
             : undefined
         }
         onBeforeInputCapture={locked ? (event) => event.preventDefault() : undefined}
@@ -99,7 +104,7 @@ function ReadOnlyStepShell({
         {children}
       </div>
       {locked && (
-        <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#E5E7EB] bg-white px-6 py-4 shadow-sm">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-6 py-4">
           <button
             type="button"
             onClick={onPrevious}
@@ -108,7 +113,7 @@ function ReadOnlyStepShell({
           >
             Previous
           </button>
-          <p className="text-xs text-gray-400">View only. Nothing on this step is saved.</p>
+          <p className="text-xs text-ink-subtle">View only. Nothing on this step is saved.</p>
           <button
             type="button"
             onClick={onContinue}
@@ -251,10 +256,43 @@ export default function AddPackagePage() {
     return can(key, "edit");
   };
 
+  const autosaveScopeKey = packageId ? `pkg-${packageId}` : "new";
+  const autosave = useStepAutosave({
+    containerRef: stepPanelRef,
+    scopeKey: autosaveScopeKey,
+    step: currentStep,
+    enabled: canEditStep(currentStep),
+  });
+
+  const autosaveTime = autosave.savedAt
+    ? new Date(autosave.savedAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+
+  const handleRestoreAutosave = () => {
+    const applied = autosave.restore();
+    setSaveError(null);
+    setSaveSuccess(
+      applied > 0
+        ? `Restored ${applied} autosaved field${applied === 1 ? "" : "s"} on step ${currentStep}`
+        : "Nothing new to restore on this step."
+    );
+  };
+
+  const handleClearAutosave = () => {
+    autosave.discard();
+    setSaveSuccess(null);
+  };
+
   const goToStep = (step: number) => {
     if (!canAccessStep(step)) {
       setSaveError("You do not have permission to view this module.");
       return;
+    }
+    if (step !== currentStep) {
+      autosave.flush();
     }
     setCurrentStep(step);
     const params = new URLSearchParams(window.location.search);
@@ -263,14 +301,7 @@ export default function AddPackagePage() {
   };
 
   const scrollStepToTop = () => {
-    const panel = stepPanelRef.current;
-    if (!panel) {
-      window.scrollTo(0, 0);
-      return;
-    }
-    const stickyHeader = 64;
-    const top = panel.getBoundingClientRect().top + window.scrollY - stickyHeader - 16;
-    window.scrollTo({ top: Math.max(0, top), left: 0, behavior: "auto" });
+    scrollNodeIntoAppView(stepPanelRef.current, 16);
   };
 
   useLayoutEffect(() => {
@@ -296,6 +327,24 @@ export default function AddPackagePage() {
     const draftOnly = saveDraftOnlyRef.current;
     saveDraftOnlyRef.current = false;
     const effectiveNextStep = draftOnly ? undefined : nextStep;
+
+    // Drafts may be saved incomplete; moving forward requires a valid step.
+    if (!draftOnly) {
+      const sectionField = PACKAGE_STEP_FIELDS[step];
+      const sectionData =
+        sectionField && typeof payload === "object" && payload !== null
+          ? (payload as unknown as Record<string, unknown>)[sectionField]
+          : undefined;
+      const issues = validatePackageStep(step, sectionData);
+      if (issues.length > 0) {
+        setSaveError(`Step ${step} needs attention: ${issues.join(" • ")}`);
+        setSaveSuccess(null);
+        if (typeof window !== "undefined") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return false;
+      }
+    }
 
     setIsSaving(true);
     setSaveError(null);
@@ -329,6 +378,11 @@ export default function AddPackagePage() {
           ? `Draft saved at step ${step}`
           : `Step ${step} saved to fz.add_package`
       );
+
+      // The step is now in the API, so the local snapshot is no longer needed.
+      if (step === currentStep) {
+        autosave.discard();
+      }
 
       if (effectiveNextStep) {
         goToStep(effectiveNextStep);
@@ -649,31 +703,31 @@ export default function AddPackagePage() {
           {(saveError || saveSuccess || packageId || isSaving || isLoading || isApplyingTemplate || appliedTemplateName) && (
             <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
               {isLoading && (
-                <span className="text-gray-500">Loading package from API...</span>
+                <span className="text-ink-muted">Loading package from API...</span>
               )}
               {isApplyingTemplate && (
-                <span className="text-gray-500">Applying template and creating package...</span>
+                <span className="text-ink-muted">Applying template and creating package...</span>
               )}
               {appliedTemplateName && !isApplyingTemplate && (
-                <span className="px-3 py-1.5 rounded-lg bg-[#B48A2C]/10 text-[#9A7424] font-medium border border-[#B48A2C]/20">
+                <span className="px-3 py-1.5 rounded-lg bg-brand/10 text-brand font-medium border border-brand/20">
                   Template: {appliedTemplateName}
                 </span>
               )}
               {packageId && (
-                <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-medium border border-emerald-100">
+                <span className="px-3 py-1.5 rounded-lg bg-success-soft text-success font-medium border border-emerald-100">
                   Package ID: {packageId}
                 </span>
               )}
               {isSaving && (
-                <span className="text-gray-500">Saving to fz.add_package...</span>
+                <span className="text-ink-muted">Saving to fz.add_package...</span>
               )}
               {saveSuccess && !isSaving && (
-                <span className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-100">
+                <span className="px-3 py-1.5 rounded-lg bg-info-soft text-info border border-blue-100">
                   {saveSuccess}
                 </span>
               )}
               {saveError && (
-                <span className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-100">
+                <span className="px-3 py-1.5 rounded-lg bg-danger-soft text-danger border border-red-100">
                   {saveError}
                 </span>
               )}
@@ -681,20 +735,96 @@ export default function AddPackagePage() {
           )}
 
           <div className="flex flex-col gap-6 xl:flex-row">
-            <aside className="w-full flex-shrink-0 xl:w-[320px]">
-              <div className="lg:sticky lg:top-20 space-y-4">
+            <aside className="w-full flex-shrink-0 xl:w-[300px]">
+              <div className="lg:sticky lg:top-20 space-y-3">
                 <ProgressCard currentStep={currentStep} />
-                <PackageAuditCard packageData={packageData} />
-                <GuideCard onGuideClick={handleStepClick} />
                 <Stepper
                   currentStep={currentStep}
                   onStepClick={handleStepClick}
                   canAccessStep={canAccessStep}
                 />
+                <details className="group rounded-[16px] border border-line bg-surface px-4 py-3">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink">
+                    Guide &amp; audit
+                    <Icon
+                      name="ChevronDown"
+                      size={14}
+                      className="text-ink-subtle transition-transform group-open:rotate-180"
+                    />
+                  </summary>
+                  <div className="mt-3 space-y-3">
+                    <PackageAuditCard packageData={packageData} />
+                    <GuideCard onGuideClick={handleStepClick} />
+                  </div>
+                </details>
               </div>
             </aside>
 
-            <div ref={stepPanelRef} className="min-w-0 flex-1 [overflow-anchor:none]">
+            <div
+              ref={stepPanelRef}
+              className={`package-step-panel min-w-0 flex-1 [overflow-anchor:none]${currentStep === 1 ? " is-first-step" : ""}`}
+            >
+              <div className="sticky top-0 z-20 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface/95 px-3 py-2 shadow-sm backdrop-blur">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                    Step {currentStep} of 14 · {phaseForStep(currentStep).label}
+                  </p>
+                  <p className="truncate text-sm font-semibold text-ink">
+                    {stepTitle(currentStep)}
+                  </p>
+                </div>
+
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  {autosaveTime && (
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-medium text-success"
+                      title="Fields on this step are copied to a local draft every 10 seconds"
+                    >
+                      <Icon name="Check" size={11} />
+                      Autosaved {autosaveTime}
+                    </span>
+                  )}
+                  {autosave.hasSnapshot && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleRestoreAutosave}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-2.5 py-1 text-[11px] font-semibold text-ink-soft transition-colors hover:border-brand hover:text-brand"
+                      >
+                        <Icon name="Clock" size={11} />
+                        Restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearAutosave}
+                        title="Clear the local autosave for this step"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-line-strong text-ink-subtle transition-colors hover:border-danger hover:text-danger"
+                      >
+                        <Icon name="X" size={11} />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handlePrevious}
+                    disabled={currentStep === 1}
+                    title="Previous step"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-line-strong text-ink-soft transition-colors hover:border-brand hover:text-brand disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-ink-soft"
+                  >
+                    <Icon name="ChevronLeft" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goToStep(Math.min(currentStep + 1, 14))}
+                    disabled={currentStep === 14}
+                    title="Next step (without saving)"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-line-strong text-ink-soft transition-colors hover:border-brand hover:text-brand disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-ink-soft"
+                  >
+                    <Icon name="ChevronRight" size={14} />
+                  </button>
+                </div>
+              </div>
+
               <div className="transition-all duration-300 ease-in-out">
                 <ReadOnlyStepShell
                   locked={!canEditStep(currentStep)}

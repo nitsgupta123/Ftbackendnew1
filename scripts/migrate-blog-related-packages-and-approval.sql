@@ -1,7 +1,7 @@
 -- Blog related packages + approval workflow (pending_review)
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 -- Expand status ENUM to include pending_review (approval workflow)
 ALTER TABLE blog_posts

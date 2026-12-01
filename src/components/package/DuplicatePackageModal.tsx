@@ -74,27 +74,27 @@ export default function DuplicatePackageModal({
         }}
       />
 
-      <div className="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] px-6 py-4">
+      <div className="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Duplicate Existing Package</h2>
-            <p className="mt-0.5 text-sm text-gray-500">
+            <h2 className="text-lg font-bold text-ink">Duplicate Existing Package</h2>
+            <p className="mt-0.5 text-sm text-ink-muted">
               Copy an existing wizard package into a new draft
             </p>
           </div>
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onClose}
             disabled={duplicating}
-            className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            className="rounded-lg p-1 text-ink-subtle hover:bg-surface-muted hover:text-ink-soft"
           >
             <Icon name="X" size={20} />
           </Button>
         </div>
 
-        <div className="border-b border-[#E5E7EB] px-6 py-3">
-          <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5E7EB] px-3">
-            <Icon name="Search" size={14} className="shrink-0 text-gray-400" />
+        <div className="border-b border-line px-6 py-3">
+          <div className="flex h-10 items-center gap-2 rounded-xl border border-line px-3">
+            <Icon name="Search" size={14} className="shrink-0 text-ink-subtle" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -105,14 +105,14 @@ export default function DuplicatePackageModal({
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          {loading && <p className="text-sm text-gray-500">Loading packages...</p>}
+          {loading && <p className="text-sm text-ink-muted">Loading packages...</p>}
           {error && (
-            <p className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p className="rounded-lg border border-red-100 bg-danger-soft px-3 py-2 text-sm text-danger">
               {error}
             </p>
           )}
           {!loading && !error && filtered.length === 0 && (
-            <p className="text-sm text-gray-500">No packages found to duplicate.</p>
+            <p className="text-sm text-ink-muted">No packages found to duplicate.</p>
           )}
           <div className="space-y-2">
             {filtered.map((pkg) => {
@@ -124,22 +124,22 @@ export default function DuplicatePackageModal({
                   onClick={() => setSelectedId(pkg.id)}
                   className={`w-full rounded-xl border px-4 py-3 text-left transition-colors ${
                     selected
-                      ? "border-[#B48A2C] bg-[#B48A2C]/5"
-                      : "border-[#E5E7EB] hover:border-gray-300 hover:bg-gray-50"
+                      ? "border-brand bg-brand/5"
+                      : "border-line hover:border-line-strong hover:bg-surface-muted"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-gray-900">
+                      <p className="truncate text-sm font-medium text-ink">
                         {pkg.package_title || "Untitled package"}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-gray-500">
+                      <p className="mt-0.5 truncate text-xs text-ink-muted">
                         ID {pkg.id}
-                        {pkg.slug ? ` · /${pkg.slug}` : ""}
-                        {` · Step ${pkg.current_step || 1}`}
+                        {pkg.slug ? ` Â· /${pkg.slug}` : ""}
+                        {` Â· Step ${pkg.current_step || 1}`}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium tracking-wide text-gray-600 uppercase">
+                    <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-[9.5px] font-medium tracking-wide text-ink-soft uppercase">
                       {pkg.status.replaceAll("_", " ")}
                     </span>
                   </div>
@@ -149,13 +149,13 @@ export default function DuplicatePackageModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-[#E5E7EB] px-6 py-4">
+        <div className="flex items-center justify-end gap-2 border-t border-line px-6 py-4">
           <Button
             type="button"
-            variant="ghost"
+            variant="destructive"
             onClick={onClose}
             disabled={duplicating}
-            className="h-10 rounded-xl px-4 text-sm text-gray-600"
+            className="h-10 rounded-xl px-4 text-sm"
           >
             Cancel
           </Button>
@@ -163,7 +163,7 @@ export default function DuplicatePackageModal({
             type="button"
             onClick={() => void handleDuplicate()}
             disabled={!selectedId || duplicating}
-            className="h-10 rounded-xl bg-[#1F2A44] px-4 text-sm font-medium text-white hover:bg-[#1F2A44]/90 disabled:opacity-50"
+            className="h-10 rounded-xl bg-navy px-4 text-sm font-medium text-white hover:bg-navy/90 disabled:opacity-50"
           >
             {duplicating ? "Duplicating..." : "Duplicate as Draft"}
           </Button>

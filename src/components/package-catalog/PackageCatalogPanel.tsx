@@ -29,13 +29,13 @@ import {
 import { slugify } from "@/lib/slug";
 import { createPackageCatalogSchema, type CreatePackageCatalogFormValues } from "@/lib/validation";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 const filterControlClass =
-  "h-10 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#A68231]/25 focus:border-[#A68231] transition-colors";
+  "h-10 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand transition-colors";
 const inputClass =
-  "w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]";
+  "w-full h-11 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand";
 const textareaClass =
-  "w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C] resize-y min-h-[88px]";
+  "w-full px-3 py-2.5 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand resize-y min-h-[88px]";
 
 export type PackageCatalogPanelHandle = {
   openCreate: () => void;
@@ -103,14 +103,14 @@ function CatalogForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor={`${kind}-name`} className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor={`${kind}-name`} className="block text-sm font-semibold text-ink-soft mb-1.5">
             Name <span className="text-red-500">*</span>
           </Label>
           <Input id={`${kind}-name`} className={inputClass} {...register("name")} />
-          {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
+          {errors.name && <p className="mt-1 text-xs text-danger">{errors.name.message}</p>}
         </div>
         <div>
-          <Label htmlFor={`${kind}-slug`} className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor={`${kind}-slug`} className="block text-sm font-semibold text-ink-soft mb-1.5">
             Slug
           </Label>
           <Input
@@ -118,13 +118,13 @@ function CatalogForm({
             className={inputClass}
             {...register("slug", { onChange: () => setSlugTouched(true) })}
           />
-          <p className="mt-1 text-xs text-gray-400">Auto-generated from the name. Example: family-holidays</p>
-          {errors.slug && <p className="mt-1 text-xs text-red-600">{errors.slug.message}</p>}
+          <p className="mt-1 text-xs text-ink-subtle">Auto-generated from the name. Example: family-holidays</p>
+          {errors.slug && <p className="mt-1 text-xs text-danger">{errors.slug.message}</p>}
         </div>
       </div>
 
       <div>
-        <Label htmlFor={`${kind}-description`} className="block text-sm font-semibold text-[#334155] mb-1.5">
+        <Label htmlFor={`${kind}-description`} className="block text-sm font-semibold text-ink-soft mb-1.5">
           Description
         </Label>
         <Textarea id={`${kind}-description`} className={textareaClass} {...register("description")} />
@@ -132,7 +132,7 @@ function CatalogForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor={`${kind}-order`} className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor={`${kind}-order`} className="block text-sm font-semibold text-ink-soft mb-1.5">
             Display order
           </Label>
           <Input
@@ -143,11 +143,11 @@ function CatalogForm({
             {...register("display_order", { valueAsNumber: true })}
           />
           {errors.display_order && (
-            <p className="mt-1 text-xs text-red-600">{errors.display_order.message}</p>
+            <p className="mt-1 text-xs text-danger">{errors.display_order.message}</p>
           )}
         </div>
         <div>
-          <Label htmlFor={`${kind}-status`} className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor={`${kind}-status`} className="block text-sm font-semibold text-ink-soft mb-1.5">
             Status
           </Label>
           <NativeSelect id={`${kind}-status`} className={inputClass} {...register("status")}>
@@ -158,24 +158,24 @@ function CatalogForm({
       </div>
 
       {slugValue && (
-        <p className="text-xs text-gray-400">
-          Preview URL slug: <span className="font-mono text-gray-600">{slugValue}</span>
+        <p className="text-xs text-ink-subtle">
+          Preview URL slug: <span className="font-mono text-ink-soft">{slugValue}</span>
         </p>
       )}
 
       <div className="flex items-center justify-end gap-3 pt-2">
-        <Button
+        <Button variant="outline"
           type="button"
           onClick={onCancel}
           disabled={isSaving}
-          className="h-11 px-5 rounded-xl border border-[#E5E7EB] text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          className="h-11 px-5 rounded-xl border border-danger/40 text-sm font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={isSaving}
-          className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold text-white bg-[#B48A2C] rounded-xl hover:bg-[#B48A2C]/90 disabled:opacity-50"
+          className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand/90 disabled:opacity-50"
         >
           {isSaving && <Icon name="Loader2" size={16} className="animate-spin" />}
           {isSaving ? "Saving…" : isEdit ? `Update ${titleCase(config.singular)}` : `Create ${titleCase(config.singular)}`}
@@ -301,30 +301,30 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
     return (
       <>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-          <div className="flex items-center gap-3 rounded-xl border border-[#E8ECF0] bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ backgroundColor: `${GOLD}14`, color: GOLD }}>
               <Icon name={kind === "type" ? "Tags" : "Star"} size={18} />
             </div>
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Total</p>
-              <p className="text-xl font-semibold text-[#1F2A44]">{loading ? "—" : total}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">Total</p>
+              <p className="text-xl font-semibold text-ink">{loading ? "—" : total}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-[#E8ECF0] bg-white px-4 py-3.5 shadow-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success-soft text-success">
               <Icon name="CheckCircle" size={18} />
             </div>
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Active on this page</p>
-              <p className="text-xl font-semibold text-[#1F2A44]">{loading ? "—" : activeCount}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">Active on this page</p>
+              <p className="text-xl font-semibold text-ink">{loading ? "—" : activeCount}</p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E8ECF0] bg-white shadow-sm overflow-hidden">
-          <div className="flex flex-col gap-3 px-4 py-4 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white sm:flex-row sm:items-center">
+        <div className="rounded-xl border border-line bg-surface overflow-hidden">
+          <div className="flex flex-col gap-3 px-4 py-4 border-b border-line bg-surface sm:flex-row sm:items-center">
             <div className="relative flex-1 min-w-0">
-              <Icon name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+              <Icon name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
               <Input
                 type="search"
                 value={search}
@@ -377,14 +377,14 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
           </div>
 
           {error && (
-            <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-red-100 bg-danger-soft px-4 py-3 text-sm text-danger">
               <Icon name="AlertCircle" size={16} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="px-4 py-3 border-b border-[#F1F5F9] bg-[#FAFBFC]">
-            <p className="text-xs text-gray-500">
+          <div className="px-4 py-3 border-b border-line bg-surface-muted">
+            <p className="text-xs text-ink-muted">
               {loading
                 ? `Loading ${config.plural}…`
                 : total > 0
@@ -394,7 +394,7 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
           </div>
 
           {loading ? (
-            <div className="divide-y divide-[#F1F5F9]">
+            <div className="divide-y divide-line">
               {Array.from({ length: 5 }).map((_, index) => (
                 <div key={index} className="flex items-center gap-4 px-4 py-4">
                   <Skeleton className="h-4 w-40" />
@@ -405,11 +405,11 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
             </div>
           ) : items.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <p className="text-sm text-gray-500">{emptyMessage}</p>
+              <p className="text-sm text-ink-muted">{emptyMessage}</p>
               <Button
                 type="button"
                 onClick={openCreate}
-                className="mt-4 h-10 px-4 rounded-lg bg-[#B48A2C] text-sm font-semibold text-white hover:bg-[#B48A2C]/90"
+                className="mt-4 h-10 px-4 rounded-lg btn-blue-2 text-sm font-semibold"
               >
                 {config.addLabel}
               </Button>
@@ -417,7 +417,7 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead className="bg-[#FAFBFC] text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <thead className="bg-surface-muted text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   <tr>
                     <th className="px-4 py-3">Name</th>
                     <th className="px-4 py-3">Slug</th>
@@ -427,31 +427,31 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
+                <tbody className="divide-y divide-line">
                   {items.map((item) => (
-                    <tr key={item.id} className="text-[#1F2A44]">
+                    <tr key={item.id} className="text-ink">
                       <td className="px-4 py-3 font-medium">{item.name}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{item.slug}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-ink-muted">{item.slug}</td>
                       <td className="px-4 py-3">{item.display_order}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${
                             item.status === "active"
-                              ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
-                              : "bg-gray-100 text-gray-600 ring-gray-500/10"
+                              ? "bg-success-soft text-success ring-emerald-600/20"
+                              : "bg-surface-muted text-ink-soft ring-gray-500/10"
                           }`}
                         >
                           {item.status === "active" ? "Active" : "Inactive"}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-gray-500">{formatPackageDateTime(item.updated_at)}</td>
+                      <td className="px-4 py-3 text-ink-muted">{formatPackageDateTime(item.updated_at)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             type="button"
                             variant="ghost"
                             onClick={() => setViewing(item)}
-                            className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7]"
+                            className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft"
                             title="View"
                           >
                             <Icon name="Eye" size={15} />
@@ -464,7 +464,7 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
                               setViewing(null);
                               setFormMode("edit");
                             }}
-                            className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7]"
+                            className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft"
                             title="Edit"
                           >
                             <Icon name="Pencil" size={15} />
@@ -475,7 +475,7 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
                               variant="ghost"
                               disabled={deletingId === item.id}
                               onClick={() => void handleDelete(item)}
-                              className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                              className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:bg-danger-soft hover:text-danger disabled:opacity-40"
                               title="Delete"
                             >
                               <Icon name="Trash2" size={15} />
@@ -491,8 +491,8 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
           )}
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[#E8ECF0] bg-[#FAFBFC]">
-              <span className="text-sm text-gray-500">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-line bg-surface-muted">
+              <span className="text-sm text-ink-muted">
                 Page {page} of {totalPages}
               </span>
               <div className="flex items-center gap-2">
@@ -500,7 +500,7 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
                   type="button"
                   disabled={page <= 1 || loading}
                   onClick={() => setPage((value) => value - 1)}
-                  className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                  className="h-9 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink-soft hover:bg-surface-muted disabled:opacity-40"
                 >
                   <Icon name="ChevronLeft" size={16} className="mr-1" />
                   Previous
@@ -509,7 +509,7 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
                   type="button"
                   disabled={page >= totalPages || loading}
                   onClick={() => setPage((value) => value + 1)}
-                  className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                  className="h-9 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink-soft hover:bg-surface-muted disabled:opacity-40"
                 >
                   Next
                   <Icon name="ChevronRight" size={16} className="ml-1" />
@@ -521,16 +521,16 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
 
         {formMode && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-            <button type="button" className="absolute inset-0 bg-[#1F2A44]/55 backdrop-blur-[3px]" aria-label="Close" onClick={closeForm} />
-            <div role="dialog" aria-modal="true" className="relative flex w-full max-w-2xl max-h-[min(90vh,720px)] flex-col overflow-hidden rounded-2xl border border-[#E8ECF0] bg-white shadow-2xl">
-              <div className="flex items-start justify-between gap-4 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white px-6 py-5">
+            <button type="button" className="absolute inset-0 bg-navy/55 backdrop-blur-[3px]" aria-label="Close" onClick={closeForm} />
+            <div role="dialog" aria-modal="true" className="relative flex w-full max-w-2xl max-h-[min(90vh,720px)] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-2xl">
+              <div className="flex items-start justify-between gap-4 border-b border-line bg-surface px-6 py-5">
                 <div>
-                  <h2 className="text-lg font-semibold text-[#1F2A44]">
+                  <h2 className="text-lg font-semibold text-ink">
                     {formMode === "edit" ? `Edit ${titleCase(config.singular)}` : `Create ${titleCase(config.singular)}`}
                   </h2>
-                  <p className="mt-1 text-sm text-gray-500">{config.description}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{config.description}</p>
                 </div>
-                <Button type="button" onClick={closeForm} disabled={isSaving} className="size-9 rounded-lg border border-[#E5E7EB] bg-white text-gray-400" aria-label="Close">
+                <Button variant="outline" type="button" onClick={closeForm} disabled={isSaving} className="size-9 rounded-lg border border-line bg-surface text-ink-subtle" aria-label="Close">
                   <Icon name="X" size={18} />
                 </Button>
               </div>
@@ -549,33 +549,33 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
 
         {viewing && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <button type="button" className="absolute inset-0 bg-[#1F2A44]/55" aria-label="Close" onClick={() => setViewing(null)} />
-            <div role="dialog" aria-modal="true" className="relative w-full max-w-lg rounded-2xl border border-[#E8ECF0] bg-white p-6 shadow-2xl">
+            <button type="button" className="absolute inset-0 bg-navy/55" aria-label="Close" onClick={() => setViewing(null)} />
+            <div role="dialog" aria-modal="true" className="relative w-full max-w-lg rounded-xl border border-line bg-surface p-6 shadow-2xl">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-[#1F2A44]">{viewing.name}</h2>
-                  <p className="mt-1 font-mono text-xs text-gray-500">{viewing.slug}</p>
+                  <h2 className="text-lg font-semibold text-ink">{viewing.name}</h2>
+                  <p className="mt-1 font-mono text-xs text-ink-muted">{viewing.slug}</p>
                 </div>
-                <Button type="button" onClick={() => setViewing(null)} className="size-9 rounded-lg border border-[#E5E7EB] bg-white text-gray-400" aria-label="Close">
+                <Button type="button" onClick={() => setViewing(null)} className="size-9 rounded-lg border border-line bg-surface text-ink-subtle" aria-label="Close">
                   <Icon name="X" size={18} />
                 </Button>
               </div>
               <dl className="mt-5 space-y-3 text-sm">
                 <div>
-                  <dt className="text-gray-500">Status</dt>
-                  <dd className="font-medium text-[#1F2A44]">{viewing.status === "active" ? "Active" : "Inactive"}</dd>
+                  <dt className="text-ink-muted">Status</dt>
+                  <dd className="font-medium text-ink">{viewing.status === "active" ? "Active" : "Inactive"}</dd>
                 </div>
                 <div>
-                  <dt className="text-gray-500">Display order</dt>
-                  <dd className="font-medium text-[#1F2A44]">{viewing.display_order}</dd>
+                  <dt className="text-ink-muted">Display order</dt>
+                  <dd className="font-medium text-ink">{viewing.display_order}</dd>
                 </div>
                 <div>
-                  <dt className="text-gray-500">Description</dt>
-                  <dd className="text-[#1F2A44]">{viewing.description || "—"}</dd>
+                  <dt className="text-ink-muted">Description</dt>
+                  <dd className="text-ink">{viewing.description || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-gray-500">Updated</dt>
-                  <dd className="text-[#1F2A44]">{formatPackageDateTime(viewing.updated_at)}</dd>
+                  <dt className="text-ink-muted">Updated</dt>
+                  <dd className="text-ink">{formatPackageDateTime(viewing.updated_at)}</dd>
                 </div>
               </dl>
               <div className="mt-6 flex justify-end">
@@ -586,7 +586,7 @@ export default forwardRef<PackageCatalogPanelHandle, { kind: PackageCatalogKind 
                     setViewing(null);
                     setFormMode("edit");
                   }}
-                  className="h-10 px-4 rounded-lg bg-[#B48A2C] text-sm font-semibold text-white"
+                  className="h-10 px-4 rounded-lg bg-brand text-sm font-semibold text-white"
                 >
                   Edit
                 </Button>

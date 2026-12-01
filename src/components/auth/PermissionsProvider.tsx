@@ -66,7 +66,8 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
       if (isConsultantRole(user.role) && moduleKey === "consultant_view" && action === "view") {
         return true;
       }
-      if (user.role === "super_admin" && !permissions.length) return true;
+      // Super Admin always has full panel access regardless of stored matrix rows.
+      if (user.role === "super_admin") return true;
       return hasModulePermission(permissions, moduleKey, action);
     },
     [permissions, user]

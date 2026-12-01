@@ -1,5 +1,5 @@
 -- Seed default package categories (idempotent via INSERT IGNORE)
-USE fz;
+USE fayyaz_new;
 
 INSERT IGNORE INTO package_categories (name, slug, description, display_order, status, is_featured, created_by, updated_by)
 VALUES

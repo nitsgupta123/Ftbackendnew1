@@ -18,11 +18,12 @@ import { uploadMediaFile } from "@/lib/media-api";
 import { toast } from "sonner";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
 import { Button } from "@/components/ui/button";
-import BlogRichTextEditor from "@/components/blogs/BlogRichTextEditor";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
+import { scrollNodeIntoAppView } from "@/lib/app-scroll";
 
 interface ItineraryFormProps extends StepFormBaseProps {
   onNext: (data: ItineraryData) => void | boolean | Promise<void | boolean>;
@@ -43,8 +44,8 @@ function ToggleBlock({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-full border border-gray-200 bg-white">
-      <span className="text-sm font-medium text-gray-700">{label}</span>
+    <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-full border border-line bg-surface">
+      <span className="text-sm font-medium text-ink-soft">{label}</span>
       <ToggleSwitch
         checked={enabled}
         onCheckedChange={onChange}
@@ -57,7 +58,7 @@ function ToggleBlock({
 
 function PillTag({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center px-3 py-1 text-xs font-medium text-[#A8832A] border border-[#A8832A]/40 rounded-full bg-[#FFF9EB]">
+    <span className="inline-flex items-center px-3 py-1 text-xs font-medium text-brand border border-brand/40 rounded-full bg-brand-soft">
       {label}
     </span>
   );
@@ -97,10 +98,10 @@ function DayImageUpload({
 
   return (
     <div>
-      <Label className="block text-xs font-medium text-gray-600 mb-1.5">
+      <Label className="block text-xs font-medium text-ink-soft mb-1.5">
         Day image
       </Label>
-      <div className="rounded-[12px] border border-dashed border-[#E5E7EB] bg-[#FAFAFA] p-4">
+      <div className="rounded-lg border border-dashed border-line bg-surface-muted p-4">
         <input
           ref={inputRef}
           type="file"
@@ -115,7 +116,7 @@ function DayImageUpload({
 
         {value ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white shrink-0 w-full sm:w-40">
+            <div className="overflow-hidden rounded-[10px] border border-line bg-surface shrink-0 w-full sm:w-40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={value}
@@ -128,9 +129,9 @@ function DayImageUpload({
                 type="button"
                 disabled={uploading}
                 onClick={() => inputRef.current?.click()}
-                className="px-4 py-2 text-xs font-semibold text-[#A8832A] bg-white border border-[#E8D5A3] rounded-[8px] hover:bg-[#FFF9EB] transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-brand bg-surface border border-brand rounded-[8px] hover:bg-brand-soft transition-colors"
               >
-                {uploading ? "Uploading…" : "Replace"}
+                {uploading ? "Uploadingâ€¦" : "Replace"}
               </Button>
               <Button
                 type="button"
@@ -140,7 +141,7 @@ function DayImageUpload({
                   onChange(null);
                   onAltChange("");
                 }}
-                className="px-4 py-2 text-xs font-semibold text-[#B91C1C] bg-white border border-[#FECACA] rounded-[8px] hover:bg-[#FEF2F2] transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-danger bg-surface border border-danger rounded-[8px] hover:bg-danger-soft transition-colors"
               >
                 Remove
               </Button>
@@ -148,37 +149,37 @@ function DayImageUpload({
           </div>
         ) : (
           <div className="flex flex-col items-center text-center py-2">
-            <div className="w-11 h-11 rounded-full bg-white border border-[#E5E7EB] flex items-center justify-center mb-2 shadow-sm">
-              <Icon name="Upload" size={18} className="text-[#A8832A]" />
+            <div className="w-11 h-11 rounded-full bg-surface border border-line flex items-center justify-center mb-2 shadow-sm">
+              <Icon name="Upload" size={18} className="text-brand" />
             </div>
-            <p className="text-xs text-gray-400 mb-3">
+            <p className="text-xs text-ink-subtle mb-3">
               Optional photo for this day (JPEG, PNG, WebP)
             </p>
             <Button
               type="button"
               disabled={uploading}
               onClick={() => inputRef.current?.click()}
-              className="px-5 py-2 text-xs font-semibold text-[#A8832A] bg-white border border-[#E8D5A3] rounded-[8px] hover:bg-[#FFF9EB] transition-colors"
+              className="px-5 py-2 text-xs font-semibold text-brand bg-surface border border-brand rounded-[8px] hover:bg-brand-soft transition-colors"
             >
-              {uploading ? "Uploading…" : "Upload image"}
+              {uploading ? "Uploadingâ€¦" : "Upload image"}
             </Button>
           </div>
         )}
 
-        {error ? <p className="mt-2 text-xs text-[#B91C1C]">{error}</p> : null}
+        {error ? <p className="mt-2 text-xs text-danger">{error}</p> : null}
       </div>
       <div className="mt-3">
-        <Label className="block text-xs font-medium text-gray-600 mb-1.5">
+        <Label className="block text-xs font-medium text-ink-soft mb-1.5">
           Alt text
         </Label>
         <Input
           type="text"
           placeholder="Describe the image for travellers who cannot see it"
-          className="w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[10px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C]"
+          className="w-full h-[48px] px-4 text-sm border border-line rounded-[10px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
           value={altText}
           onChange={(event) => onAltChange(event.target.value)}
         />
-        <p className="mt-1.5 text-xs text-gray-400">
+        <p className="mt-1.5 text-xs text-ink-subtle">
           {value ? "Required for this image." : "Required once a day image is uploaded."}
         </p>
       </div>
@@ -193,12 +194,11 @@ interface DayCardProps {
   onChange: (day: ItineraryDay) => void;
 }
 
-/** App header is h-16 (64px). Keep the day heading clear of it. */
-const DAY_HEADER_SCROLL_OFFSET = 96;
+/** The app bar now lives outside the content pane, so keep the day heading just below it. */
+const DAY_HEADER_SCROLL_OFFSET = 16;
 
 function scrollDayTitleIntoView(card: HTMLElement) {
-  const top = card.getBoundingClientRect().top + window.scrollY - DAY_HEADER_SCROLL_OFFSET;
-  window.scrollTo({ top: Math.max(0, top), left: 0, behavior: "auto" });
+  scrollNodeIntoAppView(card, DAY_HEADER_SCROLL_OFFSET);
 }
 
 function DayCard({ day, isOpen, onToggle, onChange }: DayCardProps) {
@@ -240,34 +240,34 @@ function DayCard({ day, isOpen, onToggle, onChange }: DayCardProps) {
   };
 
   const inputClass =
-    "w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[10px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+    "w-full h-[48px] px-4 text-sm border border-line rounded-[10px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
 
   const textareaClass =
-    "w-full px-4 py-3 text-sm border border-[#E5E7EB] rounded-[10px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors resize-y";
+    "w-full px-4 py-3 text-sm border border-line rounded-[10px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors resize-y";
 
-  const labelClass = "block text-xs font-medium text-gray-600 mb-1.5";
+  const labelClass = "block text-xs font-medium text-ink-soft mb-1.5";
 
   return (
     <div
       ref={cardRef}
-      className="bg-white rounded-[16px] border border-[#E5E7EB] shadow-sm overflow-hidden scroll-mt-24"
+      className="bg-surface rounded-[16px] border border-line shadow-sm overflow-hidden scroll-mt-24"
     >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className="w-full px-6 py-4 border-b border-gray-100 bg-[#FAFAFA] flex items-center justify-between gap-3 text-left hover:bg-[#F3F4F6] transition-colors"
+        className="w-full px-6 py-4 border-b border-line bg-surface-muted flex items-center justify-between gap-3 text-left hover:bg-surface-muted transition-colors"
       >
-        <h3 className="text-base font-semibold text-[#1F2A44]">
+        <h3 className="text-base font-semibold text-ink">
           Day {day.dayNumber}
           {day.title ? (
-            <span className="ml-2 font-normal text-gray-500">— {day.title}</span>
+            <span className="ml-2 font-normal text-ink-muted">â€” {day.title}</span>
           ) : null}
         </h3>
         <Icon
           name={isOpen ? "ChevronDown" : "ChevronRight"}
           size={18}
-          className="text-gray-400 shrink-0"
+          className="text-ink-subtle shrink-0"
         />
       </button>
 
@@ -283,7 +283,7 @@ function DayCard({ day, isOpen, onToggle, onChange }: DayCardProps) {
               value={day.title ?? ""}
               onChange={(e) => update({ title: e.target.value })}
             />
-            <p className="mt-1.5 text-xs text-gray-400">
+            <p className="mt-1.5 text-xs text-ink-subtle">
               Day {day.dayNumber} is added automatically. Enter only the title.
             </p>
           </div>
@@ -304,12 +304,12 @@ function DayCard({ day, isOpen, onToggle, onChange }: DayCardProps) {
                 if (next === (day.description ?? "")) return;
                 update({ description: next });
               }}
-              placeholder="Structure this day for clients — morning, afternoon, evening, transfers, and what they will see…"
+              placeholder="Structure this day for clients â€” morning, afternoon, evening, transfers, and what they will seeâ€¦"
               defaultHeight={180}
               minHeight={120}
               maxHeight={640}
             />
-            <p className="mt-1.5 text-xs italic text-gray-400">
+            <p className="mt-1.5 text-xs italic text-ink-subtle">
               Use headings, bullets, and emphasis so the day reads clearly for consultants and clients.
             </p>
           </div>
@@ -338,7 +338,7 @@ function DayCard({ day, isOpen, onToggle, onChange }: DayCardProps) {
 
           <div>
             <Label className={labelClass}>Internal consultant notes</Label>
-            <p className="mb-1.5 text-xs text-gray-400">
+            <p className="mb-1.5 text-xs text-ink-subtle">
               Visible only to internal consultants. Clients do not see this on the website.
             </p>
             <Textarea
@@ -448,32 +448,32 @@ export default function ItineraryForm({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 pt-6 pb-5">
+      <div className="bg-surface rounded-lg border border-line px-6 pt-6 pb-5">
         <div className="flex items-center gap-2.5 mb-2">
-          <h2 className="text-lg font-semibold text-[#1F2A44]">Itinerary</h2>
+          <h2 className="text-lg font-semibold text-ink">Itinerary</h2>
           <Button
             type="button"
-            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#E5E7EB] text-gray-400 hover:bg-gray-300 hover:text-gray-500 transition-colors"
+            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-line text-ink-subtle hover:bg-gray-300 hover:text-ink-muted transition-colors"
             title="Info"
           >
-            <span className="text-[11px] font-bold leading-none">i</span>
+            <span className="text-[10.5px] font-bold leading-none">i</span>
           </Button>
         </div>
-        <p className="text-sm text-gray-400 leading-relaxed max-w-3xl">
+        <p className="text-sm text-ink-subtle leading-relaxed max-w-3xl">
           Day 1, Day 2 and so on are displayed automatically from the package duration.
           Enter only the title for each day. Activities belong in Highlights. Mobility
           and supplier notes belong in the day description.
         </p>
       </div>
 
-      <div className="bg-[#FFFBEB] border border-[#FCD34D] rounded-[12px] p-4">
-        <p className="text-sm text-[#92400E] mb-3 leading-relaxed">
+      <div className="bg-brand-soft border border-brand/30 rounded-lg p-4">
+        <p className="text-sm text-warning mb-3 leading-relaxed">
           {days.length >= 1 ? (
             <>
               {duration >= 1 ? (
                 <>
                   Package duration is <strong>{duration} day{duration === 1 ? "" : "s"}</strong>
-                  {" — "}
+                  {" â€” "}
                   {days.length} itinerary day{days.length === 1 ? "" : "s"} ready to edit.
                 </>
               ) : (
@@ -498,8 +498,8 @@ export default function ItineraryForm({
       </div>
 
       {days.length === 0 ? (
-        <div className="bg-white rounded-[12px] border border-dashed border-[#E5E7EB] px-6 py-10 text-center">
-          <p className="text-sm text-gray-500">
+        <div className="bg-surface rounded-lg border border-dashed border-line px-6 py-10 text-center">
+          <p className="text-sm text-ink-muted">
             No itinerary days yet. Go back to Package Basics and enter the package
             duration (Days).
           </p>
@@ -516,7 +516,7 @@ export default function ItineraryForm({
         ))
       )}
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button
           type="button"
           onClick={onPrevious}
@@ -526,7 +526,7 @@ export default function ItineraryForm({
           Previous
         </Button>
 
-        <p className="text-xs text-gray-400 flex-1 text-center">
+        <p className="text-xs text-ink-subtle flex-1 text-center">
           ... Incomplete sections stay as draft.
         </p>
 

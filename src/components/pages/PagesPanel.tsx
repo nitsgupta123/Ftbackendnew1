@@ -19,9 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 const filterControlClass =
-  "h-10 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#A68231]/25 focus:border-[#A68231] transition-colors";
+  "h-10 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand transition-colors";
 
 interface PagesPanelProps {
   defaultStatus?: PageStatus;
@@ -40,7 +40,7 @@ function StatCard({
   accent?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-[#E8ECF0] bg-white px-4 py-3.5 shadow-sm">
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5">
       <div
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
         style={{
@@ -51,8 +51,8 @@ function StatCard({
         <Icon name={icon} size={18} />
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</p>
-        <p className="text-xl font-semibold text-[#1F2A44] leading-tight">{value}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</p>
+        <p className="text-xl font-semibold text-ink leading-tight">{value}</p>
       </div>
     </div>
   );
@@ -188,13 +188,13 @@ export default function PagesPanel({ defaultStatus, hideStatusFilter = false }: 
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[#E8ECF0] bg-white shadow-sm overflow-hidden">
-        <div className="flex flex-col gap-3 px-4 py-4 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white sm:flex-row sm:items-center">
+      <div className="rounded-xl border border-line bg-surface overflow-hidden">
+        <div className="flex flex-col gap-3 px-4 py-4 border-b border-line bg-surface sm:flex-row sm:items-center">
           <div className="relative flex-1 min-w-0">
             <Icon
               name="Search"
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
             />
             <Input
               type="search"
@@ -271,20 +271,20 @@ export default function PagesPanel({ defaultStatus, hideStatusFilter = false }: 
         </div>
 
         {error && (
-          <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-red-100 bg-danger-soft px-4 py-3 text-sm text-danger">
             <Icon name="AlertCircle" size={16} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="px-4 py-3 border-b border-[#F1F5F9] bg-[#FAFBFC]">
-          <p className="text-xs text-gray-500">
+        <div className="px-4 py-3 border-b border-line bg-surface-muted">
+          <p className="text-xs text-ink-muted">
             {loading ? (
               "Loading pages…"
             ) : total > 0 ? (
               <>
-                Showing <span className="font-medium text-gray-700">{pages.length}</span> of{" "}
-                <span className="font-medium text-gray-700">{total}</span> pages
+                Showing <span className="font-medium text-ink-soft">{pages.length}</span> of{" "}
+                <span className="font-medium text-ink-soft">{total}</span> pages
               </>
             ) : (
               "No pages to display"
@@ -305,8 +305,8 @@ export default function PagesPanel({ defaultStatus, hideStatusFilter = false }: 
         />
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[#E8ECF0] bg-[#FAFBFC]">
-            <span className="text-sm text-gray-500">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-line bg-surface-muted">
+            <span className="text-sm text-ink-muted">
               Page {page} of {totalPages}
             </span>
             <div className="flex items-center gap-2">
@@ -314,7 +314,7 @@ export default function PagesPanel({ defaultStatus, hideStatusFilter = false }: 
                 type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => setPage((p) => p - 1)}
-                className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 shadow-sm"
+                className="h-9 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink-soft hover:bg-surface-muted disabled:opacity-40"
               >
                 <Icon name="ChevronLeft" size={16} className="mr-1" />
                 Previous
@@ -323,7 +323,7 @@ export default function PagesPanel({ defaultStatus, hideStatusFilter = false }: 
                 type="button"
                 disabled={page >= totalPages || loading}
                 onClick={() => setPage((p) => p + 1)}
-                className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 shadow-sm"
+                className="h-9 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink-soft hover:bg-surface-muted disabled:opacity-40"
               >
                 Next
                 <Icon name="ChevronRight" size={16} className="ml-1" />

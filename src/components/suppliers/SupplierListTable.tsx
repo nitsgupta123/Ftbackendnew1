@@ -25,15 +25,15 @@ import {
 
 const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
   active: {
-    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    badge: "bg-success-soft text-success ring-emerald-600/20",
     dot: "bg-emerald-500",
   },
   inactive: {
-    badge: "bg-gray-100 text-gray-600 ring-gray-500/10",
+    badge: "bg-surface-muted text-ink-soft ring-gray-500/10",
     dot: "bg-gray-400",
   },
   do_not_use: {
-    badge: "bg-red-50 text-red-700 ring-red-600/20",
+    badge: "bg-danger-soft text-danger ring-red-600/20",
     dot: "bg-red-500",
   },
 };
@@ -41,14 +41,14 @@ const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
 const RELATIONSHIP_STYLES: Record<SupplierRelationshipStatus, string> = {
   new: "bg-violet-600 text-white ring-violet-700/20",
   under_review: "bg-blue-500 text-white ring-blue-600/20",
-  with_issues: "bg-[#F5D0B5] text-[#7A4A2A] ring-[#D4A574]/30",
-  on_probation: "bg-[#5C4033] text-[#E8C9A0] ring-[#5C4033]/25",
-  inactive: "bg-[#5C5A3A] text-[#E8E0B8] ring-[#5C5A3A]/25",
-  blacklisted: "bg-gray-700 text-white ring-gray-800/20",
-  poor: "bg-red-600 text-white ring-red-700/20",
-  average: "bg-[#F5E6A8] text-[#6B4E16] ring-[#D4AF37]/25",
-  good: "bg-[#C8E6C9] text-[#2E7D32] ring-emerald-600/20",
-  excellent: "bg-[#1B5E20] text-[#C8E6C9] ring-emerald-800/25",
+  with_issues: "bg-warning-soft text-warning ring-warning/30",
+  on_probation: "bg-navy text-brand ring-navy/25",
+  inactive: "bg-navy text-ink-subtle ring-navy/25",
+  blacklisted: "bg-surface-muted text-ink-soft ring-line",
+  poor: "bg-danger-soft text-danger ring-danger/25",
+  average: "bg-brand-soft text-brand-ink ring-brand/25",
+  good: "bg-success-soft text-success ring-success/25",
+  excellent: "bg-success-soft text-success ring-success/25",
 };
 
 /** Sheet column order from Vendor/Supplier Google Sheet */
@@ -97,17 +97,17 @@ interface SupplierListTableProps {
 }
 
 const actionIconClass =
-  "inline-flex items-center justify-center size-8 rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] shadow-sm hover:bg-[#FFFCF7] hover:border-[#A68231]/40 hover:shadow disabled:opacity-40 disabled:cursor-not-allowed transition-all";
+  "inline-flex items-center justify-center size-8 rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/40 hover:shadow disabled:opacity-40 disabled:cursor-not-allowed transition-all";
 
 const headerCellClass =
-  "sticky top-0 z-20 text-left px-3.5 py-3.5 text-[11px] font-semibold text-white whitespace-normal leading-snug align-bottom border-r border-white/10 last:border-r-0 bg-[#0B3A5C]";
+  "sticky top-0 z-20 text-left px-3.5 py-3.5 text-[10.5px] font-semibold text-white whitespace-normal leading-snug align-bottom border-r border-white/10 last:border-r-0 bg-navy";
 
 const bodyCellClass =
-  "px-3.5 py-3 text-xs text-[#334155] align-top border-r border-[#EEF2F6] last:border-r-0 max-w-[220px]";
+  "px-3.5 py-3 text-xs text-ink-soft align-top border-r border-line last:border-r-0 max-w-[220px]";
 
 function display(value: string | null | undefined): string {
   const trimmed = value?.trim();
-  return trimmed ? trimmed : "—";
+  return trimmed ? trimmed : "â€”";
 }
 
 function SupplierRowActions({
@@ -189,7 +189,7 @@ function CellText({ value, lines = 3 }: { value: string; lines?: number }) {
         WebkitBoxOrient: "vertical",
         overflow: "hidden",
       }}
-      title={value === "—" ? undefined : value}
+      title={value === "â€”" ? undefined : value}
     >
       {value}
     </span>
@@ -220,7 +220,7 @@ function SortArrows({ active, order }: { active: boolean; order: "asc" | "desc" 
 const SLIDE_AMOUNT = 280;
 
 const slideArrowClass =
-  "absolute top-1/2 z-40 flex size-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#0B3A5C] shadow-md transition hover:border-[#A68231]/40 hover:bg-[#FFFCF7] hover:text-[#A68231] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A68231]/40";
+  "absolute top-1/2 z-40 flex size-8 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md transition hover:border-brand/40 hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
 
 export default function SupplierListTable({
   suppliers,
@@ -286,13 +286,13 @@ export default function SupplierListTable({
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#A68231]/10 text-[#A68231]">
-          <Icon name="Loader2" size={22} className="animate-spin" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-muted text-ink-subtle">
+          <Icon name="Loader2" size={20} className="animate-spin" />
         </div>
         <div>
-          <p className="text-sm font-medium text-gray-700">Loading suppliers</p>
-          <p className="mt-1 text-xs text-gray-500">
-            Fetching the latest vendor directory…
+          <p className="text-sm font-medium text-ink-soft">Loading suppliers</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            Fetching the latest vendor directoryâ€¦
           </p>
         </div>
       </div>
@@ -302,12 +302,12 @@ export default function SupplierListTable({
   if (!suppliers.length) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F8FAFC] text-gray-400 ring-1 ring-[#E8ECF0]">
+        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-surface-muted text-ink-subtle ring-1 ring-line">
           <Icon name="Building" size={26} />
         </div>
         <div className="max-w-sm">
-          <p className="text-sm font-medium text-gray-700">No suppliers found</p>
-          <p className="mt-1 text-sm leading-relaxed text-gray-500">
+          <p className="text-sm font-medium text-ink-soft">No suppliers found</p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
             {emptyMessage}
           </p>
         </div>
@@ -372,12 +372,12 @@ export default function SupplierListTable({
               const relationshipStyle =
                 RELATIONSHIP_STYLES[supplier.relationship_status] ??
                 RELATIONSHIP_STYLES.average;
-                  const rowBg = index % 2 === 0 ? "bg-white" : "bg-[#F9FBFD]";
+                  const rowBg = index % 2 === 0 ? "bg-surface" : "bg-surface-muted";
 
               return (
                 <TableRow
                   key={supplier.id}
-                  className={`group transition-colors hover:bg-[#FFFCF7] ${rowBg}`}
+                  className={`group transition-colors hover:bg-brand-soft ${rowBg}`}
                 >
                   <TableCell className={bodyCellClass}>
                     {formatPackageDate(
@@ -385,7 +385,7 @@ export default function SupplierListTable({
                     )}
                   </TableCell>
                   <TableCell
-                    className={`${bodyCellClass} font-medium text-[#1F2A44]`}
+                    className={`${bodyCellClass} font-medium text-ink`}
                   >
                     {display(supplier.country)}
                   </TableCell>
@@ -410,7 +410,7 @@ export default function SupplierListTable({
                     </span>
                   </TableCell>
                   <TableCell
-                    className={`${bodyCellClass} font-semibold text-[#1F2A44]`}
+                    className={`${bodyCellClass} font-semibold text-ink`}
                   >
                     <CellText value={supplier.company_name} />
                   </TableCell>
@@ -439,12 +439,12 @@ export default function SupplierListTable({
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[#0B3A5C] underline-offset-2 hover:underline break-all"
+                        className="text-ink underline-offset-2 hover:underline break-all"
                       >
                         <CellText value={supplier.website} />
                       </a>
                     ) : (
-                      "—"
+                      "â€”"
                     )}
                   </TableCell>
                   <TableCell className={bodyCellClass}>
@@ -466,7 +466,7 @@ export default function SupplierListTable({
                     <CellText value={buildSupplierSummary(supplier)} lines={4} />
                   </TableCell>
                   <TableCell
-                    className={`${bodyCellClass} sticky right-0 z-10 ${rowBg} group-hover:bg-[#FFFCF7] shadow-[-6px_0_8px_rgba(0,0,0,0.04)]`}
+                    className={`${bodyCellClass} sticky right-0 z-10 ${rowBg} group-hover:bg-brand-soft shadow-[-6px_0_8px_rgba(0,0,0,0.04)]`}
                   >
                     <SupplierRowActions
                       supplier={supplier}

@@ -13,14 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 
 const inputClass =
-  "w-full h-11 px-3.5 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#A68231]/25 focus:border-[#A68231] transition-colors";
+  "w-full h-11 px-3.5 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand transition-colors";
 const selectClass =
-  "h-11 px-3.5 pr-10 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#A68231]/25 focus:border-[#A68231] transition-colors";
+  "h-11 px-3.5 pr-10 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand transition-colors";
 const textareaClass =
-  "w-full px-3.5 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#A68231]/25 focus:border-[#A68231] resize-y min-h-[96px] transition-colors";
+  "w-full px-3.5 py-2.5 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand resize-y min-h-[96px] transition-colors";
 
 function SectionCard({
   icon,
@@ -34,8 +34,8 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-[#E8ECF0] bg-white shadow-sm overflow-hidden">
-      <div className="flex items-start gap-3 px-5 py-4 border-b border-[#F1F5F9] bg-gradient-to-r from-[#FFFCF7] to-white">
+    <section className="rounded-xl border border-line bg-surface overflow-hidden">
+      <div className="flex items-start gap-3 px-5 py-4 border-b border-line bg-surface">
         <div
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
           style={{ backgroundColor: `${GOLD}14`, color: GOLD }}
@@ -43,8 +43,8 @@ function SectionCard({
           <Icon name={icon} size={17} />
         </div>
         <div className="min-w-0 pt-0.5">
-          <h3 className="text-sm font-semibold text-[#1F2A44]">{title}</h3>
-          {description && <p className="mt-0.5 text-xs text-gray-500 leading-relaxed">{description}</p>}
+          <h3 className="text-sm font-semibold text-ink">{title}</h3>
+          {description && <p className="mt-0.5 text-xs text-ink-muted leading-relaxed">{description}</p>}
         </div>
       </div>
       <div className="p-5 space-y-4">{children}</div>
@@ -121,7 +121,7 @@ export default function BlogCategoryForm({
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="name" className="block text-sm font-medium text-[#334155] mb-1.5">
+              <Label htmlFor="name" className="block text-sm font-medium text-ink-soft mb-1.5">
                 Category Name <span className="text-red-500">*</span>
               </Label>
               <Input
@@ -130,10 +130,10 @@ export default function BlogCategoryForm({
                 placeholder="e.g. Travel Tips"
                 {...register("name")}
               />
-              {errors.name && <p className="mt-1.5 text-xs text-red-600">{errors.name.message}</p>}
+              {errors.name && <p className="mt-1.5 text-xs text-danger">{errors.name.message}</p>}
             </div>
             <div>
-              <Label htmlFor="slug" className="block text-sm font-medium text-[#334155] mb-1.5">
+              <Label htmlFor="slug" className="block text-sm font-medium text-ink-soft mb-1.5">
                 URL Slug
               </Label>
               <Input
@@ -142,17 +142,17 @@ export default function BlogCategoryForm({
                 placeholder="travel-tips"
                 {...register("slug", { onChange: () => setSlugTouched(true) })}
               />
-              {errors.slug && <p className="mt-1.5 text-xs text-red-600">{errors.slug.message}</p>}
+              {errors.slug && <p className="mt-1.5 text-xs text-danger">{errors.slug.message}</p>}
               {slugValue && (
-                <p className="mt-1.5 text-xs text-gray-400">
-                  Preview: <span className="font-mono text-gray-600">/blog/category/{slugValue}</span>
+                <p className="mt-1.5 text-xs text-ink-subtle">
+                  Preview: <span className="font-mono text-ink-soft">/blog/category/{slugValue}</span>
                 </p>
               )}
             </div>
           </div>
 
           <div>
-            <Label htmlFor="description" className="block text-sm font-medium text-[#334155] mb-1.5">
+            <Label htmlFor="description" className="block text-sm font-medium text-ink-soft mb-1.5">
               Description
             </Label>
             <Textarea
@@ -165,7 +165,7 @@ export default function BlogCategoryForm({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="display_order" className="block text-sm font-medium text-[#334155] mb-1.5">
+              <Label htmlFor="display_order" className="block text-sm font-medium text-ink-soft mb-1.5">
                 Display Order
               </Label>
               <Input
@@ -175,10 +175,10 @@ export default function BlogCategoryForm({
                 className={inputClass}
                 {...register("display_order", { valueAsNumber: true })}
               />
-              <p className="mt-1.5 text-xs text-gray-400">Lower numbers appear first in lists.</p>
+              <p className="mt-1.5 text-xs text-ink-subtle">Lower numbers appear first in lists.</p>
             </div>
             <div>
-              <Label htmlFor="status" className="block text-sm font-medium text-[#334155] mb-1.5">
+              <Label htmlFor="status" className="block text-sm font-medium text-ink-soft mb-1.5">
                 Status
               </Label>
               <NativeSelect id="status" className={selectClass} {...register("status")}>
@@ -195,7 +195,7 @@ export default function BlogCategoryForm({
           description="Optional metadata to improve search visibility for this category."
         >
           <div>
-            <Label htmlFor="seo_meta_title" className="block text-sm font-medium text-[#334155] mb-1.5">
+            <Label htmlFor="seo_meta_title" className="block text-sm font-medium text-ink-soft mb-1.5">
               Meta Title
             </Label>
             <Input
@@ -208,7 +208,7 @@ export default function BlogCategoryForm({
           <div>
             <Label
               htmlFor="seo_meta_description"
-              className="block text-sm font-medium text-[#334155] mb-1.5"
+              className="block text-sm font-medium text-ink-soft mb-1.5"
             >
               Meta Description
             </Label>
@@ -222,12 +222,12 @@ export default function BlogCategoryForm({
         </SectionCard>
       </div>
 
-      <div className="shrink-0 flex items-center justify-end gap-3 px-6 py-4 border-t border-[#E8ECF0] bg-[#FAFBFC]">
-        <Button
+      <div className="shrink-0 flex items-center justify-end gap-3 px-6 py-4 border-t border-line bg-surface-muted">
+        <Button variant="outline"
           type="button"
           onClick={onCancel}
           disabled={isSaving}
-          className="h-10 px-5 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 shadow-sm"
+          className="h-10 px-5 rounded-lg border border-danger/40 bg-surface text-sm font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
         >
           Cancel
         </Button>

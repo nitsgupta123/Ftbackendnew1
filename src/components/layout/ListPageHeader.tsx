@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/ui/icons";
-import { Button } from "@/components/ui/button";
 
 type ListPageHeaderAction =
   | {
@@ -30,7 +29,7 @@ interface ListPageHeaderProps {
 }
 
 export const headerActionClassName =
-  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#E3D3AC] bg-[#F7EFDF] px-5 text-sm font-semibold !text-[#8C6D26] shadow-sm transition hover:bg-[#F1E5CD] hover:border-[#D6C295] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A68231]/25";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-brand-solid bg-brand-solid px-3.5 text-[12.5px] font-medium !text-on-brand-solid transition-colors hover:bg-brand-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30";
 
 export default function ListPageHeader({
   icon,
@@ -46,48 +45,39 @@ export default function ListPageHeader({
       {back && (
         <Link
           href={back.href}
-          className="mb-3 flex w-fit items-center gap-1.5 text-sm text-gray-400 transition-colors hover:text-gray-600"
+          className="mb-2 inline-flex w-fit items-center gap-1 text-[11.5px] font-medium text-ink-muted transition-colors hover:text-ink"
         >
-          <Icon name="ArrowLeft" size={16} />
+          <Icon name="ArrowLeft" size={14} />
           <span>{back.label}</span>
         </Link>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-[#E8ECF0] bg-gradient-to-br from-[#FFFCF7] via-white to-[#F7F9FC] shadow-sm">
-        <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#A68231]/12 text-[#A68231] ring-1 ring-[#A68231]/20">
-                <Icon name={icon} size={22} />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-xl font-semibold tracking-tight text-[#1F2A44] sm:text-2xl">
-                  {title}
-                </h1>
-                <p className="mt-0.5 text-sm leading-relaxed text-gray-500">
-                  {description}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {action?.href ? (
-            <Link href={action.href} className={headerActionClassName}>
-              <Icon name={actionIcon} size={16} />
-              {action.label}
-            </Link>
-          ) : action?.onClick ? (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={action.onClick}
-              className={headerActionClassName}
-            >
-              <Icon name={actionIcon} size={16} />
-              {action.label}
-            </Button>
-          ) : null}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 text-[18px] font-semibold tracking-[-0.02em] text-ink">
+            <Icon name={icon} size={18} className="shrink-0 text-ink-subtle" />
+            <span className="truncate">{title}</span>
+          </h1>
+          <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed text-ink-muted">
+            {description}
+          </p>
         </div>
+
+        {action?.href ? (
+          <Link href={action.href} className={headerActionClassName}>
+            <Icon name={actionIcon} size={15} />
+            {action.label}
+          </Link>
+        ) : action?.onClick ? (
+          <button
+            type="button"
+            onClick={action.onClick}
+            className={headerActionClassName}
+          >
+            <Icon name={actionIcon} size={15} />
+            {action.label}
+          </button>
+        ) : null}
       </div>
     </div>
   );

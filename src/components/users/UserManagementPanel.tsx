@@ -249,13 +249,13 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
         <UserStatsGrid stats={stats} loading={statsLoading} />
       </div>
 
-      <div className="mb-4 rounded-2xl border border-[#E8ECF0] bg-white shadow-sm overflow-hidden">
-        <div className="flex flex-col gap-3 px-4 py-4 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white xl:flex-row xl:items-center">
+      <div className="mb-4 rounded-xl border border-line bg-surface overflow-hidden">
+        <div className="flex flex-col gap-3 px-4 py-4 border-b border-line bg-surface xl:flex-row xl:items-center">
           <div className="relative flex-1 min-w-0">
             <Icon
               name="Search"
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
             />
             <Input
               type="search"
@@ -265,7 +265,7 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
                 setPage(1);
               }}
               placeholder="Search by name or email..."
-              className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]"
+              className="w-full h-10 pl-9 pr-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
             />
           </div>
 
@@ -277,7 +277,7 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
                 setPage(1);
               }}
               wrapperClassName="w-full xl:w-auto xl:shrink-0"
-              className="h-10 w-full xl:min-w-[130px] px-3 pr-9 rounded-lg border border-[#E5E7EB] bg-white text-sm"
+              className="h-10 w-full xl:min-w-[130px] px-3 pr-9 rounded-lg border border-line bg-surface text-sm"
             >
               {USER_STATUS_FILTER_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -293,7 +293,7 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
                 setPage(1);
               }}
               wrapperClassName="w-full xl:w-auto xl:shrink-0"
-              className="h-10 w-full xl:min-w-[130px] px-3 pr-9 rounded-lg border border-[#E5E7EB] bg-white text-sm"
+              className="h-10 w-full xl:min-w-[130px] px-3 pr-9 rounded-lg border border-line bg-surface text-sm"
             >
               {roleFilterOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -306,7 +306,7 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
               value={sort}
               onChange={(e) => setSort(e.target.value as UserSortField)}
               wrapperClassName="w-full xl:w-auto xl:shrink-0"
-              className="h-10 w-full xl:min-w-[150px] px-3 pr-9 rounded-lg border border-[#E5E7EB] bg-white text-sm"
+              className="h-10 w-full xl:min-w-[150px] px-3 pr-9 rounded-lg border border-line bg-surface text-sm"
             >
               {USER_SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -319,7 +319,7 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
               value={order}
               onChange={(e) => setOrder(e.target.value as "asc" | "desc")}
               wrapperClassName="w-full xl:w-auto xl:shrink-0"
-              className="h-10 w-full xl:min-w-[120px] px-3 pr-9 rounded-lg border border-[#E5E7EB] bg-white text-sm"
+              className="h-10 w-full xl:min-w-[120px] px-3 pr-9 rounded-lg border border-line bg-surface text-sm"
             >
               <option value="desc">Descending</option>
               <option value="asc">Ascending</option>
@@ -328,8 +328,8 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
         </div>
 
         {!loading && total > 0 && (
-          <div className="px-4 py-3 bg-[#FAFBFC]">
-            <p className="text-xs text-gray-500">
+          <div className="px-4 py-3 bg-surface-muted">
+            <p className="text-xs text-ink-muted">
               {users.length} of {total} users
             </p>
           </div>
@@ -337,12 +337,12 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
       </div>
 
       {successMessage && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 text-sm">
+        <div className="mb-4 px-4 py-3 rounded-lg bg-success-soft text-emerald-800 border border-emerald-100 text-sm">
           {successMessage}
         </div>
       )}
 
-      {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+      {error && <div className="mb-4 px-4 py-3 rounded-lg bg-danger-soft text-danger border border-red-100 text-sm">
           {error}
           {error === "Unauthorized" ? <>
               {" "}
@@ -354,10 +354,10 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
             </> : null}
         </div>}
 
-      {!canManage && <div className="mb-4 px-4 py-3 rounded-lg bg-amber-50 text-amber-800 border border-amber-100 text-sm">
+      {!canManage && <div className="mb-4 px-4 py-3 rounded-lg bg-warning-soft text-amber-800 border border-amber-100 text-sm">
           You have read-only access. Only Super Admins can create or edit users.
         </div>}
-      {canManage && <div className="mb-4 px-4 py-3 rounded-lg bg-[#FFF9EB] text-[#7A6226] border border-[#F2E3B8] text-sm">
+      {canManage && <div className="mb-4 px-4 py-3 rounded-lg bg-brand-soft text-brand-ink border border-brand text-sm">
           Roles from Role Management appear automatically when adding or editing users.
         </div>}
 
@@ -383,14 +383,14 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
       
 
       {totalPages > 1 && <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
-          <Button type="button" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)} className="h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm disabled:opacity-40">
+          <Button type="button" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)} className="h-9 px-3 rounded-lg border border-line text-sm disabled:opacity-40">
           
             Previous
           </Button>
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-ink-muted">
             Page {page} of {totalPages}
           </span>
-          <Button type="button" disabled={page >= totalPages || loading} onClick={() => setPage(p => p + 1)} className="h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm disabled:opacity-40">
+          <Button type="button" disabled={page >= totalPages || loading} onClick={() => setPage(p => p + 1)} className="h-9 px-3 rounded-lg border border-line text-sm disabled:opacity-40">
           
             Next
           </Button>
@@ -410,8 +410,8 @@ const UserManagementPanel = forwardRef<UserManagementPanelHandle>(
             }}
           />
 
-          <div className="relative w-full max-w-md max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xl sm:max-h-[calc(100vh-2rem)] sm:p-6">
-            <h2 className="text-lg font-bold text-gray-900 mb-5">
+          <div className="relative w-full max-w-md max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-xl border border-line bg-surface p-4 shadow-xl sm:max-h-[calc(100vh-2rem)] sm:p-6">
+            <h2 className="text-lg font-bold text-ink mb-5">
               {formMode === "create" ? "Add Admin User" : "Edit User"}
             </h2>
             <UserFormModal

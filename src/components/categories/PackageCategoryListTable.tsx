@@ -10,15 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 
 const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
   active: {
-    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    badge: "bg-success-soft text-success ring-emerald-600/20",
     dot: "bg-emerald-500",
   },
   inactive: {
-    badge: "bg-gray-100 text-gray-600 ring-gray-500/10",
+    badge: "bg-surface-muted text-ink-soft ring-gray-500/10",
     dot: "bg-gray-400",
   },
 };
@@ -61,7 +61,7 @@ function CategoryImage({ category }: { category: PackageCategoryRecord }) {
       width={40}
       height={40}
       unoptimized
-      className="h-10 w-10 rounded-lg object-cover border border-[#E8ECF0] shrink-0"
+      className="h-10 w-10 rounded-lg object-cover border border-line shrink-0"
       onError={() => setHasError(true)}
     />
   );
@@ -102,7 +102,7 @@ function CategoryRowActions({
         type="button"
         variant="ghost"
         onClick={() => onView?.(category)}
-        className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 disabled:opacity-40 transition-colors"
+        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/30 disabled:opacity-40 transition-colors"
         title="View category"
       >
         <Icon name="Eye" size={15} />
@@ -111,7 +111,7 @@ function CategoryRowActions({
         type="button"
         variant="ghost"
         onClick={() => onEdit?.(category)}
-        className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 disabled:opacity-40 transition-colors"
+        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/30 disabled:opacity-40 transition-colors"
         title="Edit category"
       >
         <Icon name="Pencil" size={15} />
@@ -122,7 +122,7 @@ function CategoryRowActions({
           variant="ghost"
           onClick={handleDelete}
           disabled={busy}
-          className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-gray-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 disabled:opacity-40 transition-colors"
+          className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:bg-danger-soft hover:border-danger/30 hover:text-danger disabled:opacity-40 transition-colors"
           title="Delete category"
         >
           <Icon name="Trash2" size={15} />
@@ -134,7 +134,7 @@ function CategoryRowActions({
 
 function LoadingSkeleton() {
   return (
-    <div className="divide-y divide-[#F1F5F9]">
+    <div className="divide-y divide-line">
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className="flex items-center gap-4 px-4 py-4">
           <Skeleton className="h-10 w-10 rounded-lg shrink-0" />
@@ -168,12 +168,12 @@ export default function PackageCategoryListTable({
     return (
       <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
         <div
-          className="flex h-14 w-14 items-center justify-center rounded-2xl ring-1 mb-4"
+          className="flex h-14 w-14 items-center justify-center rounded-xl ring-1 mb-4"
           style={{ backgroundColor: `${GOLD}10`, color: GOLD, borderColor: `${GOLD}25` }}
         >
           <Icon name="FileText" size={24} />
         </div>
-        <p className="text-sm font-medium text-gray-700">{emptyMessage}</p>
+        <p className="text-sm font-medium text-ink-soft">{emptyMessage}</p>
         {onCreate && (
           <Button
             type="button"
@@ -193,44 +193,44 @@ export default function PackageCategoryListTable({
     <div className="overflow-x-auto">
       <Table className="w-full text-sm">
         <TableHeader>
-          <TableRow className="border-b border-[#E8ECF0] bg-[#FAFBFC] hover:bg-[#FAFBFC]">
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <TableRow className="border-b border-line bg-surface-muted hover:bg-surface-muted">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Category
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden md:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden md:table-cell">
               Slug
             </TableHead>
-            <TableHead className="text-center px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-center px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Packages
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Status
             </TableHead>
-            <TableHead className="text-center px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden sm:table-cell">
+            <TableHead className="text-center px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden sm:table-cell">
               Order
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden lg:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden lg:table-cell">
               Updated
             </TableHead>
-            <TableHead className="text-right px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-right px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Actions
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-[#F1F5F9]">
+        <TableBody className="divide-y divide-line">
           {categories.map((category) => {
             const statusStyle = STATUS_STYLES[category.status] ?? STATUS_STYLES.inactive;
 
             return (
               <TableRow
                 key={category.id}
-                className="group hover:bg-[#FFFCF7]/60 transition-colors"
+                className="group hover:bg-brand-soft/60 transition-colors"
               >
                 <TableCell className="px-4 py-3.5">
                   <div className="flex items-center gap-3 min-w-[180px]">
                     <CategoryImage category={category} />
                     <div className="min-w-0">
-                      <p className="font-medium text-[#1F2A44] truncate group-hover:text-[#A68231] transition-colors">
+                      <p className="font-medium text-ink truncate group-hover:text-brand transition-colors">
                         {category.name}
                       </p>
                       {category.is_featured && (
@@ -243,7 +243,7 @@ export default function PackageCategoryListTable({
                         </span>
                       )}
                       {!category.is_featured && (
-                        <p className="mt-0.5 text-xs text-gray-400 font-mono md:hidden truncate">
+                        <p className="mt-0.5 text-xs text-ink-subtle font-mono md:hidden truncate">
                           /{category.slug}
                         </p>
                       )}
@@ -251,12 +251,12 @@ export default function PackageCategoryListTable({
                   </div>
                 </TableCell>
                 <TableCell className="px-4 py-3.5 hidden md:table-cell">
-                  <code className="text-xs text-gray-600 bg-gray-50 px-2 py-1 rounded-md border border-[#E8ECF0]">
+                  <code className="text-xs text-ink-soft bg-surface-muted px-2 py-1 rounded-md border border-line">
                     {category.slug}
                   </code>
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-center">
-                  <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+                  <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-ink-soft">
                     {category.total_packages ?? 0}
                   </span>
                 </TableCell>
@@ -269,11 +269,11 @@ export default function PackageCategoryListTable({
                   </span>
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-center hidden sm:table-cell">
-                  <span className="inline-flex size-7 items-center justify-center rounded-md bg-gray-50 text-xs font-medium text-gray-600 border border-[#E8ECF0]">
+                  <span className="inline-flex size-7 items-center justify-center rounded-md bg-surface-muted text-xs font-medium text-ink-soft border border-line">
                     {category.display_order}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-500 text-xs hidden lg:table-cell">
+                <TableCell className="px-4 py-3.5 text-ink-muted text-xs hidden lg:table-cell">
                   {formatPackageDateTime(category.updated_at)}
                 </TableCell>
                 <TableCell className="px-4 py-3.5">

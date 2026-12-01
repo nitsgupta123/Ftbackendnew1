@@ -60,6 +60,10 @@ import {
   XCircle,
   Plus,
   Power,
+  Sun,
+  Moon,
+  Monitor,
+  PanelLeft,
 } from "lucide-react";
 import { LucideIcon } from "lucide-react";
 
@@ -124,6 +128,10 @@ const iconMap: Record<string, LucideIcon> = {
   XCircle,
   Plus,
   Power,
+  Sun,
+  Moon,
+  Monitor,
+  PanelLeft,
 };
 
 interface IconProps {

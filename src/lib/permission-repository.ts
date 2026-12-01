@@ -31,6 +31,7 @@ interface UserPermissionRow extends RowDataPacket {
 }
 
 let userPermissionsTableReady = false;
+let rolePermissionsSeeded = false;
 
 async function ensureUserPermissionsTable(): Promise<void> {
   if (userPermissionsTableReady) return;
@@ -139,6 +140,9 @@ async function listKnownRoles(): Promise<AdminRole[]> {
 
 /** Ensure every catalog module has a row for each known role (seeds new modules/roles automatically). */
 export async function ensureRolePermissionsSeeded(): Promise<void> {
+  // Runs on every permission check, so only pay for it once per process.
+  if (rolePermissionsSeeded) return;
+
   const roles = await listKnownRoles();
   for (const role of roles) {
     const existing = await listStoredPermissions(role);
@@ -163,6 +167,7 @@ export async function ensureRolePermissionsSeeded(): Promise<void> {
       );
     }
   }
+  rolePermissionsSeeded = true;
 }
 
 function mergeMatrix(

@@ -6,19 +6,19 @@ import { cn } from "@/lib/utils";
 
 const toggleColorClasses = {
   green: {
-    checked: "bg-[#27AE60]",
-    unchecked: "bg-[#CBD5E1]",
-    focusRing: "focus-visible:ring-[#27AE60]/40",
+    checked: "bg-success",
+    unchecked: "bg-line-strong",
+    focusRing: "focus-visible:ring-success/40",
   },
   emerald: {
-    checked: "bg-[#22C55E]",
-    unchecked: "bg-[#CBD5E1]",
-    focusRing: "focus-visible:ring-[#22C55E]/40",
+    checked: "bg-success",
+    unchecked: "bg-line-strong",
+    focusRing: "focus-visible:ring-success/40",
   },
   gold: {
-    checked: "bg-[#A8832A]",
+    checked: "bg-brand",
     unchecked: "bg-gray-300",
-    focusRing: "focus-visible:ring-[#A8832A]/40",
+    focusRing: "focus-visible:ring-brand/40",
   },
 } as const;
 
@@ -62,7 +62,7 @@ function ToggleSwitch({
       <span
         aria-hidden="true"
         className={cn(
-          "block rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out",
+          "block rounded-full bg-surface shadow-sm transition-transform duration-200 ease-in-out",
           size === "default"
             ? "h-4 w-4"
             : "h-5 w-5",

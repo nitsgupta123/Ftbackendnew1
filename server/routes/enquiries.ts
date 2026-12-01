@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import {
   deleteEnquiry,
   findEnquiryById,
@@ -47,6 +49,8 @@ function parseSort(value?: string): EnquirySortField {
 export const registerEnquiryRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  app.addHook("preHandler", guardModule("enquiries"));
+
   app.get("/stats", async (_request, reply) => {
     try {
       const stats = await getEnquiryStats();
@@ -54,7 +58,7 @@ export const registerEnquiryRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch enquiry stats",
+        error: publicErrorMessage(error, "Failed to fetch enquiry stats"),
       });
     }
   });
@@ -75,7 +79,7 @@ export const registerEnquiryRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list enquiries",
+        error: publicErrorMessage(error, "Failed to list enquiries"),
       });
     }
   });
@@ -97,7 +101,7 @@ export const registerEnquiryRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch enquiry",
+        error: publicErrorMessage(error, "Failed to fetch enquiry"),
       });
     }
   });
@@ -124,7 +128,7 @@ export const registerEnquiryRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to update enquiry",
+        error: publicErrorMessage(error, "Failed to update enquiry"),
       });
     }
   });
@@ -146,7 +150,7 @@ export const registerEnquiryRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete enquiry",
+        error: publicErrorMessage(error, "Failed to delete enquiry"),
       });
     }
   });

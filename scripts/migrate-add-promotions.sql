@@ -1,7 +1,7 @@
 -- Promotions module — offers that can apply to selected packages, or to all packages
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 CREATE TABLE IF NOT EXISTS promotions (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

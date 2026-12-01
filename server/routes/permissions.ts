@@ -1,4 +1,7 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
+import { invalidateActorCache, requireSuperAdminRole } from "../lib/access";
+
+import { publicErrorMessage } from "../lib/errors";
 import { z } from "zod";
 import {
   clearUserPermissionOverrides,
@@ -45,20 +48,13 @@ const renameRoleSchema = z.object({
 
 const protectedRoles = new Set(["admin", "super_admin", "owner"]);
 
-function canManageAccess(role: string | undefined): boolean {
-  return role === "super_admin" || role === "owner";
-}
-
-async function requireAccessManager(
-  request: { user?: { role?: string } },
-  reply: { status: (code: number) => { send: (body: unknown) => unknown } }
-) {
-  if (!canManageAccess(request.user?.role)) {
-    return reply.status(403).send({
-      error: "Forbidden",
-      message: "Only Super Admin or Owner can manage employee access",
-    });
-  }
+/**
+ * Access management is restricted to the live Super Admin / Owner role.
+ * The JWT role is never trusted here, so a demoted admin loses access
+ * immediately instead of when the token expires.
+ */
+async function requireAccessManager(request: FastifyRequest, reply: FastifyReply) {
+  return requireSuperAdminRole(request, reply);
 }
 
 export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
@@ -71,21 +67,24 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to load permissions",
+        error: publicErrorMessage(error, "Failed to load permissions"),
       });
     }
   });
 
   app.get("/me", async (request, reply) => {
     try {
-      const role = (request.user.role ?? "admin") as AdminRole;
-      const matrix = await getEffectivePermissionMatrix(request.user.sub, role);
-      return reply.send({ matrix });
+      // Prefer live DB role so promotions (e.g. to super_admin) apply without
+      // waiting for the JWT to expire / re-login for the permission matrix.
+      const dbUser = await findAdminUserById(Number(request.user.sub));
+      const role = (dbUser?.role ?? request.user.role ?? "admin") as AdminRole;
+      const matrix = await getEffectivePermissionMatrix(Number(request.user.sub), role);
+      return reply.send({ matrix, role });
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
         error:
-          error instanceof Error ? error.message : "Failed to load your permissions",
+          publicErrorMessage(error, "Failed to load your permissions"),
       });
     }
   });
@@ -121,7 +120,7 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
       app.log.error(error);
       return reply.status(500).send({
         error:
-          error instanceof Error ? error.message : "Failed to load user permissions",
+          publicErrorMessage(error, "Failed to load user permissions"),
       });
     }
   });
@@ -164,6 +163,7 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
         bodyParsed.data.permissions
       );
       const overrides = await setUserPermissionOverrides(userId, onlyDiffs);
+      invalidateActorCache(userId);
       const effective = await getEffectivePermissionMatrix(
         userId,
         target.role as AdminRole
@@ -179,7 +179,7 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
       app.log.error(error);
       return reply.status(500).send({
         error:
-          error instanceof Error ? error.message : "Failed to update user permissions",
+          publicErrorMessage(error, "Failed to update user permissions"),
       });
     }
   });
@@ -200,6 +200,7 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
       }
 
       await clearUserPermissionOverrides(userId);
+      invalidateActorCache(userId);
       const effective = await getEffectivePermissionMatrix(
         userId,
         target.role as AdminRole
@@ -215,7 +216,7 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
       app.log.error(error);
       return reply.status(500).send({
         error:
-          error instanceof Error ? error.message : "Failed to reset user permissions",
+          publicErrorMessage(error, "Failed to reset user permissions"),
       });
     }
   });
@@ -255,12 +256,13 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
         roleParsed.data,
         bodyParsed.data.permissions
       );
+      invalidateActorCache();
       return reply.send({ matrix });
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
         error:
-          error instanceof Error ? error.message : "Failed to update permissions",
+          publicErrorMessage(error, "Failed to update permissions"),
       });
     }
   });
@@ -285,15 +287,19 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
       }
       if (currentRole !== nextRole) {
         await renameRole(currentRole, nextRole);
+        invalidateActorCache();
       }
 
       const matrix = await getRolePermissionMatrix(nextRole);
       return reply.send({ matrix });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to rename role";
-      return reply.status(message.includes("already exists") ? 409 : 500).send({
-        error: message,
+      const raw = error instanceof Error ? error.message : "";
+      if (raw.includes("already exists")) {
+        return reply.status(409).send({ error: "A role with that name already exists" });
+      }
+      return reply.status(500).send({
+        error: publicErrorMessage(error, "Failed to rename role"),
       });
     }
   });
@@ -314,11 +320,12 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
       }
 
       await deleteRole(roleParsed.data);
+      invalidateActorCache();
       return reply.send({ success: true, reassignedRole: "admin" });
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete role",
+        error: publicErrorMessage(error, "Failed to delete role"),
       });
     }
   });
@@ -336,12 +343,13 @@ export const registerPermissionRoutes: FastifyPluginAsync = async (app) => {
       }
 
       const matrix = await resetRolePermissions(roleParsed.data);
+      invalidateActorCache();
       return reply.send({ matrix });
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
         error:
-          error instanceof Error ? error.message : "Failed to reset permissions",
+          publicErrorMessage(error, "Failed to reset permissions"),
       });
     }
   });

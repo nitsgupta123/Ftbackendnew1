@@ -160,13 +160,13 @@ const PromotionsPanel = forwardRef<PromotionsPanelHandle>(function PromotionsPan
   return (
     <>
       {error && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-100 bg-danger-soft px-4 py-3 text-sm text-danger">
           <Icon name="AlertCircle" size={16} className="shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-sm overflow-hidden">
+      <div className="rounded-xl border border-line bg-surface overflow-hidden">
         <PromotionListTable
           promotions={promotions}
           loading={loading}
@@ -178,16 +178,16 @@ const PromotionsPanel = forwardRef<PromotionsPanelHandle>(function PromotionsPan
       </div>
 
       {formMode && (
-        <div className="mt-5 rounded-xl border border-[#E5E7EB] bg-white shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#E5E7EB]">
-            <h2 className="text-base font-semibold text-[#1F2A44]">
+        <div className="mt-5 rounded-xl border border-line bg-surface overflow-hidden">
+          <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-line">
+            <h2 className="text-base font-semibold text-ink">
               {formMode === "edit" ? "Edit Promotion" : "Add Promotion"}
             </h2>
-            <Button
+            <Button variant="outline"
               type="button"
               onClick={closeForm}
               disabled={isSaving}
-              className="size-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              className="size-8 rounded-lg text-ink-subtle hover:text-ink-soft hover:bg-surface-muted disabled:opacity-50"
               aria-label="Close"
             >
               <Icon name="X" size={18} />

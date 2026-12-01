@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import { z } from "zod";
 import { getAdminSettings, updateAdminSettings } from "../../src/lib/settings-repository";
 import type { UpdateAdminSettingsInput } from "../../src/lib/settings-types";
@@ -34,6 +36,8 @@ const updateAdminSettingsSchema = z.object({
 export const registerSettingsRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  app.addHook("preHandler", guardModule("settings"));
+
   app.get("/", async (_request, reply) => {
     try {
       const settings = await getAdminSettings();
@@ -41,7 +45,7 @@ export const registerSettingsRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to load settings",
+        error: publicErrorMessage(error, "Failed to load settings"),
       });
     }
   });
@@ -64,7 +68,7 @@ export const registerSettingsRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to update settings",
+        error: publicErrorMessage(error, "Failed to update settings"),
       });
     }
   });

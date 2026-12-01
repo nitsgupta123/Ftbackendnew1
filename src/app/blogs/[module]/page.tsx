@@ -43,7 +43,7 @@ export default function BlogModulePage({
   if (!config) {
     return (
       <AdminShell breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Blogs", href: "/blogs/all" }]}>
-        <div className="p-12 text-center text-sm text-gray-500">Loading…</div>
+        <div className="p-12 text-center text-sm text-ink-muted">Loading…</div>
       </AdminShell>
     );
   }

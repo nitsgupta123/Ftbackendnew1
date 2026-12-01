@@ -6,10 +6,13 @@ import { Icon } from "../ui/icons";
 import {
   DEFAULT_HOTEL_DISCLAIMER,
   HOTEL_CATEGORY_OPTIONS,
+  createRoomType,
   inferStarCategory,
   normalizeHotels,
 } from "@/lib/package-content";
-import type { HotelCategoryKey, HotelEntry, HotelsSection } from "@/lib/package-types";
+import type { HotelCategoryKey, HotelEntry, HotelsSection, RoomTypeConfig } from "@/lib/package-types";
+import { scrollCollapsibleIntoView } from "@/lib/collapsible-scroll";
+import { listActiveRoomTypes } from "@/lib/room-type-api";
 import {
   saveButtonLabel,
   stepPreviousButtonClass,
@@ -37,21 +40,21 @@ function ToggleCard({
 }) {
   return (
     <div
-      className="flex items-center justify-between bg-white border border-[#E5E7EB] rounded-[12px] px-5 py-[18px] transition-all duration-200 ease-in-out cursor-pointer select-none hover:border-gray-300"
+      className="flex items-center justify-between bg-surface border border-line rounded-lg px-5 py-[18px] transition-all duration-200 ease-in-out cursor-pointer select-none hover:border-line-strong"
       onClick={() => onChange(!active)}
     >
-      <span className="text-sm font-bold text-[#1F2A44] whitespace-nowrap">{label}</span>
+      <span className="text-sm font-bold text-ink whitespace-nowrap">{label}</span>
       <div className="flex items-center gap-3">
-        <span className={`text-sm font-semibold ${active ? "text-[#16A34A]" : "text-[#64748B]"}`}>
+        <span className={`text-sm font-semibold ${active ? "text-success" : "text-ink-muted"}`}>
           {active ? "Yes" : "No"}
         </span>
         <div
           role="switch"
           aria-checked={active}
-          className={`relative inline-flex h-[26px] w-[46px] items-center rounded-full flex-shrink-0 transition-colors duration-300 ease-in-out ${active ? "bg-[#22C55E]" : "bg-[#CBD5E1]"}`}
+          className={`relative inline-flex h-[26px] w-[46px] items-center rounded-full flex-shrink-0 transition-colors duration-300 ease-in-out ${active ? "bg-success" : "bg-line-strong"}`}
         >
           <span
-            className={`inline-block h-[20px] w-[20px] transform rounded-full bg-white shadow-sm ring-0 transition-transform duration-300 ease-in-out ${active ? "translate-x-[23px]" : "translate-x-[3px]"}`}
+            className={`inline-block h-[20px] w-[20px] transform rounded-full bg-surface shadow-sm ring-0 transition-transform duration-300 ease-in-out ${active ? "translate-x-[23px]" : "translate-x-[3px]"}`}
           />
         </div>
       </div>
@@ -84,14 +87,24 @@ function createEmptyHotel(category: HotelCategoryKey, id?: string): HotelFormRow
 
 function toHotelRows(data?: HotelsSection | HotelEntry[] | null): HotelFormRow[] {
   const section = normalizeHotels(data);
+  const roomTypes = section.roomTypes ?? [];
   if (!section.entries.length) return [createEmptyHotel("4star", "hotel-1")];
   return section.entries.map((hotel, index) => {
     const category = inferStarCategory(hotel) || "4star";
+    const matchedRoomType =
+      roomTypes.find((roomType) => roomType.id === hotel.roomTypeId) ??
+      roomTypes.find(
+        (roomType) =>
+          roomType.name.trim().toLowerCase() === (hotel.roomType ?? "").trim().toLowerCase()
+      );
     return {
       ...createEmptyHotel(category, `hotel-${index + 1}`),
       ...hotel,
       id: `hotel-${index + 1}-${hotel.hotelName ?? "stay"}`,
       starCategory: category,
+      roomTypeId: matchedRoomType?.id ?? hotel.roomTypeId ?? "",
+      roomType: matchedRoomType?.name ?? hotel.roomType ?? "",
+      maxOccupancy: matchedRoomType?.maxOccupancy ?? hotel.maxOccupancy ?? "",
       notesVisibility: hotel.notesVisibility === "client" ? "client" : "internal",
       visibility: hotel.visibility ?? "Frontend visible",
       breakfastIncluded: hotel.breakfastIncluded ?? true,
@@ -121,13 +134,18 @@ export default function HotelsForm({
   const [disclaimer, setDisclaimer] = useState(
     () => normalizeHotels(initialData).disclaimer || DEFAULT_HOTEL_DISCLAIMER
   );
+  const [roomTypes, setRoomTypes] = useState<RoomTypeConfig[]>(
+    () => normalizeHotels(initialData).roomTypes ?? []
+  );
   const pendingScrollId = useRef<string | null>(null);
 
   useEffect(() => {
     if (!initialData) return;
     const rows = toHotelRows(initialData);
+    const section = normalizeHotels(initialData);
     setHotels(rows);
-    setDisclaimer(normalizeHotels(initialData).disclaimer || DEFAULT_HOTEL_DISCLAIMER);
+    setDisclaimer(section.disclaimer || DEFAULT_HOTEL_DISCLAIMER);
+    setRoomTypes(section.roomTypes ?? []);
     setOpenHotelId((current) =>
       current && rows.some((hotel) => hotel.id === current) ? current : rows[0]?.id ?? null
     );
@@ -137,15 +155,12 @@ export default function HotelsForm({
     const id = pendingScrollId.current;
     if (!id) return;
     pendingScrollId.current = null;
-    document.getElementById(`hotel-card-${id}`)?.scrollIntoView({
-      block: "nearest",
-      behavior: "smooth",
-    });
+    scrollCollapsibleIntoView(`hotel-card-${id}`);
   }, [hotels]);
 
   const inputClass =
-    "w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors hover:border-gray-300";
-  const labelClass = "block text-sm font-medium text-gray-700 mb-1.5";
+    "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors hover:border-line-strong";
+  const labelClass = "block text-sm font-medium text-ink-soft mb-1.5";
   const selectClass = `${inputClass} cursor-pointer appearance-none bg-no-repeat bg-[length:16px] bg-[right_12px_center] pr-10`;
 
   const updateHotel = <K extends keyof HotelFormRow>(
@@ -155,6 +170,78 @@ export default function HotelsForm({
   ) => {
     setHotels((prev) =>
       prev.map((hotel) => (hotel.id === id ? { ...hotel, [field]: value } : hotel))
+    );
+  };
+
+  const updateRoomType = <K extends keyof RoomTypeConfig>(
+    id: string,
+    field: K,
+    value: RoomTypeConfig[K]
+  ) => {
+    setRoomTypes((prev) =>
+      prev.map((roomType) => (roomType.id === id ? { ...roomType, [field]: value } : roomType))
+    );
+    if (field === "name") {
+      const name = String(value ?? "");
+      setHotels((prev) =>
+        prev.map((hotel) => (hotel.roomTypeId === id ? { ...hotel, roomType: name } : hotel))
+      );
+    }
+    if (field === "maxOccupancy") {
+      const occupancy = String(value ?? "");
+      setHotels((prev) =>
+        prev.map((hotel) => (hotel.roomTypeId === id ? { ...hotel, maxOccupancy: occupancy } : hotel))
+      );
+    }
+  };
+
+  const addRoomType = () => {
+    setRoomTypes((prev) => [...prev, createRoomType()]);
+  };
+
+  const [importingRoomTypes, setImportingRoomTypes] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+
+  /**
+   * Pulls the central Settings -> Room Types list into this package so room
+   * types and occupancy are not retyped for every hotel.
+   */
+  const importRoomTypesFromSettings = async () => {
+    setImportingRoomTypes(true);
+    try {
+      const res = await listActiveRoomTypes();
+      const existing = new Set(roomTypes.map((roomType) => roomType.name.trim().toLowerCase()));
+      const additions = res.items
+        .filter((roomType) => !existing.has(roomType.name.trim().toLowerCase()))
+        .map((roomType) => ({
+          id: `room-type-${roomType.id}`,
+          name: roomType.name,
+          maxOccupancy: String(roomType.max_occupancy),
+          description: roomType.description ?? undefined,
+        }));
+      if (additions.length === 0) {
+        setImportError("Every active room type from Settings is already listed here.");
+        return;
+      }
+      setRoomTypes((prev) => [...prev, ...additions]);
+      setImportError(null);
+    } catch (error) {
+      setImportError(
+        error instanceof Error ? error.message : "Could not load room types from Settings"
+      );
+    } finally {
+      setImportingRoomTypes(false);
+    }
+  };
+
+  const deleteRoomType = (id: string) => {
+    setRoomTypes((prev) => prev.filter((roomType) => roomType.id !== id));
+    setHotels((prev) =>
+      prev.map((hotel) =>
+        hotel.roomTypeId === id
+          ? { ...hotel, roomTypeId: "", roomType: "", maxOccupancy: "" }
+          : hotel
+      )
     );
   };
 
@@ -192,23 +279,120 @@ export default function HotelsForm({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm">
-        <div className="px-6 py-5 border-b border-[#E5E7EB]">
-          <h2 className="text-lg font-semibold text-[#1F2A44]">Hotels</h2>
-          <p className="text-sm text-gray-400 mt-1 max-w-2xl">
-            Group hotels under the 3-star, 4-star, and 5-star package options. Adding
-            another hotel collapses the one you were editing.
+      <div className="bg-surface rounded-lg border border-line">
+        <div className="px-6 py-5 border-b border-line">
+          <h2 className="text-lg font-semibold text-ink">Hotels</h2>
+          <p className="text-sm text-ink-subtle mt-1 max-w-2xl">
+            Group hotels under the 3-star, 4-star, and 5-star package options. Room types and
+            occupancy are configured once and reused by every hotel. Adding another hotel collapses
+            the one you were editing.
           </p>
         </div>
 
         <div className="p-6 space-y-6">
+          <section
+            id="hotels-room-types"
+            className="rounded-lg border border-line bg-surface-muted p-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-ink">Room types and occupancy</h3>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Configured once per package. Every hotel below picks from this list.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={importRoomTypesFromSettings}
+                  disabled={importingRoomTypes}
+                  className="h-[36px] gap-1.5 border-line-strong text-ink"
+                >
+                  <Icon name="Settings" size={14} />
+                  {importingRoomTypes ? "Loadingâ€¦" : "Import from Settings"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addRoomType}
+                  className="h-[36px] gap-1.5 border-line-strong text-ink"
+                >
+                  <Plus size={14} />
+                  Add room type
+                </Button>
+              </div>
+            </div>
+
+            {importError && (
+              <p className="mt-3 rounded-[8px] bg-warning-soft px-3 py-2 text-xs text-amber-800">
+                {importError}
+              </p>
+            )}
+
+            <div className="mt-4 space-y-3">
+              {roomTypes.map((roomType, index) => (
+                <div
+                  key={roomType.id}
+                  className="grid grid-cols-1 gap-3 rounded-[10px] border border-line bg-surface p-3 md:grid-cols-[1.2fr_0.6fr_1.4fr_auto] md:items-end"
+                >
+                  <div>
+                    <Label className={labelClass}>Room type {index + 1}</Label>
+                    <Input
+                      type="text"
+                      placeholder="e.g., Deluxe"
+                      value={roomType.name}
+                      onChange={(e) => updateRoomType(roomType.id, "name", e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <Label className={labelClass}>Max guests</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      placeholder="2"
+                      value={roomType.maxOccupancy}
+                      onChange={(e) => updateRoomType(roomType.id, "maxOccupancy", e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <Label className={labelClass}>Description</Label>
+                    <Input
+                      type="text"
+                      placeholder="Optional note for the team"
+                      value={roomType.description ?? ""}
+                      onChange={(e) => updateRoomType(roomType.id, "description", e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => deleteRoomType(roomType.id)}
+                    className="h-[48px] w-[48px] shrink-0 border-line-strong text-ink-muted hover:text-danger hover:border-danger/30"
+                    aria-label={`Delete room type ${roomType.name || index + 1}`}
+                  >
+                    <Icon name="Trash2" size={16} />
+                  </Button>
+                </div>
+              ))}
+              {roomTypes.length === 0 ? (
+                <p className="text-xs text-ink-subtle">
+                  Add at least one room type so hotels can pick it.
+                </p>
+              ) : null}
+            </div>
+          </section>
+
           {HOTEL_CATEGORY_OPTIONS.map((group) => {
             const rows = hotels.filter((hotel) => hotel.starCategory === group.key);
             return (
               <section key={group.key} className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-bold text-[#1F2A44]">{group.label}</h3>
-                  <span className="text-xs text-gray-400">
+                  <h3 className="text-sm font-bold text-ink">{group.label}</h3>
+                  <span className="text-xs text-ink-subtle">
                     {rows.length} hotel{rows.length === 1 ? "" : "s"}
                   </span>
                 </div>
@@ -218,22 +402,22 @@ export default function HotelsForm({
                     <div
                       key={hotel.id}
                       id={`hotel-card-${hotel.id}`}
-                      className="rounded-[12px] border border-[#E5E7EB] overflow-hidden"
+                      className="rounded-lg border border-line overflow-hidden"
                     >
                       <button
                         type="button"
                         aria-expanded={open}
                         onClick={() => setOpenHotelId(open ? null : hotel.id)}
-                        className="flex w-full items-center justify-between gap-3 bg-[#FAFAFA] px-5 py-4 text-left"
+                        className="flex w-full items-center justify-between gap-3 bg-surface-muted px-5 py-4 text-left"
                       >
                         <span className="min-w-0 text-left">
-                          <span className="block truncate text-sm font-bold text-[#1F2A44]">
+                          <span className="block truncate text-sm font-bold text-ink">
                             Hotel {index + 1}
-                            {hotel.hotelName?.trim() ? ` — ${hotel.hotelName.trim()}` : ""}
+                            {hotel.hotelName?.trim() ? ` â€” ${hotel.hotelName.trim()}` : ""}
                           </span>
                           {(hotel.city?.trim() ||
                             (hotel.visibility && hotel.visibility !== "Frontend visible")) && (
-                            <span className="mt-0.5 block truncate text-xs font-normal text-gray-400">
+                            <span className="mt-0.5 block truncate text-xs font-normal text-ink-subtle">
                               {[
                                 hotel.city?.trim(),
                                 hotel.visibility && hotel.visibility !== "Frontend visible"
@@ -241,14 +425,14 @@ export default function HotelsForm({
                                   : "",
                               ]
                                 .filter(Boolean)
-                                .join(" · ")}
+                                .join(" Â· ")}
                             </span>
                           )}
                         </span>
                         <Icon
                           name={open ? "ChevronDown" : "ChevronRight"}
                           size={16}
-                          className="shrink-0 text-gray-400"
+                          className="shrink-0 text-ink-subtle"
                         />
                       </button>
                       {open ? (
@@ -259,7 +443,7 @@ export default function HotelsForm({
                                 type="button"
                                 variant="outline"
                                 onClick={() => deleteHotel(hotel.id)}
-                                className="h-[36px] w-[36px] shrink-0 border-[#D1D5DB] text-gray-500 hover:text-red-600 hover:border-red-200"
+                                className="h-[36px] w-[36px] shrink-0 border-line-strong text-ink-muted hover:text-danger hover:border-danger/30"
                                 aria-label={`Delete ${hotel.hotelName || "hotel"}`}
                               >
                                 <Icon name="Trash2" size={16} />
@@ -316,13 +500,37 @@ export default function HotelsForm({
                             </div>
                             <div>
                               <Label className={labelClass}>Room type</Label>
-                              <Input
-                                type="text"
-                                placeholder="e.g., Deluxe"
-                                value={hotel.roomType ?? ""}
-                                onChange={(e) => updateHotel(hotel.id, "roomType", e.target.value)}
-                                className={inputClass}
-                              />
+                              <NativeSelect
+                                value={hotel.roomTypeId ?? ""}
+                                onChange={(e) => {
+                                  const roomType = roomTypes.find(
+                                    (option) => option.id === e.target.value
+                                  );
+                                  setHotels((prev) =>
+                                    prev.map((row) =>
+                                      row.id === hotel.id
+                                        ? {
+                                            ...row,
+                                            roomTypeId: roomType?.id ?? "",
+                                            roomType: roomType?.name ?? "",
+                                            maxOccupancy: roomType?.maxOccupancy ?? "",
+                                          }
+                                        : row
+                                    )
+                                  );
+                                }}
+                                className={selectClass}
+                              >
+                                <option value="">Select room type</option>
+                                {roomTypes
+                                  .filter((option) => option.name.trim())
+                                  .map((option) => (
+                                    <option key={option.id} value={option.id}>
+                                      {option.name}
+                                      {option.maxOccupancy ? ` Â· max ${option.maxOccupancy}` : ""}
+                                    </option>
+                                  ))}
+                              </NativeSelect>
                             </div>
                             <div>
                               <Label className={labelClass}>Child policy</Label>
@@ -337,12 +545,12 @@ export default function HotelsForm({
                             <div>
                               <Label className={labelClass}>Max occupancy</Label>
                               <Input
-                                type="number"
-                                min="1"
-                                placeholder="e.g., 3"
+                                type="text"
+                                readOnly
+                                placeholder="Set on the room type"
+                                title="Occupancy comes from the room type configuration above."
                                 value={hotel.maxOccupancy ?? ""}
-                                onChange={(e) => updateHotel(hotel.id, "maxOccupancy", e.target.value)}
-                                className={inputClass}
+                                className={`${inputClass} bg-surface-muted text-ink-muted`}
                               />
                             </div>
                             <div>
@@ -410,13 +618,13 @@ export default function HotelsForm({
                                 onChange={(e) =>
                                   updateHotel(hotel.id, "internalNotes", e.target.value)
                                 }
-                                className="w-full px-4 py-3 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors hover:border-gray-300 resize-y min-h-[48px]"
+                                className="w-full px-4 py-3 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors hover:border-line-strong resize-y min-h-[48px]"
                               />
                             </div>
                           </div>
 
-                          <div className="border-t border-[#E5E7EB] pt-5">
-                            <p className="text-sm font-medium text-gray-700 mb-3">
+                          <div className="border-t border-line pt-5">
+                            <p className="text-sm font-medium text-ink-soft mb-3">
                               Hotel Features & Status
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -454,7 +662,7 @@ export default function HotelsForm({
                 <Button
                   type="button"
                   onClick={() => addHotel(group.key)}
-                  className="h-11 px-5 text-sm font-semibold text-white bg-[#B48A2C] rounded-[12px] hover:bg-[#B48A2C]/90 transition-colors flex items-center gap-2 shadow-sm"
+                  className="h-11 px-5 text-sm font-semibold text-white bg-brand rounded-lg hover:bg-brand/90 transition-colors flex items-center gap-2 shadow-sm"
                 >
                   <Plus size={16} />
                   Add {group.stars}-star hotel
@@ -463,26 +671,26 @@ export default function HotelsForm({
             );
           })}
 
-          <div className="rounded-[12px] border border-[#E5E7EB] p-5">
+          <div className="rounded-lg border border-line p-5">
             <Label className={labelClass}>Hotel disclaimer</Label>
-            <p className="mb-2 text-xs text-gray-400">
+            <p className="mb-2 text-xs text-ink-subtle">
               Shown once beneath the hotel lists on the client-facing website.
             </p>
             <Textarea
               rows={3}
               value={disclaimer}
               onChange={(event) => setDisclaimer(event.target.value)}
-              className="w-full px-4 py-3 text-sm border border-[#E5E7EB] rounded-[12px] bg-white"
+              className="w-full px-4 py-3 text-sm border border-line rounded-lg bg-surface"
             />
           </div>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-white">
-        <div className="bg-[#F8F4EC] px-5 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#8A6A22]">
+      <div className="overflow-hidden rounded-[16px] border border-line bg-surface">
+        <div className="bg-brand-soft px-5 py-2 text-[10.5px] font-semibold uppercase tracking-wide text-brand-ink">
           Client-facing website preview
         </div>
-        <p className="border-b border-[#E5E7EB] px-5 py-2 text-xs text-gray-500">
+        <p className="border-b border-line px-5 py-2 text-xs text-ink-muted">
           This is the public Hotels block. Each star option with a Frontend visible hotel gets its
           own list.
           {hiddenFromWebsite > 0
@@ -490,28 +698,28 @@ export default function HotelsForm({
             : ""}
         </p>
         <div className="px-6 py-6">
-          <p className="text-xs uppercase tracking-[0.14em] text-[#B48A2C]">Where you stay</p>
-          <h3 className="mt-1 text-2xl font-semibold text-[#1F2A44]">Hotels</h3>
+          <p className="text-xs uppercase tracking-[0.14em] text-brand">Where you stay</p>
+          <h3 className="mt-1 text-2xl font-semibold text-ink">Hotels</h3>
           {clientGroups.length === 0 ? (
-            <p className="mt-4 text-sm text-gray-400">
+            <p className="mt-4 text-sm text-ink-subtle">
               Add a hotel name and set it to Frontend visible to see it in a star category list.
             </p>
           ) : (
             <div className="mt-6 space-y-6">
               {clientGroups.map((group) => (
                 <section key={group.key}>
-                  <h4 className="text-base font-semibold text-[#1F2A44]">{group.label}</h4>
-                  <ul className="mt-2 divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">
+                  <h4 className="text-base font-semibold text-ink">{group.label}</h4>
+                  <ul className="mt-2 divide-y divide-line border-y border-line">
                     {group.rows.map((hotel) => (
                       <li key={hotel.id} className="py-3">
-                        <p className="text-sm font-semibold text-[#1F2A44]">{hotel.hotelName}</p>
+                        <p className="text-sm font-semibold text-ink">{hotel.hotelName}</p>
                         {[hotel.city?.trim(), hotel.roomType?.trim()].filter(Boolean).length > 0 ? (
-                          <p className="text-sm text-gray-500">
-                            {[hotel.city?.trim(), hotel.roomType?.trim()].filter(Boolean).join(" · ")}
+                          <p className="text-sm text-ink-muted">
+                            {[hotel.city?.trim(), hotel.roomType?.trim()].filter(Boolean).join(" Â· ")}
                           </p>
                         ) : null}
                         {hotel.notesVisibility === "client" && hotel.internalNotes?.trim() ? (
-                          <p className="mt-1 text-sm text-[#334155] whitespace-pre-wrap">
+                          <p className="mt-1 text-sm text-ink-soft whitespace-pre-wrap">
                             {hotel.internalNotes}
                           </p>
                         ) : null}
@@ -522,18 +730,18 @@ export default function HotelsForm({
               ))}
             </div>
           )}
-          <p className="mt-6 text-xs italic leading-relaxed text-gray-500">
+          <p className="mt-6 text-xs italic leading-relaxed text-ink-muted">
             {disclaimer.trim() || DEFAULT_HOTEL_DISCLAIMER}
           </p>
         </div>
       </div>
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button type="button" onClick={onPrevious} className={stepPreviousButtonClass}>
           <Icon name="ChevronLeft" size={16} />
           Previous
         </Button>
-        <p className="text-xs text-gray-400 flex-1 text-center">
+        <p className="text-xs text-ink-subtle flex-1 text-center">
           ... Incomplete sections stay as draft.
         </p>
         <Button
@@ -541,6 +749,14 @@ export default function HotelsForm({
           onClick={() =>
             onNext({
               entries: hotels.map(({ id: _id, ...hotel }) => hotel),
+              roomTypes: roomTypes
+                .map((roomType) => ({
+                  ...roomType,
+                  name: roomType.name.trim(),
+                  maxOccupancy: roomType.maxOccupancy.trim(),
+                  description: roomType.description?.trim() || undefined,
+                }))
+                .filter((roomType) => roomType.name),
               disclaimer: disclaimer.trim() || DEFAULT_HOTEL_DISCLAIMER,
             })
           }

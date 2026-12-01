@@ -13,8 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
-const inputClass = "w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]";
-const textareaClass = "w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C] resize-y min-h-[88px]";
+const inputClass = "w-full h-11 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand";
+const textareaClass = "w-full px-3 py-2.5 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand resize-y min-h-[88px]";
 interface PackageCategoryFormProps {
   initialData?: PackageCategoryRecord | null;
   isSaving?: boolean;
@@ -32,8 +32,8 @@ function FeaturedCategoryToggle({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white px-4 py-3">
-      <span className="text-sm font-medium text-[#334155]">{label}</span>
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
+      <span className="text-sm font-medium text-ink-soft">{label}</span>
       <ToggleSwitch checked={enabled} onCheckedChange={onChange} />
     </div>
   );
@@ -100,30 +100,30 @@ export default function PackageCategoryForm({
   return <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="name" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="name" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Category Name <span className="text-red-500">*</span>
           </Label>
           <Input id="name" className={inputClass} {...register("name")} />
-          {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
+          {errors.name && <p className="mt-1 text-xs text-danger">{errors.name.message}</p>}
         </div>
 
         <div>
-          <Label htmlFor="slug" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="slug" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Category Slug <span className="text-red-500">*</span>
           </Label>
           <Input id="slug" className={inputClass} {...register("slug", {
           onChange: () => setSlugTouched(true)
         })} />
           
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-1 text-xs text-ink-subtle">
             Auto-generated from name. Example: honeymoon-packages
           </p>
-          {errors.slug && <p className="mt-1 text-xs text-red-600">{errors.slug.message}</p>}
+          {errors.slug && <p className="mt-1 text-xs text-danger">{errors.slug.message}</p>}
         </div>
       </div>
 
       <div>
-        <Label htmlFor="description" className="block text-sm font-semibold text-[#334155] mb-1.5">
+        <Label htmlFor="description" className="block text-sm font-semibold text-ink-soft mb-1.5">
           Category Description
         </Label>
         <Textarea id="description" className={textareaClass} {...register("description")} />
@@ -131,13 +131,13 @@ export default function PackageCategoryForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="icon_path" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="icon_path" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Category Icon (URL or path)
           </Label>
           <Input id="icon_path" className={inputClass} {...register("icon_path")} placeholder="/icons/beach.svg" />
         </div>
         <div>
-          <Label htmlFor="image_path" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="image_path" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Category Image (URL or path)
           </Label>
           <Input id="image_path" className={inputClass} {...register("image_path")} placeholder="/images/categories/beach.jpg" />
@@ -146,18 +146,18 @@ export default function PackageCategoryForm({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <Label htmlFor="display_order" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="display_order" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Display Order
           </Label>
           <Input id="display_order" type="number" min="0" className={inputClass} {...register("display_order", {
           valueAsNumber: true
         })} />
           
-          {errors.display_order && <p className="mt-1 text-xs text-red-600">{errors.display_order.message}</p>}
+          {errors.display_order && <p className="mt-1 text-xs text-danger">{errors.display_order.message}</p>}
         </div>
 
         <div>
-          <Label htmlFor="status" className="block text-sm font-semibold text-[#334155] mb-1.5">
+          <Label htmlFor="status" className="block text-sm font-semibold text-ink-soft mb-1.5">
             Status
           </Label>
           <NativeSelect id="status" className={inputClass} {...register("status")}>
@@ -172,17 +172,17 @@ export default function PackageCategoryForm({
         
       </div>
 
-      <div className="border-t border-[#E5E7EB] pt-5">
-        <h3 className="text-sm font-bold text-[#1F2A44] mb-3">SEO</h3>
+      <div className="border-t border-line pt-5">
+        <h3 className="text-sm font-bold text-ink mb-3">SEO</h3>
         <div className="space-y-4">
           <div>
-            <Label htmlFor="seo_meta_title" className="block text-sm font-semibold text-[#334155] mb-1.5">
+            <Label htmlFor="seo_meta_title" className="block text-sm font-semibold text-ink-soft mb-1.5">
               SEO Meta Title
             </Label>
             <Input id="seo_meta_title" className={inputClass} {...register("seo_meta_title")} />
           </div>
           <div>
-            <Label htmlFor="seo_meta_description" className="block text-sm font-semibold text-[#334155] mb-1.5">
+            <Label htmlFor="seo_meta_description" className="block text-sm font-semibold text-ink-soft mb-1.5">
               SEO Meta Description
             </Label>
             <Textarea id="seo_meta_description" className={textareaClass} {...register("seo_meta_description")} />
@@ -191,16 +191,16 @@ export default function PackageCategoryForm({
         </div>
       </div>
 
-      {slugValue && <p className="text-xs text-gray-400">
-          Preview URL slug: <span className="font-mono text-gray-600">{slugValue}</span>
+      {slugValue && <p className="text-xs text-ink-subtle">
+          Preview URL slug: <span className="font-mono text-ink-soft">{slugValue}</span>
         </p>}
 
       <div className="flex items-center justify-end gap-3 pt-2">
-        <Button type="button" onClick={onCancel} disabled={isSaving} className="h-11 px-5 rounded-xl border border-[#E5E7EB] text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+        <Button variant="outline" type="button" onClick={onCancel} disabled={isSaving} className="h-11 px-5 rounded-xl border border-danger/40 text-sm font-semibold text-danger hover:bg-danger-soft disabled:opacity-50">
           
           Cancel
         </Button>
-        <Button type="submit" disabled={isSaving} className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold text-white bg-[#B48A2C] rounded-xl hover:bg-[#B48A2C]/90 disabled:opacity-50">
+        <Button type="submit" disabled={isSaving} className="inline-flex h-11 px-5 items-center gap-2 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand/90 disabled:opacity-50">
           
           {isSaving && <Icon name="Loader2" size={16} className="animate-spin" />}
           {isSaving ? "Saving…" : isEdit ? "Update Category" : "Create Category"}

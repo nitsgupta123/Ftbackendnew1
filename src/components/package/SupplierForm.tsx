@@ -14,7 +14,10 @@ import {
 } from "@/lib/validation";
 import { PACKAGE_COUNTRIES } from "@/lib/package-destinations";
 import { uploadMediaFile } from "@/lib/media-api";
+import { listSuppliers } from "@/lib/supplier-api";
+import type { SupplierRecord } from "@/lib/supplier-types";
 import { cn } from "@/lib/utils";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +38,8 @@ interface SupplierFormProps extends StepFormBaseProps {
 }
 
 const FIELD_HELP: Record<string, string> = {
+  supplierDirectory:
+    "Pick a supplier already saved in the supplier directory to auto-fill the contact details below. Every field stays editable.",
   supplierName: "Legal or trading name of the DMC, hotel group, or operator supplying this package.",
   supplierPackageName: "The supplier’s own product name for this itinerary or rate.",
   supplierCountry: "Country where the supplier is based or primarily operates.",
@@ -52,7 +57,7 @@ function FieldHelp({ text }: { text: string }) {
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-[#DBEAFE] text-[#3B82F6] hover:bg-[#BFDBFE] transition-colors"
+          className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-info-soft text-info hover:bg-info-soft transition-colors"
           aria-label="Field help"
         >
           <Icon name="Info" size={11} />
@@ -77,7 +82,7 @@ function FieldLabel({
   required?: boolean;
 }) {
   return (
-    <Label htmlFor={htmlFor} className="flex items-center gap-1.5 text-sm font-semibold text-[#334155] mb-1.5">
+    <Label htmlFor={htmlFor} className="flex items-center gap-1.5 text-sm font-semibold text-ink-soft mb-1.5">
       <span>
         {children}
         {required ? <span className="text-red-400 ml-0.5">*</span> : null}
@@ -228,7 +233,7 @@ function CountrySearchSelect({
               value.trim() ? "pr-16" : "pr-10"
             )}
           >
-            <span className={cn("min-w-0 flex-1 truncate", displayValue ? "text-gray-900" : "text-gray-400")}>
+            <span className={cn("min-w-0 flex-1 truncate", displayValue ? "text-ink" : "text-ink-subtle")}>
               {displayValue || "Select country"}
             </span>
           </button>
@@ -237,7 +242,7 @@ function CountrySearchSelect({
           align="start"
           side="bottom"
           collisionPadding={8}
-          className="w-[var(--radix-popover-trigger-width)] bg-white p-2"
+          className="w-[var(--radix-popover-trigger-width)] bg-surface p-2"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             searchRef.current?.focus();
@@ -248,7 +253,7 @@ function CountrySearchSelect({
             <Icon
               name="Search"
               size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
             />
             <Input
               ref={searchRef}
@@ -263,7 +268,7 @@ function CountrySearchSelect({
               aria-activedescendant={
                 filtered[activeIndex] ? `${id}-option-${activeIndex}` : undefined
               }
-              className="h-9 rounded-[6px] border-[#D1D5DB] pr-3 pl-8 text-sm"
+              className="h-9 rounded-[6px] border-line-strong pr-3 pl-8 text-sm"
             />
           </div>
           <div
@@ -274,7 +279,7 @@ function CountrySearchSelect({
             className="max-h-[min(70vh,28rem)] overflow-y-scroll overscroll-contain pr-1"
           >
             {filtered.length === 0 ? (
-              <p className="px-2 py-3 text-xs text-gray-400">No matching country.</p>
+              <p className="px-2 py-3 text-xs text-ink-subtle">No matching country.</p>
             ) : (
               filtered.map((country, index) => {
                 const selected = country.toLowerCase() === value.trim().toLowerCase();
@@ -292,14 +297,14 @@ function CountrySearchSelect({
                     className={cn(
                       "flex w-full items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-left text-sm transition-colors",
                       selected
-                        ? "bg-[#F1F5F9] font-medium text-[#1F2A44]"
+                        ? "bg-surface-muted font-medium text-ink"
                         : active
-                          ? "bg-[#F8FAFC] text-[#334155]"
-                          : "text-[#334155] hover:bg-[#F8FAFC]"
+                          ? "bg-surface-muted text-ink-soft"
+                          : "text-ink-soft hover:bg-surface-muted"
                     )}
                   >
                     <span className="truncate">{country}</span>
-                    {selected ? <Icon name="Check" size={14} className="shrink-0 text-[#1F2A44]" /> : null}
+                    {selected ? <Icon name="Check" size={14} className="shrink-0 text-ink" /> : null}
                   </button>
                 );
               })
@@ -310,14 +315,179 @@ function CountrySearchSelect({
       <Icon
         name="ChevronDown"
         size={16}
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-gray-400"
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-subtle"
       />
       {value.trim() ? (
         <button
           type="button"
           aria-label="Clear supplier country"
-          className="absolute top-1/2 right-9 z-10 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+          className="absolute top-1/2 right-9 z-10 -translate-y-1/2 text-ink-subtle hover:text-ink-soft"
           onClick={() => onChange("")}
+        >
+          <Icon name="X" size={14} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function SupplierDirectoryPicker({
+  supplierId,
+  supplierName,
+  onSelect,
+  onClear,
+  className,
+}: {
+  supplierId: string;
+  supplierName: string;
+  onSelect: (supplier: SupplierRecord) => void;
+  onClear: () => void;
+  className: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [options, setOptions] = useState<SupplierRecord[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    const timer = window.setTimeout(() => {
+      listSuppliers({ search: search.trim() || undefined, limit: 20 })
+        .then((result) => {
+          if (cancelled) return;
+          setOptions(result.suppliers ?? []);
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return;
+          setOptions([]);
+          setError(err instanceof Error ? err.message : "Could not load suppliers");
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, search]);
+
+  return (
+    <div className="relative">
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setSearch("");
+        }}
+      >
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            aria-label="Select supplier from directory"
+            className={cn(
+              className,
+              "flex cursor-pointer items-center justify-between gap-2 text-left font-normal",
+              supplierId ? "pr-16" : "pr-10"
+            )}
+          >
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate",
+                supplierId ? "text-ink" : "text-ink-subtle"
+              )}
+            >
+              {supplierId ? supplierName || "Selected supplier" : "Search the supplier directory"}
+            </span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          side="bottom"
+          collisionPadding={8}
+          className="w-[var(--radix-popover-trigger-width)] bg-surface p-2"
+          onWheel={(event) => event.stopPropagation()}
+        >
+          <div className="relative mb-2 shrink-0">
+            <Icon
+              name="Search"
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+            />
+            <Input
+              autoFocus
+              type="text"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search company, country, or contact"
+              autoComplete="off"
+              aria-label="Search suppliers"
+              className="h-9 rounded-[6px] border-line-strong pr-3 pl-8 text-sm"
+            />
+          </div>
+          <div
+            role="listbox"
+            aria-label="Suppliers"
+            className="max-h-[min(70vh,20rem)] overflow-y-auto overscroll-contain pr-1"
+          >
+            {loading ? (
+              <p className="px-2 py-3 text-xs text-ink-subtle">Loading suppliers…</p>
+            ) : error ? (
+              <p className="px-2 py-3 text-xs text-red-500">{error}</p>
+            ) : options.length === 0 ? (
+              <p className="px-2 py-3 text-xs text-ink-subtle">No suppliers found.</p>
+            ) : (
+              options.map((supplier) => {
+                const selected = String(supplier.id) === supplierId;
+                return (
+                  <button
+                    key={supplier.id}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => {
+                      onSelect(supplier);
+                      setOpen(false);
+                      setSearch("");
+                    }}
+                    className={cn(
+                      "flex w-full flex-col gap-0.5 rounded-[6px] px-2.5 py-2 text-left text-sm transition-colors",
+                      selected
+                        ? "bg-surface-muted font-medium text-ink"
+                        : "text-ink-soft hover:bg-surface-muted"
+                    )}
+                  >
+                    <span className="truncate">{supplier.company_name}</span>
+                    <span className="truncate text-xs text-ink-subtle">
+                      {[supplier.country, supplier.contact_person, supplier.email_address]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+      <Icon
+        name="ChevronDown"
+        size={16}
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-subtle"
+      />
+      {supplierId ? (
+        <button
+          type="button"
+          aria-label="Clear selected supplier"
+          className="absolute top-1/2 right-9 z-10 -translate-y-1/2 text-ink-subtle hover:text-ink-soft"
+          onClick={onClear}
         >
           <Icon name="X" size={14} />
         </button>
@@ -349,6 +519,8 @@ export default function SupplierForm({
 
   const emails = watch("supplierEmails") ?? [""];
   const quotationFiles = watch("quotationFiles") ?? [];
+  const supplierId = watch("supplierId") ?? "";
+  const supplierName = watch("supplierName") ?? "";
 
   useEffect(() => {
     reset(normalizeSupplierFormValues(initialData ?? null));
@@ -418,28 +590,87 @@ export default function SupplierForm({
     );
   };
 
+  const applySupplier = (supplier: SupplierRecord) => {
+    const emailList = [supplier.email_address, ...(supplier.additional_contacts ?? []).map((c) => c.email)]
+      .map((email) => (email ?? "").trim())
+      .filter(Boolean);
+    const uniqueEmails = Array.from(new Set(emailList));
+
+    setValue("supplierId", String(supplier.id), { shouldDirty: true, shouldValidate: true });
+    setValue("supplierName", supplier.company_name ?? "", {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setValue("supplierCountry", supplier.country ?? "", { shouldDirty: true, shouldValidate: true });
+    setValue("contactPerson", supplier.contact_person ?? "", {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setValue("supplierEmails", uniqueEmails.length ? uniqueEmails : [""], {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setValue("supplierWhatsapp", supplier.whatsapp_number ?? "", {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+
+    if (!(watch("internalSupplierNotes") ?? "").trim()) {
+      const details = [supplier.services_offered, supplier.notes]
+        .map((detail) => (detail ?? "").trim())
+        .filter(Boolean)
+        .join("\n");
+      if (details) {
+        setValue("internalSupplierNotes", details, { shouldDirty: true, shouldValidate: true });
+      }
+    }
+
+    toast.success(`${supplier.company_name} details auto-filled`);
+  };
+
+  const clearSupplier = () => {
+    setValue("supplierId", "", { shouldDirty: true, shouldValidate: true });
+  };
+
   const inputClass =
-    "w-full h-[42px] px-4 text-sm border border-[#D1D5DB] rounded-[6px] bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+    "w-full h-[42px] px-4 text-sm border border-line-strong rounded-[6px] bg-surface text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   const textareaClass =
-    "w-full min-h-[100px] px-4 py-3 text-sm border border-[#D1D5DB] rounded-[6px] bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors resize-y";
+    "w-full min-h-[100px] px-4 py-3 text-sm border border-line-strong rounded-[6px] bg-surface text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors resize-y";
   const errorClass = "text-xs text-red-500 mt-1";
 
   return (
     <TooltipProvider delayDuration={200}>
       <div className="space-y-4 animate-fade-in">
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm">
+        <div className="bg-surface rounded-lg border border-line">
           <form className="p-6">
             <div className="mb-5">
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-[#1F2A44]">Supplier Source</h2>
+                <h2 className="text-lg font-bold text-ink">Supplier Source</h2>
                 <FieldHelp text="Internal supplier information used by Product and Ops. Not shown to clients." />
               </div>
-              <p className="text-sm text-gray-400 mt-1">
+              <p className="text-sm text-ink-subtle mt-1">
                 Internal only. Capture supplier contact details and attach quotations for the team.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+              <div className="md:col-span-2">
+                <FieldLabel htmlFor="supplierDirectory" helpKey="supplierDirectory">
+                  Select from supplier directory
+                </FieldLabel>
+                <SupplierDirectoryPicker
+                  supplierId={supplierId}
+                  supplierName={supplierName}
+                  onSelect={applySupplier}
+                  onClear={clearSupplier}
+                  className={inputClass}
+                />
+                <p className="text-xs text-ink-subtle mt-1.5">
+                  Picking a saved supplier auto-fills the contact details below. You can still edit
+                  every field.
+                </p>
+              </div>
+
               <div className="md:col-span-2">
                 <FieldLabel htmlFor="supplierName" helpKey="supplierName" required>
                   Supplier name
@@ -525,7 +756,7 @@ export default function SupplierForm({
                           type="button"
                           variant="outline"
                           onClick={() => removeEmail(index)}
-                          className="h-[42px] w-[42px] shrink-0 border-[#D1D5DB] text-gray-500 hover:text-red-600 hover:border-red-200"
+                          className="h-[42px] w-[42px] shrink-0 border-line-strong text-ink-muted hover:text-danger hover:border-danger/30"
                           aria-label={`Remove email ${index + 1}`}
                         >
                           <Icon name="Trash2" size={16} />
@@ -538,7 +769,7 @@ export default function SupplierForm({
                   type="button"
                   variant="outline"
                   onClick={addEmail}
-                  className="mt-2 inline-flex items-center gap-1.5 h-9 px-3 text-sm border-[#D1D5DB] text-[#334155] hover:bg-gray-50"
+                  className="mt-2 inline-flex items-center gap-1.5 h-9 px-3 text-sm border-line-strong text-ink-soft hover:bg-surface-muted"
                 >
                   <Icon name="Plus" size={14} />
                   Add email
@@ -562,7 +793,7 @@ export default function SupplierForm({
                 <FieldLabel helpKey="quotationUpload">
                   Upload supplier quotation, brochure or rate sheet
                 </FieldLabel>
-                <div className="rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] p-5">
+                <div className="rounded-[8px] border border-line bg-surface-muted p-5">
                   <Input
                     ref={fileInputRef}
                     type="file"
@@ -575,11 +806,11 @@ export default function SupplierForm({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-[#111827] rounded-[6px] hover:bg-[#1F2937] transition-colors disabled:opacity-60"
+                    className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-navy rounded-[6px] hover:bg-navy transition-colors disabled:opacity-60"
                   >
                     {uploading ? "Uploading..." : "Choose files"}
                   </Button>
-                  <p className="text-sm text-gray-400 mt-3">
+                  <p className="text-sm text-ink-subtle mt-3">
                     These files are attached automatically when a supplier quote email is sent.
                   </p>
                   {quotationFiles.length > 0 && (
@@ -587,20 +818,20 @@ export default function SupplierForm({
                       {quotationFiles.map((file) => (
                         <li
                           key={file.id}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2"
+                          className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2"
                         >
                           <a
                             href={file.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="min-w-0 truncate text-sm text-[#1F2A44] hover:text-[#B48A2C]"
+                            className="min-w-0 truncate text-sm text-ink hover:text-brand"
                           >
                             {file.filename}
                           </a>
                           <button
                             type="button"
                             aria-label={`Remove ${file.filename}`}
-                            className="shrink-0 text-gray-400 hover:text-red-500"
+                            className="shrink-0 text-ink-subtle hover:text-red-500"
                             onClick={() => removeQuotationFile(file.id)}
                           >
                             <Icon name="X" size={14} />
@@ -616,22 +847,27 @@ export default function SupplierForm({
                 <FieldLabel htmlFor="internalSupplierNotes" helpKey="internalSupplierNotes">
                   Internal supplier notes
                 </FieldLabel>
-                <Textarea
-                  id="internalSupplierNotes"
-                  className={textareaClass}
-                  {...register("internalSupplierNotes")}
+                <BlogRichTextEditor
+                  value={watch("internalSupplierNotes") ?? ""}
+                  onChange={(value) =>
+                    setValue("internalSupplierNotes", value, { shouldDirty: true })
+                  }
+                  placeholder="Private/SIC options, responsiveness, booking arrangements, and anything consultants must know before quoting."
+                  defaultHeight={180}
+                  minHeight={140}
+                  maxHeight={600}
                 />
               </div>
             </div>
           </form>
         </div>
 
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+        <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
           <Button type="button" onClick={onPrevious} className={stepPreviousButtonClass}>
             ← Previous
           </Button>
 
-          <p className="text-xs text-gray-400 flex-1 text-center">
+          <p className="text-xs text-ink-subtle flex-1 text-center">
             Save as you go. Incomplete sections stay as draft.
           </p>
 

@@ -1,11 +1,11 @@
 -- Speed up package list ORDER BY updated_at (idempotent for existing databases)
 
-USE fz;
+USE fayyaz_new;
 
 SET @has_idx_updated_at := (
   SELECT COUNT(*)
   FROM information_schema.STATISTICS
-  WHERE TABLE_SCHEMA = 'fz'
+  WHERE TABLE_SCHEMA = 'fayyaz_new'
     AND TABLE_NAME = 'add_package'
     AND INDEX_NAME = 'idx_add_package_updated_at'
 );

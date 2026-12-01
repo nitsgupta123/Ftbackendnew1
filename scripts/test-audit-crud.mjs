@@ -3,14 +3,24 @@
  * Requires the Fastify API on API_PORT (default 4000) and a migrated database.
  *
  * Run: node scripts/test-audit-crud.mjs
+ * Env: ADMIN_EMAIL, ADMIN_PASSWORD, API_URL
  */
 
 const API_BASE = process.env.API_URL ?? "http://localhost:4000";
-const AUDIT_USER = process.env.TEST_AUDIT_USER ?? "Test Admin";
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "";
+
+if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+  console.error("Set ADMIN_EMAIL and ADMIN_PASSWORD before running this test.");
+  process.exit(1);
+}
+
+let authToken = "";
+let AUDIT_USER = process.env.TEST_AUDIT_USER ?? "";
 
 function auditHeaders(extra = {}) {
   return {
-    "x-audit-user": AUDIT_USER,
+    Authorization: `Bearer ${authToken}`,
     ...extra,
   };
 }
@@ -20,6 +30,21 @@ function jsonAuditHeaders(extra = {}) {
     "Content-Type": "application/json",
     ...auditHeaders(extra),
   };
+}
+
+async function login() {
+  const response = await fetch(`${API_BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.token) {
+    throw new Error(data.error ?? `Login failed (${response.status})`);
+  }
+  authToken = data.token;
+  AUDIT_USER = data.user?.fullName ?? AUDIT_USER;
+  console.log(`Logged in as ${data.user?.email ?? ADMIN_EMAIL}`);
 }
 
 async function request(method, path, body) {
@@ -41,7 +66,9 @@ function assert(condition, message) {
 }
 
 async function main() {
-  console.log(`Testing audit CRUD against ${API_BASE} as "${AUDIT_USER}"...`);
+  console.log(`Testing audit CRUD against ${API_BASE}...`);
+  await login();
+  console.log(`Audit identity: "${AUDIT_USER}"`);
 
   const health = await fetch(`${API_BASE}/health`);
   assert(health.ok, "API health check failed — start the server with npm run dev:api");

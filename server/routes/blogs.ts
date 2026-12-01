@@ -1,15 +1,20 @@
 import type { FastifyPluginAsync } from "fastify";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import {
   createBlogPost,
   deleteBlogPost,
   getBlogPostById,
   getBlogStats,
+  isBlogPostSlugTaken,
   listBlogAuthors,
   listBlogPosts,
+  resolveBlogPostSlug,
   updateBlogPost,
 } from "../../src/lib/blog-repository";
 import type { BlogPostStatus, ListBlogPostsParams } from "../../src/lib/blog-types";
 import { createBlogPostSchema, updateBlogPostSchema } from "../../src/lib/validation";
+import { slugify } from "../../src/lib/slug";
 import { getRequestAudit, requireSuperAdmin } from "../lib/audit";
 
 const VALID_STATUSES: BlogPostStatus[] = [
@@ -28,6 +33,8 @@ function parseStatus(value?: string): BlogPostStatus | "all" | undefined {
 export const registerBlogRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  app.addHook("preHandler", guardModule("blogs"));
+
   app.get("/stats", async (_request, reply) => {
     try {
       const stats = await getBlogStats();
@@ -35,7 +42,7 @@ export const registerBlogRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to load blog stats",
+        error: publicErrorMessage(error, "Failed to load blog stats"),
       });
     }
   });
@@ -47,7 +54,7 @@ export const registerBlogRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to load blog authors",
+        error: publicErrorMessage(error, "Failed to load blog authors"),
       });
     }
   });
@@ -79,7 +86,36 @@ export const registerBlogRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list blog posts",
+        error: publicErrorMessage(error, "Failed to list blog posts"),
+      });
+    }
+  });
+
+  app.get("/slug-availability", async (request, reply) => {
+    try {
+      const query = request.query as Record<string, string | undefined>;
+      const requested = query.slug?.trim();
+      if (!requested) {
+        return reply.status(400).send({ error: "A slug query parameter is required" });
+      }
+
+      const excludeId = query.excludeId ? Number(query.excludeId) : undefined;
+      if (excludeId !== undefined && (!Number.isInteger(excludeId) || excludeId <= 0)) {
+        return reply.status(400).send({ error: "Invalid excludeId" });
+      }
+
+      const base = slugify(requested);
+      if (!base) {
+        return reply.send({ slug: requested, available: false, suggestion: null });
+      }
+
+      const taken = await isBlogPostSlugTaken(base, excludeId);
+      const suggestion = taken ? await resolveBlogPostSlug(base, base, excludeId) : base;
+      return reply.send({ slug: base, available: !taken, suggestion });
+    } catch (error) {
+      app.log.error(error);
+      return reply.status(500).send({
+        error: publicErrorMessage(error, "Failed to check slug availability"),
       });
     }
   });
@@ -101,7 +137,7 @@ export const registerBlogRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch blog post",
+        error: publicErrorMessage(error, "Failed to fetch blog post"),
       });
     }
   });
@@ -121,7 +157,7 @@ export const registerBlogRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(201).send({ post });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to create blog post";
+      const message = publicErrorMessage(error, "Failed to create blog post");
       return reply.status(500).send({ error: message });
     }
   });
@@ -151,7 +187,7 @@ export const registerBlogRoutes: FastifyPluginAsync = async (app) => {
       return reply.send({ post });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to update blog post";
+      const message = publicErrorMessage(error, "Failed to update blog post");
       return reply.status(500).send({ error: message });
     }
   });
@@ -176,7 +212,7 @@ export const registerBlogRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete blog post",
+        error: publicErrorMessage(error, "Failed to delete blog post"),
       });
     }
   });

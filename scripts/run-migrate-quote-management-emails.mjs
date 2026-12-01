@@ -11,7 +11,7 @@ async function main() {
     port: Number(process.env.DB_PORT ?? 3306),
     user: process.env.DB_USER ?? "root",
     password: process.env.DB_PASSWORD ?? "",
-    database: process.env.DB_NAME ?? "fz",
+    database: process.env.DB_NAME ?? "fayyaz_new",
     multipleStatements: true,
   };
 
@@ -28,7 +28,7 @@ async function main() {
           AND TABLE_NAME = 'admin_settings'
           AND COLUMN_NAME IN ('quote_cc_emails', 'quote_bcc_emails')
       `,
-      [process.env.DB_NAME ?? "fz"]
+      [process.env.DB_NAME ?? "fayyaz_new"]
     );
 
     const existing = new Set(

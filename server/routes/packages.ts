@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
-import { auditContextFromHeader, AUDIT_USER_HEADER } from "../../src/lib/audit-context";
+import { publicErrorMessage } from "../lib/errors";
 import {
   archiveLegacyPackage,
   createPackage,
@@ -40,6 +40,8 @@ import {
   applyReferenceCodeToSubject,
   withQuoteEmailSignature,
 } from "../../src/lib/supplier-quote-email";
+import { getRequestAudit } from "../lib/audit";
+import { guardModule, resolveActor } from "../lib/access";
 
 const VALID_STATUSES: PackageStatus[] = [
   "draft",
@@ -67,12 +69,12 @@ async function blockedPackageSections(
   request: FastifyRequest,
   body: UpdatePackageInput
 ): Promise<string[]> {
-  const role = request.user?.role ?? "admin";
-  if (role === "super_admin") return [];
+  const actor = await resolveActor(request);
+  if (!actor) return Object.keys(body);
+  const role = actor.role;
+  if (role === "super_admin" || role === "owner") return [];
 
-  const matrix = request.user?.sub
-    ? await getEffectivePermissionMatrix(request.user.sub, role)
-    : null;
+  const matrix = await getEffectivePermissionMatrix(actor.id, role);
   const blocked: string[] = [];
 
   for (const section of Object.keys(body)) {
@@ -80,18 +82,19 @@ async function blockedPackageSections(
     const moduleKey = SECTION_MODULE[section] ?? section;
     const forcedReadOnly =
       isConsultantRole(role) && CONSULTANT_READONLY_SECTIONS.has(section);
-    const row = matrix?.permissions.find((permission) => permission.moduleKey === moduleKey);
+    const row = matrix.permissions.find((permission) => permission.moduleKey === moduleKey);
     if (forcedReadOnly || (row && !row.canEdit)) blocked.push(section);
   }
 
-  return blocked;
-}
-
-function getRequestAudit(request: FastifyRequest) {
-  if (request.user?.name) {
-    return { user: request.user.name };
+  // Publishing is a Review & Publish action, not a side effect of editing.
+  if (body.status === "published") {
+    const publishRow = matrix.permissions.find(
+      (permission) => permission.moduleKey === "review_publish"
+    );
+    if (!publishRow?.canEdit) blocked.push("status");
   }
-  return auditContextFromHeader(request.headers[AUDIT_USER_HEADER]);
+
+  return blocked;
 }
 
 const sendSupplierQuoteSchema = z.object({
@@ -105,6 +108,14 @@ const sendSupplierQuoteSchema = z.object({
 
 export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
+  app.addHook(
+    "preHandler",
+    guardModule("packages", [
+      { pattern: /\/supplier-quotes\/send$/, module: "supplier_quote_tool", action: "edit" },
+      { pattern: /\/supplier-quotes$/, module: "supplier_quote_tool", action: "view" },
+      { pattern: /\/quote-recipients$/, module: "supplier_quote_tool", action: "view" },
+    ])
+  );
 
   app.get("/stats", async (_request, reply) => {
     try {
@@ -113,7 +124,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch stats",
+        error: publicErrorMessage(error, "Failed to fetch stats"),
       });
     }
   });
@@ -125,7 +136,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch expiring rates",
+        error: publicErrorMessage(error, "Failed to fetch expiring rates"),
       });
     }
   });
@@ -137,7 +148,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch supplier quotes",
+        error: publicErrorMessage(error, "Failed to fetch supplier quotes"),
       });
     }
   });
@@ -149,7 +160,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch recently published packages",
+        error: publicErrorMessage(error, "Failed to fetch recently published packages"),
       });
     }
   });
@@ -161,7 +172,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch all packages",
+        error: publicErrorMessage(error, "Failed to fetch all packages"),
       });
     }
   });
@@ -173,7 +184,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch packages from tbl_packages",
+        error: publicErrorMessage(error, "Failed to fetch packages from tbl_packages"),
       });
     }
   });
@@ -192,7 +203,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch packages",
+        error: publicErrorMessage(error, "Failed to fetch packages"),
       });
     }
   });
@@ -215,7 +226,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to create package",
+        error: publicErrorMessage(error, "Failed to create package"),
       });
     }
   });
@@ -236,7 +247,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to load supplier emails",
+        error: publicErrorMessage(error, "Failed to load supplier emails"),
       });
     }
   });
@@ -259,7 +270,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch package",
+        error: publicErrorMessage(error, "Failed to fetch package"),
       });
     }
   });
@@ -307,7 +318,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to update package",
+        error: publicErrorMessage(error, "Failed to update package"),
       });
     }
   });
@@ -453,7 +464,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to send supplier quote email",
+        error: publicErrorMessage(error, "Failed to send supplier quote email"),
       });
     }
   });
@@ -481,7 +492,7 @@ export const registerPackageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete package",
+        error: publicErrorMessage(error, "Failed to delete package"),
       });
     }
   });

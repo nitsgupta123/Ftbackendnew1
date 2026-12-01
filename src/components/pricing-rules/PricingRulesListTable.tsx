@@ -17,11 +17,11 @@ import {
 
 const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
   active: {
-    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    badge: "bg-success-soft text-success ring-emerald-600/20",
     dot: "bg-emerald-500",
   },
   inactive: {
-    badge: "bg-gray-100 text-gray-600 ring-gray-500/10",
+    badge: "bg-surface-muted text-ink-soft ring-gray-500/10",
     dot: "bg-gray-400",
   },
 };
@@ -44,10 +44,15 @@ interface PricingRulesListTableProps {
 }
 
 const actionIconClass =
-  "inline-flex items-center justify-center size-8 rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
+  "inline-flex items-center justify-center size-8 rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
 
 function formatMarkup(rule: PricingRuleRecord): string {
-  if (!rule.default_markup_value) return "—";
+  if (rule.markup_type === "tiered") {
+    const bands = rule.tiered_markup_json ?? [];
+    if (bands.length === 0) return "Tiered";
+    return `${bands.length} band${bands.length === 1 ? "" : "s"}`;
+  }
+  if (!rule.default_markup_value) return "â€”";
   if (rule.markup_type === "percentage") return `${rule.default_markup_value}%`;
   if (rule.markup_type === "fixed") return rule.default_markup_value;
   return "Tiered";
@@ -56,7 +61,7 @@ function formatMarkup(rule: PricingRuleRecord): string {
 function formatExchangeRate(rule: PricingRuleRecord): string {
   if (rule.exchange_rate_type === "auto") return "Auto";
   if (rule.default_exchange_rate != null) return String(rule.default_exchange_rate);
-  return "—";
+  return "â€”";
 }
 
 function RuleRowActions({
@@ -135,15 +140,15 @@ export default function PricingRulesListTable({
 }: PricingRulesListTableProps) {
   if (loading) {
     return (
-      <div className="p-12 text-center text-sm text-gray-500">
-        Loading pricing rules…
+      <div className="p-12 text-center text-sm text-ink-muted">
+        Loading pricing rulesâ€¦
       </div>
     );
   }
 
   if (!rules.length) {
     return (
-      <div className="p-12 text-center text-sm text-gray-500">
+      <div className="p-12 text-center text-sm text-ink-muted">
         {emptyMessage}
       </div>
     );
@@ -153,82 +158,82 @@ export default function PricingRulesListTable({
     <div className="overflow-x-auto">
       <Table className="w-full text-sm">
         <TableHeader>
-          <TableRow className="border-b border-[#E8ECF0] bg-[#FAFBFC] hover:bg-[#FAFBFC]">
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+          <TableRow className="border-b border-line bg-surface-muted hover:bg-surface-muted">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Rule Name
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Scope
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Currencies
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Exchange Rate
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Markup
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Finance Approval
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Status
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Updated
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Actions
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-[#F1F5F9]">
+        <TableBody className="divide-y divide-line">
           {rules.map((rule) => {
             const statusStyle = STATUS_STYLES[rule.status] ?? STATUS_STYLES.inactive;
             return (
               <TableRow
                 key={rule.id}
-                className="group hover:bg-[#FFFCF7]/60 transition-colors"
+                className="group hover:bg-brand-soft/60 transition-colors"
               >
                 <TableCell className="px-4 py-3">
-                  <div className="font-medium text-[#1F2A44] max-w-xs truncate group-hover:text-[#A68231] transition-colors">
+                  <div className="font-medium text-ink max-w-xs truncate group-hover:text-brand transition-colors">
                     {rule.name}
                   </div>
                   {rule.is_default && (
-                    <span className="inline-flex mt-0.5 text-xs font-medium text-[#A68231]">
+                    <span className="inline-flex mt-0.5 text-xs font-medium text-brand">
                       Default
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-gray-600">
+                <TableCell className="px-4 py-3 text-ink-soft">
                   <span className="capitalize">
                     {SCOPE_LABELS[rule.scope_type] ?? rule.scope_type}
                   </span>
                   {rule.scope_value && (
-                    <span className="block text-xs text-gray-400 mt-0.5">{rule.scope_value}</span>
+                    <span className="block text-xs text-ink-subtle mt-0.5">{rule.scope_value}</span>
                   )}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-gray-600 text-xs font-mono">
+                <TableCell className="px-4 py-3 text-ink-soft text-xs font-mono">
                   {rule.supplier_currency && rule.display_currency
-                    ? `${rule.supplier_currency} → ${rule.display_currency}`
-                    : "—"}
+                    ? `${rule.supplier_currency} â†’ ${rule.display_currency}`
+                    : "â€”"}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-gray-600 text-xs">
+                <TableCell className="px-4 py-3 text-ink-soft text-xs">
                   <div className="space-y-0.5">
                     <p className="capitalize">{rule.exchange_rate_type}</p>
-                    <p className="text-[11px] text-gray-400">{formatExchangeRate(rule)}</p>
+                    <p className="text-[10.5px] text-ink-subtle">{formatExchangeRate(rule)}</p>
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-3 text-gray-600 text-xs">
+                <TableCell className="px-4 py-3 text-ink-soft text-xs">
                   <div className="space-y-0.5">
                     <p className="capitalize">{rule.markup_type}</p>
-                    <p className="text-[11px] text-gray-400">{formatMarkup(rule)}</p>
+                    <p className="text-[10.5px] text-ink-subtle">{formatMarkup(rule)}</p>
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-3 text-gray-600 text-xs">
+                <TableCell className="px-4 py-3 text-ink-soft text-xs">
                   {rule.requires_finance_approval
-                    ? `Below ${rule.finance_approval_threshold ?? "—"}%`
+                    ? `Below ${rule.finance_approval_threshold ?? "â€”"}%`
                     : "Not required"}
                 </TableCell>
                 <TableCell className="px-4 py-3">
@@ -239,7 +244,7 @@ export default function PricingRulesListTable({
                     {rule.status}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3 text-gray-600 text-xs">
+                <TableCell className="px-4 py-3 text-ink-soft text-xs">
                   {formatPackageDateTime(rule.updated_at)}
                 </TableCell>
                 <TableCell className="px-4 py-3">

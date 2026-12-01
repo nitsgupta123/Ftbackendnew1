@@ -1,5 +1,5 @@
 -- Add soft-delete status to add_package (run once on existing databases)
-USE fz;
+USE fayyaz_new;
 
 ALTER TABLE add_package
   MODIFY COLUMN status ENUM('draft', 'pending_review', 'published', 'archived', 'deleted')

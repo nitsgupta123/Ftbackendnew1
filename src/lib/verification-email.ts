@@ -1,6 +1,15 @@
 import { getAppBaseUrl } from "./auth-repository";
 import { sendMail, type SendMailResult } from "./email";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function sendAdminVerificationEmail(input: {
   email: string;
   fullName: string;
@@ -31,8 +40,8 @@ export async function sendAdminVerificationEmail(input: {
     ]
       .filter(Boolean)
       .join("\n"),
-    html: `<p>Hi ${input.fullName},</p>
-<p>${intro}</p>
+    html: `<p>Hi ${escapeHtml(input.fullName)},</p>
+<p>${escapeHtml(intro)}</p>
 <p>Please verify your email to activate your account.</p>
 <p>Until you verify, your account will not appear in User Management and you cannot sign in.</p>
 ${

@@ -61,19 +61,19 @@ export default function UseTemplateModal({
         }}
       />
 
-      <div className="relative w-full max-w-2xl max-h-[85vh] overflow-hidden bg-white rounded-2xl shadow-xl border border-[#E5E7EB] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E7EB]">
+      <div className="relative w-full max-w-2xl max-h-[85vh] overflow-hidden bg-surface rounded-xl shadow-xl border border-line flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Use Package Template</h2>
-            <p className="text-sm text-gray-500 mt-0.5">
+            <h2 className="text-lg font-bold text-ink">Use Package Template</h2>
+            <p className="text-sm text-ink-muted mt-0.5">
               Pre-fill wizard steps from a reusable skeleton
             </p>
           </div>
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onClose}
             disabled={applying}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+            className="p-1 rounded-lg text-ink-subtle hover:text-ink-soft hover:bg-surface-muted"
           >
             <Icon name="X" size={20} />
           </Button>
@@ -81,21 +81,21 @@ export default function UseTemplateModal({
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {loading && (
-            <p className="text-sm text-gray-500 text-center py-8">Loading templates…</p>
+            <p className="text-sm text-ink-muted text-center py-8">Loading templates…</p>
           )}
 
           {error && (
-            <div className="px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+            <div className="px-4 py-3 rounded-lg bg-danger-soft text-danger border border-red-100 text-sm">
               {error}
             </div>
           )}
 
           {!loading && !error && templates.length === 0 && (
             <div className="text-center py-8">
-              <p className="text-sm text-gray-500">No active templates available.</p>
+              <p className="text-sm text-ink-muted">No active templates available.</p>
               <Link
                 href="/packages/templates"
-                className="inline-flex mt-3 text-sm font-medium text-[#B48A2C] hover:underline"
+                className="inline-flex mt-3 text-sm font-medium text-brand hover:underline"
               >
                 Manage templates →
               </Link>
@@ -112,15 +112,15 @@ export default function UseTemplateModal({
                 onClick={() => setSelectedId(template.id)}
                 className={`w-full text-left rounded-xl border p-4 transition-colors ${
                   selected
-                    ? "border-[#B48A2C] bg-[#B48A2C]/5 ring-2 ring-[#B48A2C]/20"
-                    : "border-[#E5E7EB] bg-white hover:border-[#B48A2C]/40 hover:bg-gray-50"
+                    ? "border-brand bg-brand/5 ring-2 ring-brand/20"
+                    : "border-line bg-surface hover:border-brand/40 hover:bg-surface-muted"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-semibold text-gray-900">{template.name}</p>
+                    <p className="font-semibold text-ink">{template.name}</p>
                     {template.description && (
-                      <p className="text-sm text-gray-500 mt-1 line-clamp-2">
+                      <p className="text-sm text-ink-muted mt-1 line-clamp-2">
                         {template.description}
                       </p>
                     )}
@@ -129,13 +129,13 @@ export default function UseTemplateModal({
                     className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-medium capitalize ${
                       template.template_type === "full"
                         ? "bg-violet-50 text-violet-700"
-                        : "bg-amber-50 text-amber-700"
+                        : "bg-warning-soft text-warning"
                     }`}
                   >
                     {template.template_type}
                   </span>
                 </div>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-ink-subtle mt-2">
                   {stepCount} step{stepCount === 1 ? "" : "s"}:{" "}
                   {template.included_steps
                     .slice(0, 4)
@@ -151,19 +151,19 @@ export default function UseTemplateModal({
           })}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-[#E5E7EB] bg-gray-50/80">
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-line bg-surface-muted/80">
           <Link
             href="/packages/templates"
-            className="text-sm text-[#B48A2C] hover:underline"
+            className="text-sm text-brand hover:underline"
           >
             Manage templates
           </Link>
           <div className="flex gap-2">
-            <Button
+            <Button variant="outline"
               type="button"
               onClick={onClose}
               disabled={applying}
-              className="h-10 px-4 rounded-lg border border-[#E5E7EB] text-sm font-medium text-gray-700 hover:bg-white"
+              className="h-10 px-4 rounded-lg border border-danger/40 text-sm font-medium text-danger hover:bg-danger-soft"
             >
               Cancel
             </Button>
@@ -171,7 +171,7 @@ export default function UseTemplateModal({
               type="button"
               onClick={handleApply}
               disabled={!selectedId || applying}
-              className="h-10 px-4 inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-white bg-[#B48A2C] hover:bg-[#B48A2C]/90 disabled:opacity-50"
+              className="h-10 px-4 inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-white bg-brand hover:bg-brand/90 disabled:opacity-50"
             >
               {applying && <Icon name="Loader2" size={16} className="animate-spin" />}
               Apply Template

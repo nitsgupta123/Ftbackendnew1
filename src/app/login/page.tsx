@@ -5,7 +5,7 @@ export default function LoginRoute() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center text-sm text-gray-500">
+        <div className="min-h-screen bg-surface-muted flex items-center justify-center text-sm text-ink-muted">
           Loading...
         </div>
       }

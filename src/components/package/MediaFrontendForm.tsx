@@ -9,6 +9,7 @@ import {
   PACKAGE_HIGHLIGHT_LIMIT,
 } from "@/lib/package-content";
 import type { MediaFrontendData, PackageHighlight, PackageMediaAsset } from "@/lib/package-types";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { toast } from "sonner";
 import { uploadMediaFile } from "@/lib/media-api";
 import {
@@ -21,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import PackageRichTextEditor from "./PackageRichTextEditor";
+import PackageRichTextEditor from "./PackageRichTextEditorLazy";
 
 interface MediaFrontendFormProps extends StepFormBaseProps {
   onNext: (data: MediaFrontendData) => void;
@@ -79,7 +80,7 @@ function SingleUploadCard({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="bg-[#FFF0F3] border border-dashed border-[#F4C8D0] rounded-[12px] p-5 flex flex-col items-center text-center transition-shadow hover:shadow-md">
+    <div className="bg-danger-soft border border-dashed border-danger rounded-lg p-5 flex flex-col items-center text-center transition-shadow hover:shadow-md">
       <input
         ref={inputRef}
         type="file"
@@ -94,26 +95,26 @@ function SingleUploadCard({
 
       {value ? (
         <>
-          <div className="mb-3 w-full overflow-hidden rounded-[8px] border border-[#F4C8D0] bg-white">
+          <div className="mb-3 w-full overflow-hidden rounded-[8px] border border-danger bg-surface">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={value} alt={title} className="h-28 w-full object-cover" />
           </div>
-          <h4 className="text-sm font-semibold text-[#1F2A44] mb-1">{title}</h4>
-          {subtitle && <p className="text-xs text-[#D47786] mb-3">{subtitle}</p>}
+          <h4 className="text-sm font-semibold text-ink mb-1">{title}</h4>
+          {subtitle && <p className="text-xs text-danger mb-3">{subtitle}</p>}
           <div className="mt-auto flex flex-wrap items-center justify-center gap-2">
             <Button
               type="button"
               disabled={uploading}
               onClick={() => inputRef.current?.click()}
-              className="px-4 py-2 text-xs font-semibold text-[#C8485E] bg-white border border-[#F4C8D0] rounded-[8px] hover:bg-[#FFF5F7] hover:border-[#C8485E] transition-colors shadow-sm"
+              className="px-4 py-2 text-xs font-semibold text-danger bg-surface border border-danger rounded-[8px] hover:bg-danger-soft hover:border-danger transition-colors shadow-sm"
             >
-              {uploading ? "Uploading…" : "Replace"}
+              {uploading ? "Uploadingâ€¦" : "Replace"}
             </Button>
-            <Button
+            <Button variant="outline"
               type="button"
               disabled={uploading}
               onClick={onClear}
-              className="px-4 py-2 text-xs font-semibold text-[#B91C1C] bg-white border border-[#FECACA] rounded-[8px] hover:bg-[#FEF2F2] transition-colors"
+              className="px-4 py-2 text-xs font-semibold text-danger bg-surface border border-danger rounded-[8px] hover:bg-danger-soft transition-colors"
             >
               Remove
             </Button>
@@ -121,23 +122,23 @@ function SingleUploadCard({
         </>
       ) : (
         <>
-          <div className="w-12 h-12 rounded-full bg-white border border-[#F4C8D0] flex items-center justify-center mb-3 shadow-sm">
-            <Icon name="Upload" size={20} className="text-[#C8485E]" />
+          <div className="w-12 h-12 rounded-full bg-surface border border-danger flex items-center justify-center mb-3 shadow-sm">
+            <Icon name="Upload" size={20} className="text-danger" />
           </div>
-          <h4 className="text-sm font-semibold text-[#1F2A44] mb-1">{title}</h4>
-          {subtitle && <p className="text-xs text-[#D47786] mb-4">{subtitle}</p>}
+          <h4 className="text-sm font-semibold text-ink mb-1">{title}</h4>
+          {subtitle && <p className="text-xs text-danger mb-4">{subtitle}</p>}
           <Button
             type="button"
             disabled={uploading}
             onClick={() => inputRef.current?.click()}
-            className="mt-auto px-5 py-2 text-xs font-semibold text-[#C8485E] bg-white border border-[#F4C8D0] rounded-[8px] hover:bg-[#FFF5F7] hover:border-[#C8485E] transition-colors shadow-sm"
+            className="mt-auto px-5 py-2 text-xs font-semibold text-danger bg-surface border border-danger rounded-[8px] hover:bg-danger-soft hover:border-danger transition-colors shadow-sm"
           >
-            {uploading ? "Uploading…" : "Upload image"}
+            {uploading ? "Uploadingâ€¦" : "Upload image"}
           </Button>
         </>
       )}
 
-      {error && <p className="mt-2 text-xs text-[#B91C1C]">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </div>
   );
 }
@@ -166,19 +167,19 @@ function MultiAssetUploadCard({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="rounded-[12px] border border-[#E5E7EB] bg-white p-4 flex flex-col">
+    <div className="rounded-lg border border-line bg-surface p-4 flex flex-col">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h4 className="text-sm font-semibold text-[#1F2A44]">{title}</h4>
-          <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>
+          <h4 className="text-sm font-semibold text-ink">{title}</h4>
+          <p className="text-xs text-ink-subtle mt-0.5">{subtitle}</p>
         </div>
         <Button
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="shrink-0 px-3 py-1.5 text-xs font-semibold text-[#C8485E] bg-[#FFF0F3] border border-[#F4C8D0] rounded-[8px] hover:bg-[#FFF5F7] hover:border-[#C8485E] transition-colors"
+          className="shrink-0 px-3 py-1.5 text-xs font-semibold text-danger bg-danger-soft border border-danger rounded-[8px] hover:bg-danger-soft hover:border-danger transition-colors"
         >
-          {uploading ? "Uploading…" : "Add file"}
+          {uploading ? "Uploadingâ€¦" : "Add file"}
         </Button>
         <input
           ref={inputRef}
@@ -198,12 +199,12 @@ function MultiAssetUploadCard({
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="flex flex-1 min-h-[120px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#F4C8D0] bg-[#FFF0F3] px-4 py-6 text-center transition-colors hover:border-[#C8485E] disabled:opacity-60"
+          className="flex flex-1 min-h-[120px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-danger bg-danger-soft px-4 py-6 text-center transition-colors hover:border-danger disabled:opacity-60"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F4C8D0] bg-white">
-            <Icon name="Upload" size={18} className="text-[#C8485E]" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-danger bg-surface">
+            <Icon name="Upload" size={18} className="text-danger" />
           </div>
-          <span className="text-xs font-medium text-[#C8485E]">
+          <span className="text-xs font-medium text-danger">
             Upload {title.toLowerCase()}
           </span>
         </button>
@@ -212,10 +213,10 @@ function MultiAssetUploadCard({
           {assets.map((asset) => (
             <div
               key={asset.id}
-              className="rounded-[10px] border border-[#E5E7EB] bg-[#F8F9FB] p-3"
+              className="rounded-[10px] border border-line bg-surface-muted p-3"
             >
               <div className="flex gap-3">
-                <div className="h-16 w-20 shrink-0 overflow-hidden rounded-[8px] border border-[#E5E7EB] bg-white">
+                <div className="h-16 w-20 shrink-0 overflow-hidden rounded-[8px] border border-line bg-surface">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={asset.url}
@@ -229,16 +230,16 @@ function MultiAssetUploadCard({
                     value={asset.altText ?? ""}
                     onChange={(event) => onAltChange(asset.id, event.target.value)}
                     placeholder="Alt text (required for accessibility)"
-                    className="h-9 w-full rounded-[8px] border border-[#E5E7EB] bg-white px-3 text-xs"
+                    className="h-9 w-full rounded-[8px] border border-line bg-surface px-3 text-xs"
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[11px] text-gray-400">
+                    <p className="truncate text-[10.5px] text-ink-subtle">
                       {asset.filename || asset.url}
                     </p>
                     <Button
                       type="button"
                       onClick={() => onRemove(asset.id)}
-                      className="h-7 px-2 text-[11px] font-semibold text-[#B91C1C] bg-white border border-[#FECACA] rounded-[6px] hover:bg-[#FEF2F2]"
+                      className="h-7 px-2 text-[10.5px] font-semibold text-danger bg-surface border border-danger rounded-[6px] hover:bg-danger-soft"
                     >
                       Remove
                     </Button>
@@ -250,7 +251,7 @@ function MultiAssetUploadCard({
         </div>
       )}
 
-      {error && <p className="mt-2 text-xs text-[#B91C1C]">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </div>
   );
 }
@@ -273,14 +274,14 @@ function PackageHighlightCard({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="rounded-[12px] border border-[#E5E7EB] bg-white p-4">
+    <div className="rounded-lg border border-line bg-surface p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h4 className="text-sm font-semibold text-[#1F2A44]">Highlight {index + 1}</h4>
+        <h4 className="text-sm font-semibold text-ink">Highlight {index + 1}</h4>
         {highlight.url ? (
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onClear}
-            className="h-7 px-2 text-[11px] font-semibold text-[#B91C1C] bg-white border border-[#FECACA] rounded-[6px] hover:bg-[#FEF2F2]"
+            className="h-7 px-2 text-[10.5px] font-semibold text-danger bg-surface border border-danger rounded-[6px] hover:bg-danger-soft"
           >
             Remove
           </Button>
@@ -298,7 +299,7 @@ function PackageHighlightCard({
         }}
       />
       {highlight.url ? (
-        <div className="mb-3 overflow-hidden rounded-[8px] border border-[#E5E7EB] bg-[#F8F9FB]">
+        <div className="mb-3 overflow-hidden rounded-[8px] border border-line bg-surface-muted">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={highlight.url}
@@ -311,11 +312,11 @@ function PackageHighlightCard({
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="mb-3 flex min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#F4C8D0] bg-[#FFF0F3] px-4 py-6 text-center"
+          className="mb-3 flex min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-danger bg-danger-soft px-4 py-6 text-center"
         >
-          <Icon name="Upload" size={18} className="text-[#C8485E]" />
-          <span className="text-xs font-medium text-[#C8485E]">
-            {uploading ? "Uploading…" : "Upload highlight image"}
+          <Icon name="Upload" size={18} className="text-danger" />
+          <span className="text-xs font-medium text-danger">
+            {uploading ? "Uploadingâ€¦" : "Upload highlight image"}
           </span>
         </button>
       )}
@@ -324,14 +325,14 @@ function PackageHighlightCard({
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="mb-3 px-3 py-1.5 text-xs font-semibold text-[#C8485E] bg-[#FFF0F3] border border-[#F4C8D0] rounded-[8px]"
+          className="mb-3 px-3 py-1.5 text-xs font-semibold text-danger bg-danger-soft border border-danger rounded-[8px]"
         >
-          {uploading ? "Uploading…" : "Replace image"}
+          {uploading ? "Uploadingâ€¦" : "Replace image"}
         </Button>
       ) : null}
       <div className="space-y-3">
         <div>
-          <Label htmlFor={`highlight-alt-${highlight.id}`} className="mb-1 block text-xs font-medium text-gray-700">
+          <Label htmlFor={`highlight-alt-${highlight.id}`} className="mb-1 block text-xs font-medium text-ink-soft">
             Alt text
           </Label>
           <Input
@@ -340,14 +341,14 @@ function PackageHighlightCard({
             value={highlight.altText ?? ""}
             onChange={(event) => onChange({ altText: event.target.value })}
             placeholder="Describe the photo for screen readers"
-            className="h-9 w-full rounded-[8px] border border-[#E5E7EB] bg-white px-3 text-xs"
+            className="h-9 w-full rounded-[8px] border border-line bg-surface px-3 text-xs"
           />
-          <p className="mt-1 text-[11px] text-gray-400">Hidden on the page. Used for accessibility.</p>
+          <p className="mt-1 text-[10.5px] text-ink-subtle">Hidden on the page. Used for accessibility.</p>
         </div>
         <div>
           <Label
             htmlFor={`highlight-description-${highlight.id}`}
-            className="mb-1 block text-xs font-medium text-gray-700"
+            className="mb-1 block text-xs font-medium text-ink-soft"
           >
             Short description
           </Label>
@@ -358,9 +359,9 @@ function PackageHighlightCard({
             onChange={(event) => onChange({ description: event.target.value })}
             placeholder="The line visitors read under this photo"
             maxLength={180}
-            className="h-9 w-full rounded-[8px] border border-[#E5E7EB] bg-white px-3 text-xs"
+            className="h-9 w-full rounded-[8px] border border-line bg-surface px-3 text-xs"
           />
-          <p className="mt-1 text-[11px] text-gray-400">Shown under the photo. Separate from the alt text.</p>
+          <p className="mt-1 text-[10.5px] text-ink-subtle">Shown under the photo. Separate from the alt text.</p>
         </div>
       </div>
     </div>
@@ -370,17 +371,17 @@ function PackageHighlightCard({
 function HighlightsWebsitePreview({ highlights }: { highlights: PackageHighlight[] }) {
   const visible = highlights.filter((item) => item.url?.trim() || item.description?.trim());
   return (
-    <div className="mt-4 overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-white">
-      <div className="bg-[#F8F4EC] px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#8A6A22]">
+    <div className="mt-4 overflow-hidden rounded-[16px] border border-line bg-surface">
+      <div className="bg-brand-soft px-4 py-2 text-[10.5px] font-semibold uppercase tracking-wide text-brand-ink">
         Client-facing website preview
       </div>
-      <p className="border-b border-[#E5E7EB] px-4 py-2 text-xs text-gray-500">
+      <p className="border-b border-line px-4 py-2 text-xs text-ink-muted">
         Tour highlights on the package page. Visitors see the photo and the short description. Alt text stays hidden.
       </p>
       <div className="px-5 py-5">
-        <h3 className="text-2xl font-semibold leading-tight text-[#1A2433]">Tour highlights</h3>
+        <h3 className="text-2xl font-semibold leading-tight text-ink">Tour highlights</h3>
         {visible.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-400">
+          <p className="mt-3 text-sm text-ink-subtle">
             Add an image or short description to see the cards here.
           </p>
         ) : (
@@ -388,9 +389,9 @@ function HighlightsWebsitePreview({ highlights }: { highlights: PackageHighlight
             {visible.map((item, index) => (
               <article
                 key={item.id}
-                className="flex h-full flex-col overflow-hidden rounded-[10px] border border-[#E8EBF0] bg-white shadow-[0_2px_8px_rgba(16,24,40,0.06)]"
+                className="flex h-full flex-col overflow-hidden rounded-[10px] border border-line bg-surface shadow-[0_2px_8px_rgba(16,24,40,0.06)]"
               >
-                <div className="aspect-[3/2] bg-[#F7F8FA]">
+                <div className="aspect-[3/2] bg-surface-muted">
                   {item.url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -399,12 +400,12 @@ function HighlightsWebsitePreview({ highlights }: { highlights: PackageHighlight
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center px-3 text-center text-[11px] text-gray-400">
+                    <div className="flex h-full items-center justify-center px-3 text-center text-[10.5px] text-ink-subtle">
                       Image not uploaded yet
                     </div>
                   )}
                 </div>
-                <p className="px-3 py-3 text-sm leading-snug text-[#1A2433]">
+                <p className="px-3 py-3 text-sm leading-snug text-ink">
                   {item.description?.trim() || "Short description appears here"}
                 </p>
               </article>
@@ -419,23 +420,23 @@ function HighlightsWebsitePreview({ highlights }: { highlights: PackageHighlight
 function WhyChooseWebsitePreview({ html }: { html: string }) {
   const empty = !html.replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").trim();
   return (
-    <div className="mt-4 overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-white">
-      <div className="bg-[#F8F4EC] px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#8A6A22]">
+    <div className="mt-4 overflow-hidden rounded-[16px] border border-line bg-surface">
+      <div className="bg-brand-soft px-4 py-2 text-[10.5px] font-semibold uppercase tracking-wide text-brand-ink">
         Client-facing website preview
       </div>
-      <p className="border-b border-[#E5E7EB] px-4 py-2 text-xs text-gray-500">
+      <p className="border-b border-line px-4 py-2 text-xs text-ink-muted">
         This is the Why choose this package block on the public package page. Main, divider, and detail lists keep the same marks.
       </p>
-      <div className="border-b border-[#E8EBF0] px-6 py-6">
-        <h3 className="text-[1.65rem] font-semibold leading-tight text-[#1A2433]">Why choose this package</h3>
+      <div className="border-b border-line px-6 py-6">
+        <h3 className="text-[1.65rem] font-semibold leading-tight text-ink">Why choose this package</h3>
         {empty ? (
-          <p className="mt-4 text-base leading-7 text-[#667085]">
+          <p className="mt-4 text-base leading-7 text-ink-muted">
             Write the reasons above. They appear in this block, under the heading, on the package page.
           </p>
         ) : (
           <div
             className="pkg-editor-content pkg-site-prose mt-4"
-            dangerouslySetInnerHTML={{ __html: html }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(html) }}
           />
         )}
       </div>
@@ -612,26 +613,26 @@ export default function MediaFrontendForm({
   };
 
   const inputClass =
-    "w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
-  const labelClass = "block text-sm font-medium text-gray-700 mb-1.5";
+    "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
+  const labelClass = "block text-sm font-medium text-ink-soft mb-1.5";
   const mediaTags = ["Image source", "Alt text", "Hero image", "Mobile image"];
 
   return (
-    <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm animate-fade-in">
-      <div className="px-6 py-5 border-b border-[#E5E7EB]">
+    <div className="bg-surface rounded-lg border border-line animate-fade-in">
+      <div className="px-6 py-5 border-b border-line">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-[#1F2A44]">
+          <h2 className="text-lg font-semibold text-ink">
             Media & Front-End Display
           </h2>
           <Button
             type="button"
-            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#E5E7EB] text-gray-400 hover:bg-gray-300 hover:text-gray-500 transition-colors"
+            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-line text-ink-subtle hover:bg-gray-300 hover:text-ink-muted transition-colors"
             title="Centralize package marketing content and frontend assets"
           >
-            <span className="text-[11px] font-bold leading-none">i</span>
+            <span className="text-[10.5px] font-bold leading-none">i</span>
           </Button>
         </div>
-        <p className="text-sm text-gray-400 mt-1">
+        <p className="text-sm text-ink-subtle mt-1">
           Centralize package marketing content and frontend assets. Every image
           should include alt text at upload. CTA changes automatically based on
           price display.
@@ -639,14 +640,14 @@ export default function MediaFrontendForm({
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="p-6">
-        <div className="mb-6 p-5 rounded-[12px] bg-[#FFFDF5] border border-[#F0E4A8]">
+        <div className="mb-6 p-5 rounded-lg bg-brand-soft border border-brand">
           <div className="flex items-start gap-2.5 mb-3">
             <div className="mt-0.5 shrink-0">
-              <Icon name="Info" size={16} className="text-[#B48A2C]" />
+              <Icon name="Info" size={16} className="text-brand" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-[#6B5E1A] mb-1">Media guide</p>
-              <p className="text-sm text-[#6B5E1A] leading-relaxed">
+              <p className="text-sm font-semibold text-brand-ink mb-1">Media guide</p>
+              <p className="text-sm text-brand-ink leading-relaxed">
                 Use supplier-owned images, licensed images, or images with clear
                 permission. Do not upload images without a source. Alt text should
                 describe the image naturally for accessibility and SEO. Frontend
@@ -659,7 +660,7 @@ export default function MediaFrontendForm({
             {mediaTags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center px-3 py-1 text-xs font-medium text-[#9E7D2A] border border-[#D4A83C] rounded-full"
+                className="inline-flex items-center px-3 py-1 text-xs font-medium text-brand border border-brand rounded-full"
               >
                 {tag}
               </span>
@@ -699,10 +700,10 @@ export default function MediaFrontendForm({
 
         <div className="mb-8">
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-[#1F2A44]">
+            <h3 className="text-sm font-semibold text-ink">
               Package highlights upload
             </h3>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-ink-subtle mt-1">
               Keep about {PACKAGE_HIGHLIGHT_LIMIT} highlights. Each one has its own image,
               alt text, and a separate short description. The website shows these as Tour highlight cards.
               Marketing banners and promotional assets are a different upload, below.
@@ -740,10 +741,10 @@ export default function MediaFrontendForm({
 
         <div className="mb-8">
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-[#1F2A44]">
+            <h3 className="text-sm font-semibold text-ink">
               Marketing banners and promotional assets
             </h3>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-ink-subtle mt-1">
               Marketing banners are wide campaign and page banners. Promotional assets
               are offer creatives and overlays. Neither of these is a Tour highlight card.
             </p>
@@ -839,7 +840,7 @@ export default function MediaFrontendForm({
             <Input
               id="whatsappLink"
               type="text"
-              className={`${inputClass} text-gray-400 bg-[#F8F9FB] font-mono text-xs`}
+              className={`${inputClass} text-ink-subtle bg-surface-muted font-mono text-xs`}
               value={
                 whatsappNumber
                   ? `https://wa.me/${whatsappNumber.replace(/\D/g, "")}`
@@ -850,12 +851,12 @@ export default function MediaFrontendForm({
           </div>
         </div>
 
-        <div className="border-t border-[#E5E7EB] my-6" />
+        <div className="border-t border-line my-6" />
 
         <div className="mb-6">
           <PackageRichTextEditor
             label="Why choose this package"
-            caption="Use Main Bullet (•), Divider Style (/), or Detail Style (–) so highlights read clearly on the frontend."
+            caption="Use Main Bullet (â€¢), Divider Style (/), or Detail Style (â€“) so highlights read clearly on the frontend."
             placeholder="Write reasons why customers should choose this package..."
             value={whyChooseThisPackage}
             onChange={setWhyChooseThisPackage}
@@ -863,13 +864,13 @@ export default function MediaFrontendForm({
           <WhyChooseWebsitePreview html={whyChooseThisPackage} />
         </div>
 
-        <div className="mt-8 pt-5 border-t border-[#E5E7EB] flex items-center justify-between flex-wrap gap-3">
+        <div className="mt-8 pt-5 border-t border-line flex items-center justify-between flex-wrap gap-3">
           <Button type="button" onClick={onPrevious} className={stepPreviousButtonClass}>
             <Icon name="ChevronLeft" size={16} />
             Previous
           </Button>
 
-          <p className="text-xs text-gray-400 text-center flex-1">
+          <p className="text-xs text-ink-subtle text-center flex-1">
             Save as you go. Incomplete sections stay as draft.
           </p>
 

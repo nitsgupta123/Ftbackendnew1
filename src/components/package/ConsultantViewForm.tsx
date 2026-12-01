@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "../ui/icons";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { ConsultantCrmPanels } from "@/components/packages/PackageConsultantBrief";
 import { mergeObjectionText } from "@/lib/package-content";
 import type { ConsultantViewData, PackageRecord } from "@/lib/package-types";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 
 interface ConsultantViewFormProps extends StepFormBaseProps {
@@ -43,8 +43,8 @@ const FIELDS: FieldConfig[] = [
   },
   {
     label: "Common objections and suggested responses",
-    placeholder: "Write the objection and the response you want consultants to use...",
-    hint: "Objections and the suggested responses go in this one box.",
+    placeholder: "Write the objection, then the response consultants should use underneath it. One pair per block.",
+    hint: "Combined field. Objections and the recommended responses live together so nothing gets mismatched.",
     stateKey: "commonObjections",
     wide: true,
   },
@@ -90,6 +90,7 @@ function readValues(data?: ConsultantViewData | null): Record<string, string> {
   for (const field of FIELDS) {
     values[field.stateKey] = data?.[field.stateKey] ?? "";
   }
+  // Objections and responses are now one field; legacy rows are merged on read.
   values.commonObjections = mergeObjectionText(data);
   return values;
 }
@@ -108,15 +109,17 @@ function ConsultantFieldCard({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6">
-      <Label className="block text-sm font-bold text-[#1F2A44] mb-1">{label}</Label>
-      {hint && <p className="mb-3 text-xs text-gray-500">{hint}</p>}
+    <div className="bg-surface rounded-lg border border-line p-6">
+      <Label className="block text-sm font-bold text-ink mb-1">{label}</Label>
+      {hint && <p className="mb-3 text-xs text-ink-muted">{hint}</p>}
       {!hint && <div className="mb-3" />}
-      <Textarea
-        placeholder={placeholder}
+      <BlogRichTextEditor
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full min-h-[140px] px-4 py-3 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-all duration-200 hover:border-gray-300 resize-y"
+        onChange={onChange}
+        placeholder={placeholder}
+        defaultHeight={140}
+        minHeight={120}
+        maxHeight={480}
       />
     </div>
   );
@@ -140,15 +143,15 @@ export default function ConsultantViewForm({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 pt-6 pb-5">
-        <h2 className="text-lg font-bold text-[#1F2A44]">Consultant View</h2>
-        <p className="text-sm text-gray-400 mt-1.5 max-w-3xl leading-relaxed">
+      <div className="bg-surface rounded-lg border border-line px-6 pt-6 pb-5">
+        <h2 className="text-lg font-bold text-ink">Consultant View</h2>
+        <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
           Internal sales notes shown to consultants only. Consultants have read-only
           access to supplier documents and package details.
         </p>
       </div>
 
-      <div className="rounded-[12px] border border-[#FCD34D] bg-[#FFFBEB] px-5 py-4 text-sm text-[#92400E] leading-relaxed">
+      <div className="rounded-lg border border-brand/30 bg-brand-soft px-5 py-4 text-sm text-brand-ink leading-relaxed">
         Consultants can view the supplier brochure, Internal Supplier Notes, package
         pricing, itinerary, hotels, inclusions, exclusions, Important Notes, and booking
         policies. They cannot edit those records.
@@ -180,18 +183,19 @@ export default function ConsultantViewForm({
 
       <ConsultantCrmPanels pkg={packageRecord ?? null} />
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button type="button" onClick={onPrevious} className={stepPreviousButtonClass}>
           <Icon name="ChevronLeft" size={16} />
           Previous
         </Button>
-        <p className="text-xs text-gray-400 flex-1 text-center">Incomplete sections stay as draft.</p>
+        <p className="text-xs text-ink-subtle flex-1 text-center">Incomplete sections stay as draft.</p>
         <Button
           type="button"
           onClick={() =>
             onNext({
               ...(formValues as ConsultantViewData),
-              suggestedResponse: undefined,
+              // Objections and responses are stored together in commonObjections now.
+              suggestedResponse: "",
             })
           }
           disabled={isSaving}

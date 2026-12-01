@@ -15,7 +15,7 @@ export function getDbConfig() {
     port: Number(process.env.DB_PORT ?? 3306),
     user: process.env.DB_USER ?? "root",
     password: process.env.DB_PASSWORD ?? "",
-    database: process.env.DB_NAME ?? "fz",
+    database: process.env.DB_NAME ?? "fayyaz_new",
   };
 }
 
@@ -91,7 +91,9 @@ export async function query<T = mysql.RowDataPacket[]>(
   const connection = await pool.getConnection();
   try {
     await connection.query(`SET time_zone = '${DB_TIME_ZONE}'`);
-    const [rows] = await connection.execute(sql, params);
+    // Use text-protocol query(), not execute(). Prepared statements reject
+    // LIMIT/OFFSET placeholders on this MySQL build (ER_WRONG_ARGUMENTS / 1210).
+    const [rows] = await connection.query(sql, params);
     return rows as T;
   } finally {
     connection.release();

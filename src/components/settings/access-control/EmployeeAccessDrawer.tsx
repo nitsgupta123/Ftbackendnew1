@@ -64,12 +64,12 @@ export default function EmployeeAccessDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/20">
-      <div className="flex h-full w-full max-w-full flex-col bg-white shadow-2xl border-l border-[#E5E7EB] sm:max-w-2xl">
-        <div className="shrink-0 z-30 border-b border-[#E8ECF0] bg-white px-5 py-4 shadow-sm">
+      <div className="flex h-full w-full max-w-full flex-col bg-surface shadow-2xl border-l border-line sm:max-w-2xl">
+        <div className="shrink-0 z-30 border-b border-line bg-surface px-5 py-4 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-lg font-semibold text-[#1F2A44]">Manage Access</h3>
-              <p className="text-sm text-gray-500 mt-1 break-words">
+              <h3 className="text-lg font-semibold text-ink">Manage Access</h3>
+              <p className="text-sm text-ink-muted mt-1 break-words">
                 Employee Name: {employee.fullName} | Designation:{" "}
                 {employeeProfiles[employee.id]?.designation ?? "—"} | Department:{" "}
                 {employeeProfiles[employee.id]?.department ?? "—"} | Assigned Role:{" "}
@@ -81,47 +81,47 @@ export default function EmployeeAccessDrawer({
             </Button>
           </div>
           {isConsultantRole(employee.role) && (
-            <div className="mt-2 rounded-md border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+            <div className="mt-2 rounded-md border border-brand/30 bg-brand-soft px-3 py-2 text-xs text-brand-ink">
               Consultants have read-only access to supplier documents and package details.
               View stays on. Edit, create, delete, and approve stay off.
             </div>
           )}
           {selectedEmployeeHasOverrides && (
-            <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <div className="mt-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-amber-800">
               Warning: Individual permissions differ from assigned role defaults.
             </div>
           )}
           {loading && (
-            <div className="mt-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+            <div className="mt-2 rounded-md border border-line bg-surface-muted px-3 py-2 text-xs text-ink-soft">
               Loading employee permissions...
             </div>
           )}
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-5">
-          <div className="rounded-xl border border-[#E8ECF0] bg-white">
+          <div className="rounded-xl border border-line bg-surface">
             <table className="w-full min-w-[760px] border-separate border-spacing-0 text-sm">
               <thead className="sticky top-0 z-20">
-                <tr className="text-left text-xs uppercase tracking-wide text-gray-500">
-                  <th className="border-b border-[#E8ECF0] bg-[#FAFBFC] px-3 py-2.5 font-semibold">
+                <tr className="text-left text-xs uppercase tracking-wide text-ink-muted">
+                  <th className="border-b border-line bg-surface-muted px-3 py-2.5 font-semibold">
                     Module
                   </th>
-                  <th className="border-b border-[#E8ECF0] bg-[#FAFBFC] px-3 py-2.5 text-center font-semibold">
+                  <th className="border-b border-line bg-surface-muted px-3 py-2.5 text-center font-semibold">
                     View
                   </th>
-                  <th className="border-b border-[#E8ECF0] bg-[#FAFBFC] px-3 py-2.5 text-center font-semibold">
+                  <th className="border-b border-line bg-surface-muted px-3 py-2.5 text-center font-semibold">
                     Create
                   </th>
-                  <th className="border-b border-[#E8ECF0] bg-[#FAFBFC] px-3 py-2.5 text-center font-semibold">
+                  <th className="border-b border-line bg-surface-muted px-3 py-2.5 text-center font-semibold">
                     Edit
                   </th>
-                  <th className="border-b border-[#E8ECF0] bg-[#FAFBFC] px-3 py-2.5 text-center font-semibold">
+                  <th className="border-b border-line bg-surface-muted px-3 py-2.5 text-center font-semibold">
                     Delete
                   </th>
-                  <th className="border-b border-[#E8ECF0] bg-[#FAFBFC] px-3 py-2.5 text-center font-semibold">
+                  <th className="border-b border-line bg-surface-muted px-3 py-2.5 text-center font-semibold">
                     Approve
                   </th>
-                  <th className="border-b border-[#E8ECF0] bg-[#FAFBFC] px-3 py-2.5 font-semibold">
+                  <th className="border-b border-line bg-surface-muted px-3 py-2.5 font-semibold">
                     Source
                   </th>
                 </tr>
@@ -131,7 +131,7 @@ export default function EmployeeAccessDrawer({
                   <tr key={`${group.group}-title`}>
                     <td
                       colSpan={7}
-                      className="border-b border-[#E8ECF0] bg-[#F3F5F7] px-3 py-2 text-sm font-semibold text-[#1F2A44]"
+                      className="border-b border-line bg-surface-muted px-3 py-2 text-sm font-semibold text-ink"
                     >
                       {group.title}
                     </td>
@@ -150,8 +150,8 @@ export default function EmployeeAccessDrawer({
                     const consultantCrmViewLocked =
                       isConsultantRole(employee.role) && mod.key === "consultant_view";
                     return (
-                      <tr key={`${employee.id}-${mod.key}`} className="bg-white">
-                        <td className="border-b border-[#EEF1F4] px-3 py-2 font-medium text-[#1F2A44]">
+                      <tr key={`${employee.id}-${mod.key}`} className="bg-surface">
+                        <td className="border-b border-line px-3 py-2 font-medium text-ink">
                           {mod.label}
                         </td>
                         {(
@@ -159,7 +159,7 @@ export default function EmployeeAccessDrawer({
                         ).map((field) => (
                           <td
                             key={field}
-                            className="border-b border-[#EEF1F4] px-3 py-2 text-center"
+                            className="border-b border-line px-3 py-2 text-center"
                           >
                             <div className="inline-flex">
                               <Switch
@@ -178,7 +178,7 @@ export default function EmployeeAccessDrawer({
                                 onCheckedChange={(checked) =>
                                   onTogglePermission(mod.key, field, checked)
                                 }
-                                className="data-checked:bg-[#A68231]"
+                                className="data-checked:bg-brand"
                                 aria-label={
                                   consultantLocked
                                     ? `${mod.label} is view only for consultants`
@@ -190,12 +190,12 @@ export default function EmployeeAccessDrawer({
                             </div>
                           </td>
                         ))}
-                        <td className="border-b border-[#EEF1F4] px-3 py-2 text-xs">
+                        <td className="border-b border-line px-3 py-2 text-xs">
                           <span
                             className={`rounded-full px-2 py-0.5 ${
                               isCustom
-                                ? "bg-[#FFF1CC] text-[#7A6226]"
-                                : "bg-gray-100 text-gray-600"
+                                ? "bg-warning-soft text-brand-ink"
+                                : "bg-surface-muted text-ink-soft"
                             }`}
                           >
                             {isCustom ? "Custom Permission" : "Inherited from Role"}
@@ -210,7 +210,7 @@ export default function EmployeeAccessDrawer({
           </div>
         </div>
 
-        <div className="shrink-0 z-30 border-t border-[#E8ECF0] bg-white px-5 py-4 flex flex-col-reverse items-stretch justify-between gap-2 sm:flex-row sm:items-center">
+        <div className="shrink-0 z-30 border-t border-line bg-surface px-5 py-4 flex flex-col-reverse items-stretch justify-between gap-2 sm:flex-row sm:items-center">
           <Button
             type="button"
             variant="outline"
@@ -221,7 +221,7 @@ export default function EmployeeAccessDrawer({
           </Button>
           <Button
             type="button"
-            className="bg-[#A68231] text-white hover:opacity-90"
+            className="bg-brand text-white hover:opacity-90"
             onClick={onSave}
             disabled={controlsDisabled}
           >

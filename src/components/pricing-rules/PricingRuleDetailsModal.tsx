@@ -14,8 +14,8 @@ interface PricingRuleDetailsModalProps {
 function DetailItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs font-medium text-gray-500 uppercase">{label}</dt>
-      <dd className="mt-0.5 text-gray-900">{value}</dd>
+      <dt className="text-xs font-medium text-ink-muted uppercase">{label}</dt>
+      <dd className="mt-0.5 text-ink">{value}</dd>
     </div>
   );
 }
@@ -46,18 +46,18 @@ export default function PricingRuleDetailsModal({
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl border border-[#E5E7EB]">
-        <div className="sticky top-0 flex items-center justify-between px-6 py-4 border-b border-[#E5E7EB] bg-white rounded-t-2xl">
+      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface rounded-xl shadow-xl border border-line">
+        <div className="sticky top-0 flex items-center justify-between px-6 py-4 border-b border-line bg-surface rounded-t-2xl">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">{rule.name}</h2>
+            <h2 className="text-lg font-bold text-ink">{rule.name}</h2>
             {rule.is_default && (
-              <span className="text-xs font-medium text-[#B48A2C]">Default rule</span>
+              <span className="text-xs font-medium text-brand">Default rule</span>
             )}
           </div>
-          <Button
+          <Button variant="outline"
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+            className="p-1 rounded-lg text-ink-subtle hover:text-ink-soft hover:bg-surface-muted"
           >
             <Icon name="X" size={20} />
           </Button>
@@ -66,13 +66,13 @@ export default function PricingRuleDetailsModal({
         <div className="p-6 space-y-5">
           {rule.description && (
             <div>
-              <h3 className="text-xs font-medium text-gray-500 uppercase mb-1">Description</h3>
-              <p className="text-sm text-gray-700 leading-relaxed">{rule.description}</p>
+              <h3 className="text-xs font-medium text-ink-muted uppercase mb-1">Description</h3>
+              <p className="text-sm text-ink-soft leading-relaxed">{rule.description}</p>
             </div>
           )}
 
           <div>
-            <h3 className="text-sm font-bold text-[#1F2A44] mb-3">Scope</h3>
+            <h3 className="text-sm font-bold text-ink mb-3">Scope</h3>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <DetailItem label="Scope type" value={rule.scope_type.replace("_", " ")} />
               <DetailItem label="Scope value" value={rule.scope_value ?? "—"} />
@@ -80,7 +80,7 @@ export default function PricingRuleDetailsModal({
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-[#1F2A44] mb-3">Exchange Rate</h3>
+            <h3 className="text-sm font-bold text-ink mb-3">Exchange Rate</h3>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <DetailItem label="Currencies" value={currencies} />
               <DetailItem label="Rate type" value={rule.exchange_rate_type} />
@@ -98,7 +98,7 @@ export default function PricingRuleDetailsModal({
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-[#1F2A44] mb-3">Markup</h3>
+            <h3 className="text-sm font-bold text-ink mb-3">Markup</h3>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <DetailItem label="Markup type" value={rule.markup_type} />
               <DetailItem label="Markup value" value={markup} />
@@ -114,7 +114,7 @@ export default function PricingRuleDetailsModal({
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-[#1F2A44] mb-3">Finance Approval</h3>
+            <h3 className="text-sm font-bold text-ink mb-3">Finance Approval</h3>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <DetailItem
                 label="Required"
@@ -131,7 +131,7 @@ export default function PricingRuleDetailsModal({
             </dl>
           </div>
 
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm border-t border-[#E5E7EB] pt-4">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm border-t border-line pt-4">
             <DetailItem label="Status" value={rule.status} />
             <DetailItem label="Display order" value={String(rule.display_order)} />
             <DetailItem label="Created by" value={rule.created_by ?? "—"} />
@@ -143,7 +143,7 @@ export default function PricingRuleDetailsModal({
               <Button
                 type="button"
                 onClick={() => onEdit(rule)}
-                className="h-10 px-4 text-sm font-semibold text-white bg-[#B48A2C] rounded-xl hover:bg-[#B48A2C]/90"
+                className="h-10 px-4 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand/90"
               >
                 Edit Rule
               </Button>

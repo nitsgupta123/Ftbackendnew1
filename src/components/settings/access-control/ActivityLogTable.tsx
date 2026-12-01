@@ -40,19 +40,19 @@ export default function ActivityLogTable({ activityLog }: ActivityLogTableProps)
   }, [activityLog, actorFilter, search]);
 
   return (
-    <div className="mx-5 mb-5 rounded-xl border border-[#E8ECF0] overflow-hidden bg-white shadow-sm">
+    <div className="mx-5 mb-5 rounded-xl border border-line overflow-hidden bg-surface">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full px-4 py-3 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white text-left flex items-center justify-between gap-3"
+        className="w-full px-4 py-3 border-b border-line bg-surface text-left flex items-center justify-between gap-3"
       >
         <div>
-          <h3 className="text-sm font-semibold text-[#1F2A44]">Activity Log</h3>
-          <p className="text-xs text-gray-500 mt-1">
+          <h3 className="text-sm font-semibold text-ink">Activity Log</h3>
+          <p className="text-xs text-ink-muted mt-1">
             Tracks permission and role changes made by Owner/Super Admin.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A68231]">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
           {open ? "Hide Logs" : "Show Logs"}
           <Icon name={open ? "ChevronDown" : "ChevronRight"} size={14} />
         </span>
@@ -60,18 +60,18 @@ export default function ActivityLogTable({ activityLog }: ActivityLogTableProps)
 
       {open && (
         <>
-          <div className="px-4 py-3 border-b border-[#E8ECF0] bg-[#FAFBFC]">
+          <div className="px-4 py-3 border-b border-line bg-surface-muted">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search actor, employee, permission..."
-                className="h-10 border-[#E5E7EB]"
+                className="h-10 border-line"
               />
               <NativeSelect
                 value={actorFilter}
                 onChange={(e) => setActorFilter(e.target.value)}
-                className="h-10 border-[#E5E7EB]"
+                className="h-10 border-line"
               >
                 <option value="all">All</option>
                 {actorOptions
@@ -88,31 +88,31 @@ export default function ActivityLogTable({ activityLog }: ActivityLogTableProps)
           <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[900px] text-sm">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-[#E8ECF0] bg-[#FAFBFC]">
-                  <th className="sticky left-0 z-20 bg-[#FAFBFC] px-3 py-2">Who Changed</th>
+                <tr className="text-left text-xs uppercase tracking-wide text-ink-muted border-b border-line bg-surface-muted">
+                  <th className="sticky left-0 z-20 bg-surface-muted px-3 py-2">Who Changed</th>
                   <th className="px-3 py-2">Employee</th>
                   <th className="px-3 py-2">Permission Changed</th>
                   <th className="px-3 py-2">Previous Access</th>
                   <th className="px-3 py-2">New Access</th>
-                  <th className="sticky right-0 z-20 bg-[#FAFBFC] px-3 py-2">Date & Time</th>
+                  <th className="sticky right-0 z-20 bg-surface-muted px-3 py-2">Date & Time</th>
                 </tr>
               </thead>
               <tbody>
                 {(filteredLogs.length ? filteredLogs : []).slice(0, 200).map((entry) => (
-                  <tr key={entry.id} className="border-b border-[#EEF1F4]">
-                    <td className="sticky left-0 z-10 bg-white px-3 py-2">{entry.actor}</td>
+                  <tr key={entry.id} className="border-b border-line">
+                    <td className="sticky left-0 z-10 bg-surface px-3 py-2">{entry.actor}</td>
                     <td className="px-3 py-2">{entry.employee}</td>
                     <td className="px-3 py-2">{entry.permission}</td>
-                    <td className="px-3 py-2 text-gray-600">{entry.previousAccess}</td>
-                    <td className="px-3 py-2 text-gray-600">{entry.newAccess}</td>
-                    <td className="sticky right-0 z-10 bg-white px-3 py-2 text-gray-600">
+                    <td className="px-3 py-2 text-ink-soft">{entry.previousAccess}</td>
+                    <td className="px-3 py-2 text-ink-soft">{entry.newAccess}</td>
+                    <td className="sticky right-0 z-10 bg-surface px-3 py-2 text-ink-soft">
                       {formatPackageDateTime(entry.createdAt)}
                     </td>
                   </tr>
                 ))}
                 {filteredLogs.length === 0 && (
                   <tr>
-                    <td className="px-3 py-4 text-sm text-gray-500" colSpan={6}>
+                    <td className="px-3 py-4 text-sm text-ink-muted" colSpan={6}>
                       No log entries match current filters.
                     </td>
                   </tr>

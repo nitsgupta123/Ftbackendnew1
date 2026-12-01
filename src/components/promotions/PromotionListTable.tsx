@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/table";
 
 const STATUS_STYLES: Record<string, string> = {
-  active: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  inactive: "bg-gray-100 text-gray-600 ring-gray-500/10",
+  active: "bg-success-soft text-success ring-emerald-600/20",
+  inactive: "bg-surface-muted text-ink-soft ring-gray-500/10",
 };
 
 function formatWindow(
@@ -64,13 +64,13 @@ export default function PromotionListTable({
 }: PromotionListTableProps) {
   if (loading) {
     return (
-      <div className="p-12 text-center text-sm text-gray-500">Loading promotions…</div>
+      <div className="p-12 text-center text-sm text-ink-muted">Loading promotions…</div>
     );
   }
 
   if (!promotions.length) {
     return (
-      <div className="p-12 text-center text-sm text-gray-500">
+      <div className="p-12 text-center text-sm text-ink-muted">
         No promotions found. Create your first promotion to offer package discounts.
       </div>
     );
@@ -80,50 +80,50 @@ export default function PromotionListTable({
     <div className="overflow-x-auto">
       <Table className="w-full text-sm">
         <TableHeader>
-          <TableRow className="border-b border-[#E8ECF0] bg-[#FAFBFC] hover:bg-[#FAFBFC]">
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+          <TableRow className="border-b border-line bg-surface-muted hover:bg-surface-muted">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Promotion Title
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Booking window
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Travel window
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Discount Type
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Value
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Status
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
               Actions
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-[#F1F5F9]">
+        <TableBody className="divide-y divide-line">
           {promotions.map((promotion) => (
             <TableRow
               key={promotion.id}
-              className="group hover:bg-[#FFFCF7]/60 transition-colors"
+              className="group hover:bg-brand-soft/60 transition-colors"
             >
               <TableCell className="px-4 py-3.5">
-                <div className="font-semibold text-[#1F2A44]">{promotion.title}</div>
-                <div className="text-xs text-gray-400 mt-0.5">{packageCountLabel(promotion)}</div>
+                <div className="font-semibold text-ink">{promotion.title}</div>
+                <div className="text-xs text-ink-subtle mt-0.5">{packageCountLabel(promotion)}</div>
               </TableCell>
-              <TableCell className="px-4 py-3.5 text-gray-600 whitespace-nowrap">
+              <TableCell className="px-4 py-3.5 text-ink-soft whitespace-nowrap">
                 {formatWindow(promotion.booking_from, promotion.booking_to, "Immediately", "No expiry")}
               </TableCell>
-              <TableCell className="px-4 py-3.5 text-gray-600 whitespace-nowrap">
+              <TableCell className="px-4 py-3.5 text-ink-soft whitespace-nowrap">
                 {formatWindow(promotion.travel_from, promotion.travel_to, "Any date", "Any date")}
               </TableCell>
-              <TableCell className="px-4 py-3.5 text-gray-600">
+              <TableCell className="px-4 py-3.5 text-ink-soft">
                 {formatDiscountType(promotion.discount_type)}
               </TableCell>
-              <TableCell className="px-4 py-3.5 font-semibold text-[#1F2A44]">
+              <TableCell className="px-4 py-3.5 font-semibold text-ink">
                 {formatValue(promotion)}
               </TableCell>
               <TableCell className="px-4 py-3.5">
@@ -141,7 +141,7 @@ export default function PromotionListTable({
                     type="button"
                     variant="ghost"
                     onClick={() => onEdit(promotion)}
-                    className="inline-flex items-center justify-center size-8 rounded-lg text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 transition-colors"
+                    className="inline-flex items-center justify-center size-8 rounded-lg text-brand hover:bg-brand-soft hover:border-brand/30 transition-colors"
                     title="Edit"
                   >
                     <Icon name="Pencil" size={16} />
@@ -150,7 +150,7 @@ export default function PromotionListTable({
                     type="button"
                     variant="ghost"
                     onClick={() => onToggleStatus(promotion)}
-                    className="inline-flex items-center justify-center size-8 rounded-lg text-[#EA580C] hover:bg-orange-50 transition-colors"
+                    className="inline-flex items-center justify-center size-8 rounded-lg text-warning hover:bg-orange-50 transition-colors"
                     title={promotion.status === "active" ? "Deactivate" : "Activate"}
                   >
                     <Icon name="Power" size={16} />
@@ -160,7 +160,7 @@ export default function PromotionListTable({
                       type="button"
                       variant="ghost"
                       onClick={() => onDelete(promotion)}
-                      className="inline-flex items-center justify-center size-8 rounded-lg text-[#DC2626] hover:bg-red-50 transition-colors"
+                      className="inline-flex items-center justify-center size-8 rounded-lg text-danger hover:bg-danger-soft transition-colors"
                       title="Delete"
                     >
                       <Icon name="Trash2" size={16} />

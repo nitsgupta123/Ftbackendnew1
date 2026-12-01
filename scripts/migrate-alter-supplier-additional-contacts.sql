@@ -2,12 +2,12 @@
 -- Each entry: { "name": "...", "email": "...", "contact_number": "..." }
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 SET @has_additional_contacts := (
   SELECT COUNT(*)
   FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = 'fz'
+  WHERE TABLE_SCHEMA = 'fayyaz_new'
     AND TABLE_NAME = 'suppliers'
     AND COLUMN_NAME = 'additional_contacts'
 );

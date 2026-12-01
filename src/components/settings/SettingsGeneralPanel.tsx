@@ -11,7 +11,7 @@ import type { UpdateAdminSettingsInput } from "@/lib/settings-types";
 import { formatPackageDateTime } from "@/lib/format-date";
 
 const fieldClass =
-  "h-10 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#A68231]/25 focus:border-[#A68231] transition-colors";
+  "h-10 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand transition-colors";
 
 const initialForm: UpdateAdminSettingsInput = {
   site_name: "",
@@ -127,12 +127,12 @@ export default function SettingsGeneralPanel() {
   );
 
   return (
-    <div className="rounded-2xl border border-[#E8ECF0] bg-white shadow-sm overflow-hidden">
-      <div className="px-5 py-4 border-b border-[#E8ECF0] bg-gradient-to-r from-[#FFFCF7] via-white to-white">
+    <div className="rounded-xl border border-line bg-surface overflow-hidden">
+      <div className="px-5 py-4 border-b border-line bg-surface">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-[#1F2A44]">General Settings</h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <h2 className="text-lg font-semibold text-ink">General Settings</h2>
+            <p className="text-sm text-ink-muted mt-1">
               Configure brand identity, contact details, homepage metadata, and system mode.
             </p>
           </div>
@@ -140,7 +140,7 @@ export default function SettingsGeneralPanel() {
             type="button"
             onClick={saveSettings}
             disabled={disabled}
-            className="h-10 rounded-lg px-4 bg-[#A68231] text-white hover:opacity-90"
+            className="h-10 rounded-lg px-4 bg-brand text-white hover:opacity-90"
           >
             {saving ? (
               <>
@@ -160,12 +160,12 @@ export default function SettingsGeneralPanel() {
       {(error || success) && (
         <div className="px-5 pt-4">
           {error && (
-            <div className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="rounded-lg border border-red-100 bg-danger-soft px-4 py-3 text-sm text-danger">
               {error}
             </div>
           )}
           {success && (
-            <div className="rounded-lg border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-700">
+            <div className="rounded-lg border border-green-100 bg-success-soft px-4 py-3 text-sm text-success">
               {success}
             </div>
           )}
@@ -174,7 +174,7 @@ export default function SettingsGeneralPanel() {
 
       <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Site Name</label>
+          <label className="text-sm font-medium text-ink-soft">Site Name</label>
           <Input
             value={form.site_name}
             onChange={(e) => updateField("site_name", e.target.value)}
@@ -184,7 +184,7 @@ export default function SettingsGeneralPanel() {
           />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Company Name</label>
+          <label className="text-sm font-medium text-ink-soft">Company Name</label>
           <Input
             value={form.company_name}
             onChange={(e) => updateField("company_name", e.target.value)}
@@ -194,7 +194,7 @@ export default function SettingsGeneralPanel() {
           />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Support Email</label>
+          <label className="text-sm font-medium text-ink-soft">Support Email</label>
           <Input
             type="email"
             value={form.support_email}
@@ -205,7 +205,7 @@ export default function SettingsGeneralPanel() {
           />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Support Phone</label>
+          <label className="text-sm font-medium text-ink-soft">Support Phone</label>
           <Input
             value={form.support_phone}
             onChange={(e) => updateField("support_phone", e.target.value)}
@@ -215,7 +215,7 @@ export default function SettingsGeneralPanel() {
           />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Timezone</label>
+          <label className="text-sm font-medium text-ink-soft">Timezone</label>
           <Input
             value={form.timezone}
             onChange={(e) => updateField("timezone", e.target.value)}
@@ -225,7 +225,7 @@ export default function SettingsGeneralPanel() {
           />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Homepage Title</label>
+          <label className="text-sm font-medium text-ink-soft">Homepage Title</label>
           <Input
             value={form.homepage_title}
             onChange={(e) => updateField("homepage_title", e.target.value)}
@@ -236,30 +236,30 @@ export default function SettingsGeneralPanel() {
         </div>
 
         <div className="space-y-2 lg:col-span-2">
-          <label className="text-sm font-medium text-gray-700">Office Address</label>
+          <label className="text-sm font-medium text-ink-soft">Office Address</label>
           <Textarea
             value={form.office_address}
             onChange={(e) => updateField("office_address", e.target.value)}
-            className="min-h-[90px] rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus-visible:ring-[#A68231]/25 focus-visible:border-[#A68231]"
+            className="min-h-[90px] rounded-lg border border-line bg-surface text-sm text-ink focus-visible:ring-brand/25 focus-visible:border-brand"
             disabled={disabled}
             placeholder="Enter office address..."
           />
         </div>
         <div className="space-y-2 lg:col-span-2">
-          <label className="text-sm font-medium text-gray-700">Homepage Description</label>
+          <label className="text-sm font-medium text-ink-soft">Homepage Description</label>
           <Textarea
             value={form.homepage_description}
             onChange={(e) => updateField("homepage_description", e.target.value)}
-            className="min-h-[110px] rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus-visible:ring-[#A68231]/25 focus-visible:border-[#A68231]"
+            className="min-h-[110px] rounded-lg border border-line bg-surface text-sm text-ink focus-visible:ring-brand/25 focus-visible:border-brand"
             disabled={disabled}
             placeholder="Describe your homepage meta description..."
           />
         </div>
 
-        <div className="lg:col-span-2 rounded-xl border border-[#E8ECF0] bg-[#FAFBFC] px-4 py-3 flex items-center justify-between gap-3">
+        <div className="lg:col-span-2 rounded-xl border border-line bg-surface-muted px-4 py-3 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-[#1F2A44]">Maintenance Mode</p>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-sm font-medium text-ink">Maintenance Mode</p>
+            <p className="text-xs text-ink-muted mt-1">
               Turn on to temporarily signal frontend maintenance windows.
             </p>
           </div>
@@ -271,39 +271,39 @@ export default function SettingsGeneralPanel() {
         </div>
 
         <div className="space-y-2 lg:col-span-2">
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-ink-soft">
             Supplier quote CC (management)
           </label>
           <Textarea
             value={form.quote_cc_emails}
             onChange={(e) => updateField("quote_cc_emails", e.target.value)}
-            className="min-h-[80px] rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus-visible:ring-[#A68231]/25 focus-visible:border-[#A68231]"
+            className="min-h-[80px] rounded-lg border border-line bg-surface text-sm text-ink focus-visible:ring-brand/25 focus-visible:border-brand"
             disabled={disabled}
             placeholder="ops@fayyaztravels.com, management@fayyaztravels.com"
           />
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-muted">
             These addresses are automatically CC’d on every outgoing supplier quote email.
             Separate with commas or new lines.
           </p>
         </div>
         <div className="space-y-2 lg:col-span-2">
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-ink-soft">
             Supplier quote BCC (management)
           </label>
           <Textarea
             value={form.quote_bcc_emails}
             onChange={(e) => updateField("quote_bcc_emails", e.target.value)}
-            className="min-h-[80px] rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 shadow-sm focus-visible:ring-[#A68231]/25 focus-visible:border-[#A68231]"
+            className="min-h-[80px] rounded-lg border border-line bg-surface text-sm text-ink focus-visible:ring-brand/25 focus-visible:border-brand"
             disabled={disabled}
             placeholder="audit@fayyaztravels.com"
           />
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-muted">
             These addresses are automatically BCC’d for quiet audit visibility on supplier quotes.
           </p>
         </div>
       </div>
 
-      <div className="px-5 py-3 border-t border-[#E8ECF0] bg-[#FAFBFC] text-xs text-gray-500">
+      <div className="px-5 py-3 border-t border-line bg-surface-muted text-xs text-ink-muted">
         {formattedUpdatedAt ? (
           <span>
             Last updated {formattedUpdatedAt}

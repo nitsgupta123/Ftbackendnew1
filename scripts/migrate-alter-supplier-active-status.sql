@@ -1,6 +1,6 @@
 -- Add "do_not_use" to suppliers Active Status ENUM
 
-USE fz;
+USE fayyaz_new;
 
 ALTER TABLE suppliers
   MODIFY COLUMN status ENUM('active', 'inactive', 'do_not_use')

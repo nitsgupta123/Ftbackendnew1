@@ -23,7 +23,7 @@ async function main() {
   try {
     console.log("Running init-db.sql...");
     await connection.query(sql);
-    console.log("Database 'fz' and 'add_package' table are ready.");
+    console.log("Database 'fayyaz_new' and 'add_package' table are ready.");
   } finally {
     await connection.end();
   }

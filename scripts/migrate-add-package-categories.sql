@@ -1,7 +1,7 @@
 -- Package Categories module — categories table + package mapping
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 CREATE TABLE IF NOT EXISTS package_categories (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

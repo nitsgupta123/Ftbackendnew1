@@ -132,11 +132,11 @@ export default function SalesAdsAssetsForm({
   );
   const [showConsultantPreview, setShowConsultantPreview] = useState(false);
 
-  const labelClass = "block text-sm font-bold text-[#1F2A44] mb-2";
+  const labelClass = "block text-sm font-bold text-ink mb-2";
   const textareaClass =
-    "w-full min-h-[140px] px-4 py-3 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors resize-y";
+    "w-full min-h-[140px] px-4 py-3 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors resize-y";
   const inputClass =
-    "w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+    "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
 
   const packageTitle =
     packageData?.package_title?.trim() ||
@@ -160,9 +160,9 @@ export default function SalesAdsAssetsForm({
   const handleGenerateAssets = () => {
     const durationBit = duration ? ` ${duration}` : "";
     const headlines = [
-      `Discover ${destination}${durationBit} — Flights, Hotels & Guided Tours Included`,
+      `Discover ${destination}${durationBit} â€” Flights, Hotels & Guided Tours Included`,
       `${packageTitle} | All-Inclusive Package ${price}`,
-      `Limited Seats — Book Your ${destination} Holiday Package Today`,
+      `Limited Seats â€” Book Your ${destination} Holiday Package Today`,
     ].join("\n");
 
     const caption =
@@ -170,7 +170,7 @@ export default function SalesAdsAssetsForm({
       `Perfect for families and first-time travellers. DM us or tap the link to enquire!\n${publicUrl}`;
 
     const shareMessage =
-      `Hi! We have a great ${packageTitle}${duration ? ` (${duration})` : ""} — flights, hotels, transfers & guided tours included. ` +
+      `Hi! We have a great ${packageTitle}${duration ? ` (${duration})` : ""} â€” flights, hotels, transfers & guided tours included. ` +
       `Would you like me to share the full itinerary and current price?\n${publicUrl}`;
 
     setGoogleAdHeadlines(headlines);
@@ -235,17 +235,17 @@ export default function SalesAdsAssetsForm({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6 space-y-6">
+      <div className="bg-surface rounded-lg border border-line p-6 space-y-6">
         <div>
-          <h2 className="text-lg font-bold text-[#1F2A44]">Sales & Ads Assets</h2>
-          <p className="text-sm text-gray-400 mt-1.5 max-w-3xl leading-relaxed">
+          <h2 className="text-lg font-bold text-ink">Sales & Ads Assets</h2>
+          <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
             This is separate from front-end display. Marketing or consultants can
             generate campaign assets from the package content once the core package
             is ready.
           </p>
         </div>
 
-        <div className="rounded-[12px] bg-[#F0FFF4] border border-[#9AE6B4] px-5 py-4">
+        <div className="rounded-lg bg-success-soft border border-success px-5 py-4">
           <p className="text-sm text-[#22543D] leading-relaxed">
             This section should generate from the package content, not make the
             package uploader do extra manual work. Click generate to create editable
@@ -258,23 +258,23 @@ export default function SalesAdsAssetsForm({
             <Button
               type="button"
               onClick={handleGenerateAssets}
-              className="h-11 px-5 text-sm font-semibold text-white bg-[#B48A2C] rounded-[12px] hover:bg-[#B48A2C]/90 transition-colors shadow-sm"
+              className="h-11 px-5 text-sm font-semibold text-white bg-brand rounded-lg hover:bg-brand/90 transition-colors shadow-sm"
             >
               Generate sales and ad assets
             </Button>
-            <Button
+            <Button variant="outline"
               type="button"
               onClick={handleCopyPackageLink}
-              className="h-11 px-5 text-sm font-semibold text-[#1F2A44] bg-white border border-[#E5E7EB] rounded-[12px] hover:bg-gray-50 transition-colors"
+              className="h-11 px-5 text-sm font-semibold text-ink bg-surface border border-line rounded-lg hover:bg-surface-muted transition-colors"
             >
               Copy package link
             </Button>
           </div>
           <div>
-            <Button
+            <Button variant="outline"
               type="button"
               onClick={handlePreviewConsultantCard}
-              className="h-11 px-5 text-sm font-semibold text-[#1F2A44] bg-white border border-[#E5E7EB] rounded-[12px] hover:bg-gray-50 transition-colors"
+              className="h-11 px-5 text-sm font-semibold text-ink bg-surface border border-line rounded-lg hover:bg-surface-muted transition-colors"
             >
               Preview consultant card
             </Button>
@@ -282,9 +282,9 @@ export default function SalesAdsAssetsForm({
         </div>
 
         {showConsultantPreview ? (
-          <div className="rounded-[12px] border border-[#E5E7EB] bg-[#F8FAFC] p-5 space-y-3">
+          <div className="rounded-lg border border-line bg-surface-muted p-5 space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-bold text-[#1F2A44]">Consultant card preview</h3>
+              <h3 className="text-sm font-bold text-ink">Consultant card preview</h3>
               <Button
                 type="button"
                 variant="outline"
@@ -294,10 +294,10 @@ export default function SalesAdsAssetsForm({
                 Close
               </Button>
             </div>
-            <p className="text-sm text-[#1F2A44] whitespace-pre-wrap leading-relaxed">
+            <p className="text-sm text-ink whitespace-pre-wrap leading-relaxed">
               {consultantShareMessage || "Generate assets first to preview the consultant message."}
             </p>
-            <p className="text-xs text-gray-500 break-all">{whatsappLink}</p>
+            <p className="text-xs text-ink-muted break-all">{whatsappLink}</p>
           </div>
         ) : null}
 
@@ -356,13 +356,13 @@ export default function SalesAdsAssetsForm({
         </div>
       </div>
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6">
-        <div className="rounded-[12px] border border-[#E5E7EB] p-5 space-y-4">
+      <div className="bg-surface rounded-lg border border-line p-6">
+        <div className="rounded-lg border border-line p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-[#1F2A44]">
+            <h3 className="text-sm font-bold text-ink">
               Generated sales image or card
             </h3>
-            <p className="text-sm text-gray-400 mt-1.5 max-w-2xl leading-relaxed">
+            <p className="text-sm text-ink-subtle mt-1.5 max-w-2xl leading-relaxed">
               Generated from hero image, package title, price label and CTA. Final
               design approval should sit with Marketing.
             </p>
@@ -371,7 +371,7 @@ export default function SalesAdsAssetsForm({
             <Button
               type="button"
               onClick={handleGenerateSalesCard}
-              className="h-11 px-5 text-sm font-semibold text-white bg-[#1F2A44] rounded-[12px] hover:bg-[#1F2A44]/90 transition-colors shadow-sm"
+              className="h-11 px-5 text-sm font-semibold btn-blue-2 rounded-lg transition-colors shadow-sm"
             >
               Generate sales card
             </Button>
@@ -380,7 +380,7 @@ export default function SalesAdsAssetsForm({
                 type="button"
                 variant="outline"
                 onClick={handleRemoveSalesCard}
-                className="h-11 px-5 text-sm font-semibold border-[#D1D5DB] text-gray-600 hover:text-red-600 hover:border-red-200"
+                className="h-11 px-5 text-sm font-semibold border-line-strong text-ink-soft hover:text-danger hover:border-danger/30"
               >
                 <Icon name="Trash2" size={16} />
                 Remove card
@@ -389,8 +389,8 @@ export default function SalesAdsAssetsForm({
           </div>
 
           {salesCardGeneratedAt ? (
-            <div className="overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-[#0F172A] max-w-md shadow-sm">
-              <div className="relative aspect-[16/10] bg-[#1E293B]">
+            <div className="overflow-hidden rounded-[16px] border border-line bg-navy max-w-md shadow-sm">
+              <div className="relative aspect-[16/10] bg-navy">
                 {previewImageSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -400,7 +400,7 @@ export default function SalesAdsAssetsForm({
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                    No package image yet — add a hero/card image in Media & Front-End
+                    No package image yet â€” add a hero/card image in Media & Front-End
                   </div>
                 )}
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-10">
@@ -408,35 +408,35 @@ export default function SalesAdsAssetsForm({
                     {salesCardTitle || packageTitle}
                   </p>
                   {duration ? (
-                    <p className="mt-1 text-xs text-white/80">{duration} · {destination}</p>
+                    <p className="mt-1 text-xs text-white/80">{duration} Â· {destination}</p>
                   ) : null}
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-3 bg-white px-4 py-3">
+              <div className="flex items-center justify-between gap-3 bg-surface px-4 py-3">
                 <div>
-                  <p className="text-[11px] uppercase tracking-wide text-gray-400">From</p>
-                  <p className="text-sm font-bold text-[#1F2A44]">{salesCardPrice || price}</p>
+                  <p className="text-[10.5px] uppercase tracking-wide text-ink-subtle">From</p>
+                  <p className="text-sm font-bold text-ink">{salesCardPrice || price}</p>
                 </div>
-                <span className="inline-flex h-9 items-center rounded-full bg-[#B48A2C] px-4 text-xs font-semibold text-white">
+                <span className="inline-flex h-9 items-center rounded-full bg-brand px-4 text-xs font-semibold text-white">
                   {salesCardCta || cta}
                 </span>
               </div>
             </div>
           ) : (
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-ink-subtle">
               Click Generate sales card to build a preview from this package.
             </p>
           )}
         </div>
       </div>
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button type="button" onClick={onPrevious} className={stepPreviousButtonClass}>
           <Icon name="ChevronLeft" size={16} />
           Previous
         </Button>
 
-        <p className="text-xs text-gray-400 flex-1 text-center">
+        <p className="text-xs text-ink-subtle flex-1 text-center">
           Incomplete sections stay as draft.
         </p>
 

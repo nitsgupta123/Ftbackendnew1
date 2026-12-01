@@ -10,7 +10,7 @@ import type {
   ListEnquiriesResult,
 } from "./enquiry-types";
 
-const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fz";
+const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fayyaz_new";
 
 const SORT_COLUMNS: Record<EnquirySortField, string> = {
   insert_date: "m.insert_date",

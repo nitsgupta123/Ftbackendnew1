@@ -1,3 +1,10 @@
+/** Result of a slug availability lookup (/api/pages|blogs/slug-availability). */
+export interface SlugAvailabilityResult {
+  slug: string;
+  available: boolean;
+  suggestion: string | null;
+}
+
 /** Convert display text to a URL-friendly slug. */
 export function slugify(text: string): string {
   return text

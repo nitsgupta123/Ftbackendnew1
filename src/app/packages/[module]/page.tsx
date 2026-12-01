@@ -159,7 +159,7 @@ export default function PackageModulePage({
     }, {
       label: "Not found"
     }]}>
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-8 text-center text-sm text-gray-500">
+        <div className="bg-surface rounded-xl border border-line p-8 text-center text-sm text-ink-muted">
           Package module not found.
         </div>
       </AdminShell>;
@@ -207,16 +207,16 @@ export default function PackageModulePage({
 
       {config.endpoint === "tbl-list" && <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
           <div className="relative flex-1 max-w-md">
-            <Icon name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <Icon name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
           
             <Input type="search" value={search} onChange={e => {
           setSearch(e.target.value);
           setPage(1);
-        }} placeholder="Search packages by name, slug, or ID..." className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]" />
+        }} placeholder="Search packages by name, slug, or ID..." className="w-full h-10 pl-9 pr-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand" />
           
           </div>
           <div className="flex items-center gap-2 sm:shrink-0">
-            <Label htmlFor="package-status" className="text-sm text-gray-500 whitespace-nowrap">
+            <Label htmlFor="package-status" className="text-sm text-ink-muted whitespace-nowrap">
               Status
             </Label>
             <NativeSelect id="package-status" value={statusFilter} onChange={e => {
@@ -226,27 +226,27 @@ export default function PackageModulePage({
           router.replace(packageAllPackagesHref(next), {
             scroll: false
           });
-        }} className="h-10 min-w-[150px] px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]">
+        }} className="h-10 min-w-[150px] px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
             
               {PACKAGE_STATUS_FILTER_OPTIONS.map(option => <option key={option.value} value={option.value}>
                   {option.label}
                 </option>)}
             </NativeSelect>
           </div>
-          {!loading && listPackagesForTable.length > 0 && <p className="text-xs text-gray-400 sm:ml-auto">
+          {!loading && listPackagesForTable.length > 0 && <p className="text-xs text-ink-subtle sm:ml-auto">
               Showing {pagedPackages.length} of {listPackagesForTable.length} packages
             </p>}
         </div>}
 
-      {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+      {error && <div className="mb-4 px-4 py-3 rounded-lg bg-danger-soft text-danger border border-red-100 text-sm">
           {error}
         </div>}
 
       {config.endpoint === "guide" && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {GUIDE_ITEMS.map(item => <div key={item.title} className="bg-white rounded-xl border border-[#E5E7EB] p-5 shadow-sm">
+          {GUIDE_ITEMS.map(item => <div key={item.title} className="bg-surface rounded-xl border border-line p-5">
           
-              <h3 className="text-base font-bold text-[#1F2A44]">{item.title}</h3>
-              <p className="text-sm text-gray-500 mt-2 leading-relaxed">{item.description}</p>
+              <h3 className="text-base font-bold text-ink">{item.title}</h3>
+              <p className="text-sm text-ink-muted mt-2 leading-relaxed">{item.description}</p>
             </div>)}
         </div>}
 
@@ -261,22 +261,22 @@ export default function PackageModulePage({
       {config.endpoint === "pricing-rules" && <PricingRulesPanel ref={pricingRulesRef} />}
 
       {(config.endpoint === "list" || config.endpoint === "tbl-list") && <>
-          {(config.endpoint === "list" && !loading && listPackagesForTable.length > 0) && <p className="mb-3 text-xs text-gray-400">
+          {(config.endpoint === "list" && !loading && listPackagesForTable.length > 0) && <p className="mb-3 text-xs text-ink-subtle">
               Showing {pagedPackages.length} of {listPackagesForTable.length} packages
             </p>}
           <PackageListTable packages={pagedPackages} loading={loading} showSupplier fullActions={config.endpoint === "tbl-list"} onPackageRemoved={removed => {
           setPackages(prev => prev.filter(pkg => !isSamePackageRecord(pkg, removed)));
         }} onPackageUpdated={updated => setPackages(prev => prev.map(pkg => isSamePackageRecord(pkg, updated) ? updated : pkg))} emptyMessage={config.endpoint === "tbl-list" && search.trim() ? `No packages match "${search.trim()}".` : config.endpoint === "tbl-list" && statusFilter !== "all" ? `No ${PACKAGE_STATUS_FILTER_OPTIONS.find(o => o.value === statusFilter)?.label.toLowerCase() ?? statusFilter} packages found.` : `No packages found for ${config.title.toLowerCase()}.`} />
-          {totalPages > 1 && <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#E8ECF0] bg-[#FAFBFC] px-4 py-3">
-              <span className="text-sm text-gray-500">
+          {totalPages > 1 && <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-muted px-4 py-3">
+              <span className="text-sm text-ink-muted">
                 Page {page} of {totalPages}
               </span>
               <div className="flex items-center gap-2">
-                <Button type="button" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)} className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 shadow-sm">
+                <Button type="button" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)} className="h-9 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink-soft hover:bg-surface-muted disabled:opacity-40">
                   <Icon name="ChevronLeft" size={16} className="mr-1" />
                   Previous
                 </Button>
-                <Button type="button" disabled={page >= totalPages || loading} onClick={() => setPage(p => p + 1)} className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 shadow-sm">
+                <Button type="button" disabled={page >= totalPages || loading} onClick={() => setPage(p => p + 1)} className="h-9 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink-soft hover:bg-surface-muted disabled:opacity-40">
                   Next
                   <Icon name="ChevronRight" size={16} className="ml-1" />
                 </Button>

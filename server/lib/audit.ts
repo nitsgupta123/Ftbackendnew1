@@ -1,21 +1,22 @@
-import type { FastifyRequest } from "fastify";
-import { auditContextFromHeader, AUDIT_USER_HEADER } from "../../src/lib/audit-context";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { requireSuperAdminRole } from "./access";
 
+/**
+ * Audit identity comes from the verified JWT only. The old
+ * `x-audit-user` header fallback let any caller forge the audit trail.
+ */
 export function getRequestAudit(request: FastifyRequest) {
-  if (request.user?.name) {
-    return { user: request.user.name };
-  }
-  return auditContextFromHeader(request.headers[AUDIT_USER_HEADER]);
+  const name = request.user?.name?.trim();
+  if (name) return { user: name };
+  const email = request.user?.email?.trim();
+  if (email) return { user: email };
+  return { user: "system" };
 }
 
+/** Super Admin check against the live database role (never a stale JWT role). */
 export async function requireSuperAdmin(
   request: FastifyRequest,
-  reply: { status: (code: number) => { send: (body: unknown) => unknown } }
+  reply: FastifyReply
 ) {
-  if (request.user?.role !== "super_admin") {
-    return reply.status(403).send({
-      error: "Forbidden",
-      message: "Only Super Admin can perform this action",
-    });
-  }
+  return requireSuperAdminRole(request, reply);
 }

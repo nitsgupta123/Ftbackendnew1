@@ -1,15 +1,14 @@
 -- Fayyaz Travels Admin — add_package wizard table linked to legacy tbl_packages
--- Database: fz
+-- Database: fayyaz_new
 
-CREATE DATABASE IF NOT EXISTS fz
+CREATE DATABASE IF NOT EXISTS fayyaz_new
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE fz;
+USE fayyaz_new;
 
-DROP TABLE IF EXISTS add_package;
-
-CREATE TABLE add_package (
+-- Idempotent: never drops data. Use scripts/migrate-add-add-package.sql for existing databases.
+CREATE TABLE IF NOT EXISTS add_package (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   package_id INT NOT NULL COMMENT 'FK -> tbl_packages.id',
 

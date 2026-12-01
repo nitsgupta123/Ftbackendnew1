@@ -68,7 +68,7 @@ export default function PackageDashboardPage() {
       />
 
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+        <div className="mb-4 px-4 py-3 rounded-lg bg-danger-soft text-danger border border-red-100 text-sm">
           {error}
           {error === "Unauthorized" ? (
             <> — please <a href="/login" className="underline font-medium">sign in again</a>.</>
@@ -87,7 +87,7 @@ export default function PackageDashboardPage() {
       </div>
 
       {!loading && packages.length > 0 && (
-        <p className="mb-3 text-xs text-gray-400">
+        <p className="mb-3 text-xs text-ink-subtle">
           Showing {pagedPackages.length} of {packages.length} packages
         </p>
       )}
@@ -100,8 +100,8 @@ export default function PackageDashboardPage() {
       />
 
       {totalPages > 1 && (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#E8ECF0] bg-[#FAFBFC] px-4 py-3">
-          <span className="text-sm text-gray-500">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-muted px-4 py-3">
+          <span className="text-sm text-ink-muted">
             Page {page} of {totalPages}
           </span>
           <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ export default function PackageDashboardPage() {
               type="button"
               disabled={page <= 1 || loading}
               onClick={() => setPage((p) => p - 1)}
-              className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 shadow-sm"
+              className="h-9 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink-soft hover:bg-surface-muted disabled:opacity-40"
             >
               <Icon name="ChevronLeft" size={16} className="mr-1" />
               Previous
@@ -118,7 +118,7 @@ export default function PackageDashboardPage() {
               type="button"
               disabled={page >= totalPages || loading}
               onClick={() => setPage((p) => p + 1)}
-              className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 shadow-sm"
+              className="h-9 px-3 rounded-lg border border-line bg-surface text-sm font-medium text-ink-soft hover:bg-surface-muted disabled:opacity-40"
             >
               Next
               <Icon name="ChevronRight" size={16} className="ml-1" />

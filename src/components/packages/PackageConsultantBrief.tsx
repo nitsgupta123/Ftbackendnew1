@@ -1,6 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import type { ReactNode } from "react";
+import { Icon } from "@/components/ui/icons";
+import { scrollCollapsibleIntoView } from "@/lib/collapsible-scroll";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import type {
   BookingPolicyData,
   ConsultantViewData,
@@ -16,7 +20,6 @@ import {
   HOTEL_CATEGORY_OPTIONS,
   inclusionImportantInfo,
   inferStarCategory,
-  mergeObjectionText,
   normalizeHotels,
 } from "@/lib/package-content";
 import { dayHasUserContent, presentItineraryDay } from "@/lib/itinerary-days";
@@ -60,7 +63,10 @@ const CONSULTANT_GROUPS: { title: string; hint: string; fields: [keyof Consultan
   {
     title: "Objections and responses",
     hint: "What clients push back on, and what to say.",
-    fields: [["commonObjections", "Common objections and suggested responses"]],
+    fields: [
+      ["commonObjections", "Common objections"],
+      ["suggestedResponse", "Suggested responses"],
+    ],
   },
   {
     title: "Do not say",
@@ -129,13 +135,13 @@ function formatMonth(value: string): string {
 function formatRange(from?: string, to?: string): string {
   const start = formatDay(from);
   const end = formatDay(to);
-  if (start && end && start !== end) return `${start} – ${end}`;
+  if (start && end && start !== end) return `${start} â€“ ${end}`;
   return start || end;
 }
 
 function money(amount?: string | null, currency?: string): string {
   const value = text(amount);
-  if (!value) return "—";
+  if (!value) return "â€”";
   if (!currency) return value;
   if (value.toUpperCase().includes(currency.toUpperCase())) return value;
   return `${currency} ${value}`;
@@ -154,8 +160,8 @@ function routeLabel(basics?: PackageBasicsValues | null): string {
   const places = [basics?.countriesCovered, basics?.citiesOrRegions].map((part) => text(part)).filter(Boolean);
   const start = text(basics?.startingPoint);
   const end = text(basics?.endingPoint);
-  const route = start && end ? `${start} → ${end}` : start || end;
-  return [...places, route].filter(Boolean).join(" · ");
+  const route = start && end ? `${start} â†’ ${end}` : start || end;
+  return [...places, route].filter(Boolean).join(" Â· ");
 }
 
 function RichCopy({ value }: { value?: string | null }) {
@@ -164,17 +170,17 @@ function RichCopy({ value }: { value?: string | null }) {
   if (isHtml(raw)) {
     return (
       <div
-        className="blog-editor-content blog-content-preview text-sm text-gray-800 break-words"
-        dangerouslySetInnerHTML={{ __html: raw }}
+        className="blog-editor-content blog-content-preview text-sm text-ink break-words"
+        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(raw) }}
       />
     );
   }
-  return <p className="text-sm text-gray-800 whitespace-pre-wrap break-words">{raw}</p>;
+  return <p className="text-sm text-ink whitespace-pre-wrap break-words">{raw}</p>;
 }
 
 function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-[#F3F4F6] px-2.5 py-1 text-xs font-medium text-[#374151]">
+    <span className="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-ink-soft">
       {children}
     </span>
   );
@@ -185,8 +191,8 @@ function Fact({ label, value }: { label: string; value?: string | null }) {
   if (!raw) return null;
   return (
     <div>
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-900 whitespace-pre-wrap break-words">{raw}</dd>
+      <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">{label}</dt>
+      <dd className="mt-1 text-sm text-ink whitespace-pre-wrap break-words">{raw}</dd>
     </div>
   );
 }
@@ -196,10 +202,10 @@ function BulletColumn({ title, items }: { title: string; items?: string[] }) {
   if (!list.length) return null;
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{title}</p>
+      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">{title}</p>
       <ul className="mt-2 space-y-1.5">
         {list.map((item) => (
-          <li key={item} className="text-sm text-gray-800 leading-snug">
+          <li key={item} className="text-sm text-ink leading-snug">
             {item}
           </li>
         ))}
@@ -212,7 +218,7 @@ function Note({ label, value }: { label: string; value?: string | null }) {
   if (!hasText(value)) return null;
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{label}</p>
+      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">{label}</p>
       <div className="mt-1">
         <RichCopy value={value} />
       </div>
@@ -223,8 +229,8 @@ function Note({ label, value }: { label: string; value?: string | null }) {
 function InternalNote({ label, value }: { label: string; value?: string | null }) {
   if (!hasText(value)) return null;
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">{label}</p>
+    <div className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2">
+      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-amber-800">{label}</p>
       <p className="mt-1 text-sm text-amber-950 whitespace-pre-wrap">{text(value)}</p>
     </div>
   );
@@ -242,7 +248,7 @@ function PriceTable({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[420px] text-sm">
         <thead>
-          <tr className="text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+          <tr className="text-left text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
             <th className="py-2 pr-3 font-semibold">Who</th>
             <th className="py-2 pr-3 font-semibold">Selling</th>
             <th className="py-2 pr-3 font-semibold">Net</th>
@@ -251,11 +257,11 @@ function PriceTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.key} className="border-t border-[#EEF2F7]">
-              <td className="py-2 pr-3 font-medium text-[#1F2A44]">{row.label}</td>
-              <td className="py-2 pr-3 font-semibold text-[#1F2A44]">{money(row.retail, currency)}</td>
-              <td className="py-2 pr-3 text-gray-600">{money(row.net, currency)}</td>
-              <td className="py-2 text-gray-600">{text(row.margin) || "—"}</td>
+            <tr key={row.key} className="border-t border-line">
+              <td className="py-2 pr-3 font-medium text-ink">{row.label}</td>
+              <td className="py-2 pr-3 font-semibold text-ink">{money(row.retail, currency)}</td>
+              <td className="py-2 pr-3 text-ink-soft">{money(row.net, currency)}</td>
+              <td className="py-2 text-ink-soft">{text(row.margin) || "â€”"}</td>
             </tr>
           ))}
         </tbody>
@@ -313,15 +319,15 @@ function PriceDetails({
                   ? `${money(discount, currency)} off`
                   : "";
             return (
-              <div key={promo.id || promo.title} className="rounded-lg bg-[#F8F9FB] px-3 py-2 text-sm">
+              <div key={promo.id || promo.title} className="rounded-lg bg-surface-muted px-3 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-[#1F2A44]">{text(promo.title) || "Promotion"}</span>
+                  <span className="font-medium text-ink">{text(promo.title) || "Promotion"}</span>
                   {discountLabel && <Chip>{discountLabel}</Chip>}
-                  <span className={`text-xs font-medium ${promo.active ? "text-emerald-700" : "text-gray-400"}`}>
+                  <span className={`text-xs font-medium ${promo.active ? "text-success" : "text-ink-subtle"}`}>
                     {promo.active ? "Active" : "Inactive"}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-ink-muted">
                   {[
                     formatRange(promo.bookingFrom || promo.validFrom, promo.bookingTo || promo.validTo)
                       ? `Book ${formatRange(promo.bookingFrom || promo.validFrom, promo.bookingTo || promo.validTo)}`
@@ -331,7 +337,7 @@ function PriceDetails({
                       : "",
                   ]
                     .filter(Boolean)
-                    .join(" · ") || "No dates saved"}
+                    .join(" Â· ") || "No dates saved"}
                 </p>
               </div>
             );
@@ -343,9 +349,9 @@ function PriceDetails({
 }
 
 function departureTone(status: DepartureStatus): string {
-  if (status === "guaranteed") return "bg-emerald-50 text-emerald-700";
-  if (status === "limited") return "bg-amber-50 text-amber-700";
-  if (status === "sold_out") return "bg-red-50 text-red-700";
+  if (status === "guaranteed") return "bg-success-soft text-success";
+  if (status === "limited") return "bg-warning-soft text-warning";
+  if (status === "sold_out") return "bg-danger-soft text-danger";
   if (status === "cancelled") return "bg-slate-100 text-slate-500";
   return "bg-sky-50 text-sky-700";
 }
@@ -377,28 +383,28 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
       {categories.map((category) => {
         const ranges = category.bookingRanges ?? [];
         const months = category.departureMonths ?? [];
+        const categoryBlackouts = (category.blackouts ?? []).filter(
+          (item) => hasText(item.fromDate) || hasText(item.reason)
+        );
         const hasRanges = ranges.some(
-          (range) => priceRows(range.pricing).length > 0 || (range.pricing?.promotions?.length ?? 0) > 0 || (range.blackouts?.length ?? 0) > 0
+          (range) => priceRows(range.pricing).length > 0 || (range.pricing?.promotions?.length ?? 0) > 0
         );
         const hasDepartures = months.some((month) => (month.dates ?? []).length > 0);
-        if (!hasRanges && !hasDepartures) return null;
+        if (!hasRanges && !hasDepartures && !categoryBlackouts.length) return null;
 
         return (
-          <div key={category.category} className="rounded-xl border border-[#E5E7EB] overflow-hidden">
-            <div className="bg-[#1F2A44] px-4 py-2.5">
+          <div key={category.category} className="rounded-xl border border-line overflow-hidden">
+            <div className="bg-navy px-4 py-2.5">
               <p className="text-sm font-semibold text-white">
                 {HOTEL_CATEGORY_LABELS[category.category] ?? category.category}
               </p>
             </div>
             <div className="space-y-4 p-4">
               {ranges.map((range, index) => {
-                const blackouts = (range.blackouts ?? []).filter(
-                  (item) => hasText(item.fromDate) || hasText(item.reason)
-                );
                 const hasPrices =
                   priceRows(range.pricing).length > 0 ||
                   (range.pricing?.promotions ?? []).some((promo) => hasText(promo.title) || hasText(promo.value));
-                if (!hasPrices && !blackouts.length) return null;
+                if (!hasPrices) return null;
                 const periods = (range.travelPeriods ?? [])
                   .map((period) => formatRange(period.fromDate, period.toDate))
                   .filter(Boolean);
@@ -408,26 +414,16 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                 return (
                   <div key={range.id || index} className="space-y-2">
                     <div>
-                      <p className="text-sm font-semibold text-[#1F2A44]">
+                      <p className="text-sm font-semibold text-ink">
                         {text(range.name) || `Season ${index + 1}`}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-ink-muted">
                         {applicable.length
-                          ? `Applicable travel: ${applicable.join(" · ")}`
+                          ? `Applicable travel: ${applicable.join(" Â· ")}`
                           : "Dates not set"}
                       </p>
                     </div>
                     {hasPrices && <PriceDetails block={range.pricing} currency={currency} />}
-                    {blackouts.length > 0 && (
-                      <ul className="text-xs text-gray-600 space-y-1">
-                        {blackouts.map((item) => (
-                          <li key={item.id}>
-                            Blackout: {item.kind === "single" ? formatDay(item.fromDate) : formatRange(item.fromDate, item.toDate)}
-                            {hasText(item.reason) ? ` — ${item.reason}` : ""}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
                   </div>
                 );
               })}
@@ -437,12 +433,12 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                 if (!dates.length) return null;
                 return (
                   <div key={month.id || month.month} className="space-y-3">
-                    <p className="text-sm font-semibold text-[#1F2A44]">{formatMonth(month.month)}</p>
+                    <p className="text-sm font-semibold text-ink">{formatMonth(month.month)}</p>
                     {dates.map((entry) => (
-                      <div key={entry.id || entry.date} className="rounded-lg border border-[#E5E7EB] p-3 space-y-2">
+                      <div key={entry.id || entry.date} className="rounded-lg border border-line p-3 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-medium text-[#1F2A44]">{formatDay(entry.date) || "Date not set"}</p>
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${departureTone(entry.status)}`}>
+                          <p className="text-sm font-medium text-ink">{formatDay(entry.date) || "Date not set"}</p>
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10.5px] font-medium ${departureTone(entry.status)}`}>
                             {DEPARTURE_STATUS_LABELS[entry.status] ?? entry.status}
                           </span>
                         </div>
@@ -452,6 +448,20 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                   </div>
                 );
               })}
+
+              {categoryBlackouts.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-ink">Blackout dates</p>
+                  <ul className="text-xs text-ink-soft space-y-1">
+                    {categoryBlackouts.map((item) => (
+                      <li key={item.id}>
+                        Blackout: {item.kind === "single" ? formatDay(item.fromDate) : formatRange(item.fromDate, item.toDate)}
+                        {hasText(item.reason) ? ` â€” ${item.reason}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
         );
@@ -459,7 +469,7 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
 
       {legacyRows.length > 0 && (
         <div>
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">Adult pricing</p>
+          <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">Adult pricing</p>
           <PriceTable
             rows={legacyRows.map((row) => ({ ...row, margin: row.margin || undefined }))}
             currency={currency}
@@ -488,11 +498,11 @@ function pricingHasContent(pricing?: PricingData | null): boolean {
     const ranges = category.bookingRanges ?? [];
     const months = category.departureMonths ?? [];
     return (
+      (category.blackouts?.length ?? 0) > 0 ||
       ranges.some(
         (range) =>
           priceRows(range.pricing).length > 0 ||
-          (range.pricing?.promotions ?? []).some((promo) => hasText(promo.title) || hasText(promo.value)) ||
-          (range.blackouts?.length ?? 0) > 0
+          (range.pricing?.promotions ?? []).some((promo) => hasText(promo.title) || hasText(promo.value))
       ) ||
       months.some((month) => (month.dates ?? []).length > 0)
     );
@@ -506,19 +516,19 @@ function DayCard({ day }: { day: ItineraryDay }) {
     shown.lunch ? "Lunch" : "",
     shown.dinner ? "Dinner" : "",
   ].filter(Boolean);
-  const heading = `Day ${shown.dayNumber}${text(shown.title) ? ` — ${text(shown.title)}` : ""}`;
+  const heading = `Day ${shown.dayNumber}${text(shown.title) ? ` â€” ${text(shown.title)}` : ""}`;
   const imageUrl = text(shown.imageUrl);
 
   return (
-    <article className="rounded-xl border border-[#E5E7EB] bg-[#FAFBFD] p-4 space-y-3">
-      <h4 className="text-sm font-semibold text-[#1F2A44]">{heading}</h4>
+    <article className="rounded-xl border border-line bg-surface-muted p-4 space-y-3">
+      <h4 className="text-sm font-semibold text-ink">{heading}</h4>
       {imageUrl ? (
         // Day photos are stored URLs, including uploads that next/image cannot optimize.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imageUrl}
           alt={text(shown.imageAlt) || `Day ${shown.dayNumber}`}
-          className="h-40 w-full rounded-lg object-cover bg-[#F3F4F6]"
+          className="h-40 w-full rounded-lg object-cover bg-surface-muted"
         />
       ) : null}
       <RichCopy value={shown.description} />
@@ -554,11 +564,11 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
         : "Breakfast not included";
 
   return (
-    <article className="rounded-xl border border-[#E5E7EB] p-4 space-y-3">
+    <article className="rounded-xl border border-line p-4 space-y-3">
       <div>
-        <h4 className="text-sm font-semibold text-[#1F2A44]">{name}</h4>
-        <p className="text-xs text-gray-500">
-          {[text(hotel.city), text(hotel.starRating)].filter(Boolean).join(" · ")}
+        <h4 className="text-sm font-semibold text-ink">{name}</h4>
+        <p className="text-xs text-ink-muted">
+          {[text(hotel.city), text(hotel.starRating)].filter(Boolean).join(" Â· ")}
         </p>
       </div>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -575,7 +585,7 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
           href={hotel.googleMapsLink}
           target="_blank"
           rel="noreferrer"
-          className="text-sm font-medium text-[#B48A2C] hover:underline"
+          className="text-sm font-medium text-brand hover:underline"
         >
           Open map
         </a>
@@ -583,10 +593,10 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
       {hotel.notesVisibility === "client" ? (
         hasText(hotel.internalNotes) ? (
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
               Hotel Internal Notes (shown to clients)
             </p>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-[#334155]">{text(hotel.internalNotes)}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{text(hotel.internalNotes)}</p>
           </div>
         ) : null
       ) : (
@@ -623,8 +633,8 @@ function InclusionsBrief({
         </div>
       )}
       {hasText(importantInfo(inclusions, basics)) && (
-        <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Important Notes</p>
+        <div className="rounded-lg border border-line bg-surface-muted p-3">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">Important Notes</p>
           <div className="mt-1">
             <RichCopy value={importantInfo(inclusions, basics)} />
           </div>
@@ -659,7 +669,7 @@ function BookingBrief({ policy }: { policy: BookingPolicyData }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[360px] text-sm">
             <thead>
-              <tr className="text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+              <tr className="text-left text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
                 <th className="py-2 pr-3 font-semibold">From</th>
                 <th className="py-2 pr-3 font-semibold">To</th>
                 <th className="py-2 font-semibold">Client charge</th>
@@ -667,10 +677,10 @@ function BookingBrief({ policy }: { policy: BookingPolicyData }) {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id} className="border-t border-[#EEF2F7]">
-                  <td className="py-2 pr-3">{text(row.from) || "—"}</td>
-                  <td className="py-2 pr-3">{text(row.to) || "—"}</td>
-                  <td className="py-2 font-medium text-[#1F2A44]">{text(row.clientCharge) || "—"}</td>
+                <tr key={row.id} className="border-t border-line">
+                  <td className="py-2 pr-3">{text(row.from) || "â€”"}</td>
+                  <td className="py-2 pr-3">{text(row.to) || "â€”"}</td>
+                  <td className="py-2 font-medium text-ink">{text(row.clientCharge) || "â€”"}</td>
                 </tr>
               ))}
             </tbody>
@@ -688,13 +698,9 @@ function BookingBrief({ policy }: { policy: BookingPolicyData }) {
 }
 
 function ConsultantBriefNotes({ notes }: { notes: ConsultantViewData }) {
-  const displayNotes: ConsultantViewData = {
-    ...notes,
-    commonObjections: mergeObjectionText(notes),
-  };
   const groups = CONSULTANT_GROUPS.map((group) => ({
     ...group,
-    filled: group.fields.filter(([key]) => hasText(displayNotes[key])),
+    filled: group.fields.filter(([key]) => hasText(notes[key])),
   })).filter((group) => group.filled.length > 0);
 
   if (!groups.length) return null;
@@ -702,12 +708,12 @@ function ConsultantBriefNotes({ notes }: { notes: ConsultantViewData }) {
   return (
     <div className="space-y-4">
       {groups.map((group) => (
-        <div key={group.title} className="rounded-xl border border-[#E5E7EB] p-4">
-          <p className="text-sm font-semibold text-[#1F2A44]">{group.title}</p>
-          <p className="mt-0.5 text-xs text-gray-500">{group.hint}</p>
+        <div key={group.title} className="rounded-xl border border-line p-4">
+          <p className="text-sm font-semibold text-ink">{group.title}</p>
+          <p className="mt-0.5 text-xs text-ink-muted">{group.hint}</p>
           <div className="mt-3 space-y-3">
             {group.filled.map(([key, label]) => (
-              <Note key={key} label={label} value={displayNotes[key]} />
+              <Note key={key} label={label} value={notes[key]} />
             ))}
           </div>
         </div>
@@ -799,8 +805,8 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
         <div className="space-y-6">
           {hasPricing && pkg.pricing && <PricingBrief pricing={pkg.pricing} />}
           {policyReady && policyForBrief && (
-            <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
-              <p className="text-sm font-semibold text-[#1F2A44]">How the booking works</p>
+            <div className="space-y-3 border-t border-line pt-4">
+              <p className="text-sm font-semibold text-ink">How the booking works</p>
               <BookingBrief policy={policyForBrief} />
             </div>
           )}
@@ -831,13 +837,13 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
           )}
           {hotels.length > 0 && (
             <div className="space-y-4">
-              <p className="text-sm font-semibold text-[#1F2A44]">Where they stay</p>
+              <p className="text-sm font-semibold text-ink">Where they stay</p>
               {(["3star", "4star", "5star"] as const).map((category) => {
                 const list = hotels.filter((hotel) => inferStarCategory(hotel) === category);
                 if (!list.length) return null;
                 return (
                   <div key={category} className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                       {hotelOptionLabel(category)}
                     </p>
                     {list.map((hotel, index) => (
@@ -852,7 +858,7 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
                   <HotelCard key={`ungrouped-${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
                 ))}
               {hasText(hotelSection.disclaimer) && (
-                <p className="text-xs leading-relaxed text-gray-500">{hotelSection.disclaimer}</p>
+                <p className="text-xs leading-relaxed text-ink-muted">{hotelSection.disclaimer}</p>
               )}
             </div>
           )}
@@ -893,11 +899,11 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
         <div className="space-y-6">
           {inclusionReady && inclusions && <InclusionsBrief inclusions={inclusions} basics={basics} />}
           {faqs.length > 0 && (
-            <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
-              <p className="text-sm font-semibold text-[#1F2A44]">Questions clients ask</p>
+            <div className="space-y-3 border-t border-line pt-4">
+              <p className="text-sm font-semibold text-ink">Questions clients ask</p>
               {faqs.map((item, index) => (
                 <div key={item.id || index}>
-                  <p className="text-sm font-semibold text-[#1F2A44]">{text(item.question) || "Question"}</p>
+                  <p className="text-sm font-semibold text-ink">{text(item.question) || "Question"}</p>
                   <div className="mt-1">
                     <RichCopy value={item.answer} />
                   </div>
@@ -906,17 +912,17 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
             </div>
           )}
           {hasPlaybook && pkg.consultant_view && (
-            <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
-              <p className="text-sm font-semibold text-[#1F2A44]">How to sell it</p>
+            <div className="space-y-3 border-t border-line pt-4">
+              <p className="text-sm font-semibold text-ink">How to sell it</p>
               <ConsultantBriefNotes notes={pkg.consultant_view} />
             </div>
           )}
           {(share || whatsapp) && (
-            <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
-              <p className="text-sm font-semibold text-[#1F2A44]">Message you can send</p>
+            <div className="space-y-3 border-t border-line pt-4">
+              <p className="text-sm font-semibold text-ink">Message you can send</p>
               <RichCopy value={share} />
               {whatsapp && (
-                <a href={whatsapp} target="_blank" rel="noreferrer" className="text-sm font-medium text-[#B48A2C] hover:underline break-all">
+                <a href={whatsapp} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand hover:underline break-all">
                   {whatsapp}
                 </a>
               )}
@@ -948,11 +954,11 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
           </dl>
           {files.length > 0 && (
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Supplier brochure</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">Supplier brochure</p>
               <ul className="mt-2 space-y-1">
                 {files.map((file) => (
                   <li key={file.id || file.url}>
-                    <a href={file.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-[#B48A2C] hover:underline">
+                    <a href={file.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand hover:underline">
                       {file.filename || "Open file"}
                     </a>
                   </li>
@@ -1018,10 +1024,10 @@ function CrmCard({
   children: ReactNode;
 }) {
   return (
-    <section className="consultant-crm overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
-      <div className="border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
-        <h3 className="text-sm font-bold text-[#1F2A44]">{title}</h3>
-        <p className="mt-0.5 text-xs text-gray-500">{hint}</p>
+    <section className="consultant-crm overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="border-b border-line bg-surface-muted px-4 py-3">
+        <h3 className="text-sm font-bold text-ink">{title}</h3>
+        <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>
       </div>
       <div className="p-4">{children}</div>
     </section>
@@ -1029,7 +1035,7 @@ function CrmCard({
 }
 
 function EmptyCrm({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-gray-500">{children}</p>;
+  return <p className="text-sm text-ink-muted">{children}</p>;
 }
 
 export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
@@ -1097,7 +1103,7 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
         hint="The original package or brochure shared by the supplier. View only."
       >
         {packageName && (
-          <p className="mb-3 text-sm text-[#1F2A44]">
+          <p className="mb-3 text-sm text-ink">
             <span className="font-semibold">Original package: </span>
             {packageName}
           </p>
@@ -1105,12 +1111,12 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
         {files.length > 0 ? (
           <ul className="space-y-3">
             {files.map((file) => (
-              <li key={file.id || file.url} className="rounded-lg border border-[#E5E7EB] p-3">
+              <li key={file.id || file.url} className="rounded-lg border border-line p-3">
                 <a
                   href={file.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sm font-medium text-[#B48A2C] hover:underline"
+                  className="text-sm font-medium text-brand hover:underline"
                 >
                   {file.filename || "View original brochure"}
                 </a>
@@ -1118,7 +1124,7 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
                   <iframe
                     title={file.filename || "Supplier brochure"}
                     src={file.url}
-                    className="mt-3 h-96 w-full rounded-lg border border-[#E5E7EB] bg-white"
+                    className="mt-3 h-96 w-full rounded-lg border border-line bg-surface"
                   />
                 )}
                 {isImageFile(file.filename, file.mimetype) && (
@@ -1127,7 +1133,7 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
                   <img
                     src={file.url}
                     alt={file.filename || "Supplier brochure"}
-                    className="mt-3 max-h-64 w-full rounded-lg object-contain bg-[#F9FAFB]"
+                    className="mt-3 max-h-64 w-full rounded-lg object-contain bg-surface-muted"
                   />
                 )}
               </li>
@@ -1175,7 +1181,7 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
             )}
             {days.length > 0 && (
               <div className="space-y-3">
-                <p className="text-sm font-semibold text-[#1F2A44]">Itinerary</p>
+                <p className="text-sm font-semibold text-ink">Itinerary</p>
                 {days.map((day) => (
                   <DayCard key={`${day.dayNumber}-${day.title ?? ""}`} day={day} />
                 ))}
@@ -1183,13 +1189,13 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
             )}
             {hotels.length > 0 && (
               <div className="space-y-4">
-                <p className="text-sm font-semibold text-[#1F2A44]">Hotels</p>
+                <p className="text-sm font-semibold text-ink">Hotels</p>
                 {(["3star", "4star", "5star"] as const).map((category) => {
                   const list = hotels.filter((hotel) => inferStarCategory(hotel) === category);
                   if (!list.length) return null;
                   return (
                     <div key={category} className="space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                         {hotelOptionLabel(category)}
                       </p>
                       {list.map((hotel, index) => (
@@ -1204,19 +1210,19 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
                     <HotelCard key={`ungrouped-${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
                   ))}
                 {hasText(hotelSection.disclaimer) && (
-                  <p className="text-xs leading-relaxed text-gray-500">{hotelSection.disclaimer}</p>
+                  <p className="text-xs leading-relaxed text-ink-muted">{hotelSection.disclaimer}</p>
                 )}
               </div>
             )}
             {inclusionReady && inclusions && (
-              <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
-                <p className="text-sm font-semibold text-[#1F2A44]">Inclusions, exclusions, and Important Notes</p>
+              <div className="space-y-3 border-t border-line pt-4">
+                <p className="text-sm font-semibold text-ink">Inclusions, exclusions, and Important Notes</p>
                 <InclusionsBrief inclusions={inclusions} basics={basics} />
               </div>
             )}
             {policyReady && policyForBrief && (
-              <div className="space-y-3 border-t border-[#E5E7EB] pt-4">
-                <p className="text-sm font-semibold text-[#1F2A44]">Booking policies</p>
+              <div className="space-y-3 border-t border-line pt-4">
+                <p className="text-sm font-semibold text-ink">Booking policies</p>
                 <BookingBrief policy={policyForBrief} />
               </div>
             )}
@@ -1232,20 +1238,26 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
 }
 
 export function consultantBriefHeadline(pkg: PackageRecord): string {
-  return [durationLabel(pkg.package_basics), routeLabel(pkg.package_basics)].filter(Boolean).join(" · ");
+  return [durationLabel(pkg.package_basics), routeLabel(pkg.package_basics)].filter(Boolean).join(" Â· ");
 }
 
 export default function PackageConsultantBrief({ pkg }: { pkg: PackageRecord }) {
   const sections = buildSections(pkg);
   const missing = briefGaps(pkg, sections);
+  const [openId, setOpenId] = useState<string>(sections[0]?.id ?? "");
+  const activeId =
+    openId === "" || sections.some((section) => section.id === openId)
+      ? openId
+      : sections[0]?.id ?? "";
 
   function jump(id: string) {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setOpenId(id);
+    scrollCollapsibleIntoView(id);
   }
 
   if (!sections.length) {
     return (
-      <p className="rounded-xl border border-dashed border-[#E5E7EB] px-4 py-8 text-center text-sm text-gray-500">
+      <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
         Nothing has been saved on this package yet.
       </p>
     );
@@ -1254,37 +1266,54 @@ export default function PackageConsultantBrief({ pkg }: { pkg: PackageRecord }) 
   return (
     <div className="space-y-4">
       {missing.length > 0 && (
-        <p className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <p className="rounded-lg border border-amber-100 bg-warning-soft px-3 py-2 text-xs text-amber-900">
           Still missing for consultants: {missing.join(", ")}
         </p>
       )}
 
-      <div className="sticky top-0 z-10 -mx-1 flex gap-2 overflow-x-auto bg-white/95 px-1 py-2 backdrop-blur-sm">
+      <div className="sticky top-0 z-10 -mx-1 flex gap-2 overflow-x-auto bg-surface/95 px-1 py-2 backdrop-blur-sm">
         {sections.map((section) => (
           <button
             key={section.id}
             type="button"
             onClick={() => jump(section.id)}
-            className="shrink-0 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-[#1F2A44] hover:border-[#B48A2C]/50 hover:text-[#B48A2C]"
+            className="shrink-0 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink hover:border-brand/50 hover:text-brand"
           >
             {section.label}
           </button>
         ))}
       </div>
 
-      {sections.map((section) => (
-        <section
-          key={section.id}
-          id={section.id}
-          className="scroll-mt-3 overflow-hidden rounded-xl border border-[#E5E7EB]"
-        >
-          <div className="border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
-            <h3 className="text-sm font-bold text-[#1F2A44]">{section.title}</h3>
-            {section.hint && <p className="mt-0.5 text-xs text-gray-500">{section.hint}</p>}
-          </div>
-          <div className="p-4">{section.body}</div>
-        </section>
-      ))}
+      {sections.map((section) => {
+        const open = activeId === section.id;
+        return (
+          <section
+            key={section.id}
+            id={section.id}
+            className="overflow-hidden rounded-xl border border-line"
+          >
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpenId(open ? "" : section.id)}
+              className="flex w-full items-start justify-between gap-3 bg-surface-muted px-4 py-3 text-left"
+            >
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-ink">{section.title}</span>
+                {section.hint && (
+                  <span className="mt-0.5 block text-xs text-ink-muted">{section.hint}</span>
+                )}
+              </span>
+              <Icon
+                name={open ? "ChevronDown" : "ChevronRight"}
+                size={16}
+                className="mt-0.5 shrink-0 text-ink-subtle"
+              />
+            </button>
+            {open ? <div className="border-t border-line p-4">{section.body}</div> : null}
+          </section>
+        );
+      })}
     </div>
   );
 }

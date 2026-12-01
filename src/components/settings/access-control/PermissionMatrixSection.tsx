@@ -36,9 +36,9 @@ export default function PermissionMatrixSection({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16 text-sm text-gray-500">
+      <div className="flex items-center justify-center py-16 text-sm text-ink-muted">
         <Icon name="Loader2" size={18} className="mr-2 animate-spin" />
-        Loading permission matrix…
+        Loading permission matrixâ€¦
       </div>
     );
   }
@@ -48,19 +48,19 @@ export default function PermissionMatrixSection({
       {modulesByGroup.map((section) => {
         const isOpen = Boolean(openSections[section.group]);
         return (
-          <div key={section.group} className="rounded-xl border border-[#E8ECF0] overflow-hidden">
+          <div key={section.group} className="rounded-xl border border-line overflow-hidden">
             <button
               type="button"
               onClick={() =>
                 setOpenSections((prev) => ({ ...prev, [section.group]: !prev[section.group] }))
               }
-              className="w-full px-4 py-3 bg-[#FAFBFC] text-left border-b border-[#E8ECF0] flex items-center justify-between gap-3"
+              className="w-full px-4 py-3 bg-surface-muted text-left border-b border-line flex items-center justify-between gap-3"
             >
               <div>
-                <h3 className="text-sm font-semibold text-[#1F2A44]">{section.title}</h3>
-                <p className="text-xs text-gray-500 mt-0.5">{section.description}</p>
+                <h3 className="text-sm font-semibold text-ink">{section.title}</h3>
+                <p className="text-xs text-ink-muted mt-0.5">{section.description}</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A68231]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
                 {isOpen ? "Hide Modules" : "Show Modules"}
                 <Icon name={isOpen ? "ChevronDown" : "ChevronRight"} size={14} />
               </span>
@@ -70,8 +70,8 @@ export default function PermissionMatrixSection({
               <div className="overflow-x-auto overscroll-x-contain">
                 <table className="w-full min-w-[640px] text-left">
                   <thead>
-                    <tr className="border-b border-[#E8ECF0] bg-white">
-                      <th className="sticky left-0 z-20 bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <tr className="border-b border-line bg-surface">
+                      <th className="sticky left-0 z-20 bg-surface px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
                         Module
                       </th>
                       {(
@@ -85,14 +85,14 @@ export default function PermissionMatrixSection({
                       ).map(([field, label]) => (
                         <th
                           key={field}
-                          className="sticky top-0 z-10 bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 text-center w-[120px]"
+                          className="sticky top-0 z-10 bg-surface px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted text-center w-[120px]"
                         >
                           <div className="flex flex-col items-center gap-1.5">
                             <span>{label}</span>
                             {canManage && (
                               <button
                                 type="button"
-                                className="text-[10px] font-medium normal-case tracking-normal text-[#A68231] hover:underline"
+                                className="text-[9.5px] font-medium normal-case tracking-normal text-brand hover:underline"
                                 onClick={() =>
                                   onToggleAllInGroup(
                                     section.modules,
@@ -119,18 +119,18 @@ export default function PermissionMatrixSection({
                           key={mod.key}
                           className={
                             index < section.modules.length - 1
-                              ? "border-b border-[#E8ECF0]"
+                              ? "border-b border-line"
                               : undefined
                           }
                         >
-                          <td className="sticky left-0 z-10 bg-white px-4 py-3.5">
+                          <td className="sticky left-0 z-10 bg-surface px-4 py-3.5">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-[#555E69] ring-1 ring-[#E5E7EB]">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-ink-muted ring-1 ring-line">
                                 <Icon name={mod.icon} size={16} />
                               </div>
                               <div>
-                                <p className="text-sm font-medium text-[#1F2A44]">{mod.label}</p>
-                                <p className="text-xs text-gray-500 mt-0.5">{mod.description}</p>
+                                <p className="text-sm font-medium text-ink">{mod.label}</p>
+                                <p className="text-xs text-ink-muted mt-0.5">{mod.description}</p>
                               </div>
                             </div>
                           </td>
@@ -145,7 +145,7 @@ export default function PermissionMatrixSection({
                                   onCheckedChange={(checked) =>
                                     onSetPermission(mod.key, field, checked)
                                   }
-                                  className="data-checked:bg-[#A68231]"
+                                  className="data-checked:bg-brand"
                                   aria-label={`${mod.label} ${field.replace("can", "")}`}
                                 />
                               </div>

@@ -1,14 +1,19 @@
 import type { FastifyPluginAsync } from "fastify";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import {
   createPage,
   deletePage,
   getPageById,
   getPageStats,
+  isPageSlugTaken,
   listPages,
+  resolvePageSlug,
   updatePage,
 } from "../../src/lib/page-repository";
 import type { ListPagesParams, PageStatus } from "../../src/lib/page-types";
 import { createPageSchema, updatePageSchema } from "../../src/lib/validation";
+import { slugify } from "../../src/lib/slug";
 import { listWebsiteLandingPages } from "../../src/lib/landing-page-repository";
 import { getRequestAudit, requireSuperAdmin } from "../lib/audit";
 
@@ -22,6 +27,8 @@ function parseStatus(value?: string): PageStatus | "all" | undefined {
 export const registerPageRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  app.addHook("preHandler", guardModule("pages"));
+
   app.get("/landing-options", async (_request, reply) => {
     try {
       const landingPages = await listWebsiteLandingPages();
@@ -29,7 +36,7 @@ export const registerPageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list landing pages",
+        error: publicErrorMessage(error, "Failed to list landing pages"),
       });
     }
   });
@@ -41,7 +48,7 @@ export const registerPageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to load page stats",
+        error: publicErrorMessage(error, "Failed to load page stats"),
       });
     }
   });
@@ -71,7 +78,36 @@ export const registerPageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list pages",
+        error: publicErrorMessage(error, "Failed to list pages"),
+      });
+    }
+  });
+
+  app.get("/slug-availability", async (request, reply) => {
+    try {
+      const query = request.query as Record<string, string | undefined>;
+      const requested = query.slug?.trim();
+      if (!requested) {
+        return reply.status(400).send({ error: "A slug query parameter is required" });
+      }
+
+      const excludeId = query.excludeId ? Number(query.excludeId) : undefined;
+      if (excludeId !== undefined && (!Number.isInteger(excludeId) || excludeId <= 0)) {
+        return reply.status(400).send({ error: "Invalid excludeId" });
+      }
+
+      const base = slugify(requested);
+      if (!base) {
+        return reply.send({ slug: requested, available: false, suggestion: null });
+      }
+
+      const taken = await isPageSlugTaken(base, excludeId);
+      const suggestion = taken ? await resolvePageSlug(base, base, excludeId) : base;
+      return reply.send({ slug: base, available: !taken, suggestion });
+    } catch (error) {
+      app.log.error(error);
+      return reply.status(500).send({
+        error: publicErrorMessage(error, "Failed to check slug availability"),
       });
     }
   });
@@ -93,7 +129,7 @@ export const registerPageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch page",
+        error: publicErrorMessage(error, "Failed to fetch page"),
       });
     }
   });
@@ -113,7 +149,7 @@ export const registerPageRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(201).send({ page });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to create page";
+      const message = publicErrorMessage(error, "Failed to create page");
       return reply.status(500).send({ error: message });
     }
   });
@@ -143,7 +179,7 @@ export const registerPageRoutes: FastifyPluginAsync = async (app) => {
       return reply.send({ page });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to update page";
+      const message = publicErrorMessage(error, "Failed to update page");
       return reply.status(500).send({ error: message });
     }
   });
@@ -168,7 +204,7 @@ export const registerPageRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete page",
+        error: publicErrorMessage(error, "Failed to delete page"),
       });
     }
   });

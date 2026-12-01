@@ -1,4 +1,4 @@
-# FT Backend — How It Works
+﻿# FT Backend — How It Works
 
 **Service name:** `ftbackend`  
 **Process:** Fastify on port **4000** (`server/index.ts`)  
@@ -99,7 +99,7 @@ If MySQL is down, routes return **503** with “Database is unavailable…”. T
 | Admin tables | `admin_users`, `add_package`, `blog_posts`, `cms_pages`, `suppliers`, `admin_settings` | This API (`scripts/migrate-*.sql`) |
 | Legacy website tables | `tbl_packages`, `tbl_message`, `tbl_destinations`, `tbl_products` | The public site. This API reads and writes a subset. |
 
-`DB_NAME` (default `fz`) is the admin database. `LEGACY_DB_NAME` prefixes legacy tables when they live in another database. By default both are `fz`.
+`DB_NAME` (default `fayyaz_new`) is the admin database. `LEGACY_DB_NAME` prefixes legacy tables when they live in another database. By default both are `fayyaz_new`.
 
 ### Errors
 
@@ -509,6 +509,44 @@ Fields: `site_name`, `company_name`, `support_email`, `support_phone`, `office_a
 Quote CC and BCC are comma-separated lists. They are normalised on save and read. The supplier-quote sender (section 8) uses them on every quote email. `support_email` becomes the Reply-To of that email.
 
 `maintenance_mode` is stored here. Turning it on does not by itself take the public website offline; the public site would have to read this flag.
+
+---
+
+## 18b. Room types — `/api/room-types`
+
+Central room type list used by the package Hotels step. Managed from **Settings → Room Types**, guarded by the `settings` module permission (delete needs super admin).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/` | `search`, `status=active\|inactive\|all`, `activeOnly=true` |
+| GET | `/:id` | Single room type |
+| POST | `/` | Create, name must be unique |
+| PUT | `/:id` | Partial update |
+| DELETE | `/:id` | Super admin only |
+
+Table: `tbl_room_types` (create it with `scripts/migrate-add-room-types.sql`, which also seeds Single, Double or Twin, Triple, and Quad or Family).
+
+Fields: `name`, `max_adults`, `max_children`, `max_occupancy`, `room_size`, `bed_configuration`, `connecting_rooms`, `child_sharing_bed`, `single_supplement` (each `yes` / `no` / `on_request`), `description`, `display_order`, `status`, plus audit columns.
+
+Occupancy matching lives in `src/lib/room-type-types.ts` (`selectRoomTypesForGuests`). A room type is offered only when the party fits the adult limit, the child limit, and the total occupancy. `extraBed` is deliberately not part of a room type — child-with-bed pricing stays under Pricing, and the single room supplement is separate from the solo traveller supplement.
+
+---
+
+## 18c. Legacy website projection — `src/lib/legacy-site-sync.ts`
+
+The public site (`fz1`) reads the legacy tables only, never the builder JSON. `syncLegacySite()` runs after every `updatePackage()` and mirrors the saved modules into:
+
+| Target | Source |
+|---|---|
+| `tbl_packages.p_name`, `p_slug`, `day_night`, `p_content`, `inclusions`, `exclusions`, `feature_img`, `desti_image`, `highlights_video` | Basics, Inclusions, Media & Frontend |
+| `tbl_packages.booking_range` (`01 Jan 2026, 31 Dec 2026`), `disable_date` (`d M Y`, one entry per blocked day) | Pricing seasons and blackouts |
+| `tbl_packages.is_publish`, `status` | `status === "published"` |
+| `tbl_itinerary` (`Day N - title`, plain-line content, highlights, meals, image) | Itinerary |
+| `tbl_tourhighlights` | Media & Frontend package highlights |
+| `tbl_price` (hotel_type 3/4/5, twin-share and child/infant prices) | First season per hotel category |
+| `tbl_package_rate_periods` (extra seasons per hotel tier) | Remaining seasons |
+
+Everything is best effort: a missing legacy table logs `[legacy-site-sync] skipped:` and the save still succeeds. Not projected yet: `country_id` / `desti_list`, `display_type`, `package_currency`, `price_markup`, `itinerary_pdf`, `tbl_tour_time`, and the promotions payload (`tbl_promotions`) — see section 21 of `PACKAGE_MANAGEMENT_CHECKLIST.md`.
 
 ---
 

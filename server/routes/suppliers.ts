@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import {
   createSupplier,
   deleteSupplier,
@@ -53,6 +55,8 @@ function parseRelationship(
 export const registerSupplierRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  app.addHook("preHandler", guardModule("suppliers"));
+
   app.get("/stats", async (_request, reply) => {
     try {
       const stats = await getSuppliersStats();
@@ -60,7 +64,7 @@ export const registerSupplierRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to load supplier stats",
+        error: publicErrorMessage(error, "Failed to load supplier stats"),
       });
     }
   });
@@ -72,7 +76,7 @@ export const registerSupplierRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to load countries",
+        error: publicErrorMessage(error, "Failed to load countries"),
       });
     }
   });
@@ -100,7 +104,7 @@ export const registerSupplierRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list suppliers",
+        error: publicErrorMessage(error, "Failed to list suppliers"),
       });
     }
   });
@@ -122,7 +126,7 @@ export const registerSupplierRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch supplier",
+        error: publicErrorMessage(error, "Failed to fetch supplier"),
       });
     }
   });
@@ -143,7 +147,7 @@ export const registerSupplierRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to create supplier",
+        error: publicErrorMessage(error, "Failed to create supplier"),
       });
     }
   });
@@ -174,7 +178,7 @@ export const registerSupplierRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to update supplier",
+        error: publicErrorMessage(error, "Failed to update supplier"),
       });
     }
   });
@@ -199,7 +203,7 @@ export const registerSupplierRoutes: FastifyPluginAsync = async (app) => {
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete supplier",
+        error: publicErrorMessage(error, "Failed to delete supplier"),
       });
     }
   });

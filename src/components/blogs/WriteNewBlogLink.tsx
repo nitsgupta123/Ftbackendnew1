@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 const writeNewBlogButtonClass =
-  "inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[#E3D3AC] bg-[#F7EFDF] px-5 text-sm font-semibold text-[#8C6D26] shadow-sm transition hover:bg-[#F1E5CD] hover:border-[#D6C295]";
+  "inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-brand bg-brand-soft px-5 text-sm font-semibold text-brand-ink shadow-sm transition hover:bg-brand-soft hover:border-brand";
 
 interface WriteNewBlogLinkProps {
   href?: string;

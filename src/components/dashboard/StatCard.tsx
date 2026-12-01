@@ -7,8 +7,6 @@ export default function StatCard({
   value,
   change,
   icon,
-  iconBg,
-  iconColor,
   href,
 }: StatCardData) {
   const isPositive = change > 0;
@@ -17,31 +15,35 @@ export default function StatCard({
   return (
     <Link
       href={href}
-      className="block w-full min-h-[120px] rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm transition-all hover:shadow-md hover:border-[#B48A2C]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B48A2C]/40 sm:min-h-[140px] sm:p-5"
+      className="group block w-full rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className={`w-12 h-12 rounded-full ${iconBg} flex items-center justify-center flex-shrink-0`}>
-          <Icon name={icon} size={24} className={iconColor} />
-        </div>
-        {!isNeutral && (
-          <span
-            className={`text-xs font-bold px-2 py-1 rounded-full ${
-              isPositive ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"
-            }`}
-          >
-            {isPositive ? "+" : ""}
-            {change}%
-          </span>
-        )}
-        {isNeutral && (
-          <span className="text-xs font-bold px-2 py-1 rounded-full bg-gray-100 text-gray-500">
-            0%
-          </span>
-        )}
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[11.5px] font-medium text-ink-muted">{label}</span>
+        <Icon
+          name={icon}
+          size={15}
+          className="shrink-0 text-ink-subtle transition-colors group-hover:text-ink-muted"
+        />
       </div>
-      <p className="mt-4 text-xl font-extrabold text-gray-900 leading-none">{value.toLocaleString()}</p>
-      <p className="mt-2 text-sm font-bold text-gray-600">{label}</p>
-      <p className="mt-1.5 text-xs font-semibold text-gray-400">vs last month</p>
+
+      <div className="mt-2 flex items-baseline gap-2">
+        <span className="text-[21px] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums">
+          {value.toLocaleString()}
+        </span>
+        <span
+          className={`text-[11.5px] font-medium tabular-nums ${
+            isNeutral
+              ? "text-ink-subtle"
+              : isPositive
+                ? "text-success"
+                : "text-danger"
+          }`}
+        >
+          {isNeutral ? "0%" : `${isPositive ? "+" : ""}${change}%`}
+        </span>
+      </div>
+
+      <p className="mt-1.5 text-[10.5px] text-ink-subtle">vs last month</p>
     </Link>
   );
 }

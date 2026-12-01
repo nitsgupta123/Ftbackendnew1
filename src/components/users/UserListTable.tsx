@@ -17,26 +17,26 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const GOLD = "#A68231";
+const GOLD = "#2563EB";
 
 const ROLE_STYLES: Record<string, { badge: string; dot: string }> = {
   admin: {
-    badge: "bg-blue-50 text-blue-700 ring-blue-600/20",
+    badge: "bg-info-soft text-info ring-blue-600/20",
     dot: "bg-blue-500",
   },
   super_admin: {
-    badge: "bg-amber-50 text-amber-700 ring-amber-600/20",
+    badge: "bg-warning-soft text-warning ring-amber-600/20",
     dot: "bg-amber-500",
   },
 };
 
 const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
   active: {
-    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    badge: "bg-success-soft text-success ring-emerald-600/20",
     dot: "bg-emerald-500",
   },
   inactive: {
-    badge: "bg-gray-100 text-gray-600 ring-gray-500/10",
+    badge: "bg-surface-muted text-ink-soft ring-gray-500/10",
     dot: "bg-gray-400",
   },
 };
@@ -129,7 +129,7 @@ function UserRowActions({
         variant="ghost"
         onClick={() => onEdit?.(user)}
         disabled={busy}
-        className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 disabled:opacity-40 transition-colors"
+        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/30 disabled:opacity-40 transition-colors"
         title="Edit user"
       >
         <Icon name="Pencil" size={15} />
@@ -139,7 +139,7 @@ function UserRowActions({
         variant="ghost"
         onClick={handleToggleActive}
         disabled={busy || isCurrentUser}
-        className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#A68231] hover:bg-[#FFFCF7] hover:border-[#A68231]/30 disabled:opacity-40 transition-colors"
+        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-soft hover:border-brand/30 disabled:opacity-40 transition-colors"
         title={user.isActive ? "Deactivate user" : "Activate user"}
       >
         <Icon name={user.isActive ? "Archive" : "CheckCircle"} size={15} />
@@ -149,7 +149,7 @@ function UserRowActions({
         variant="ghost"
         onClick={handleDelete}
         disabled={busy || isCurrentUser}
-        className="inline-flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-gray-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 disabled:opacity-40 transition-colors"
+        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:bg-danger-soft hover:border-danger/30 hover:text-danger disabled:opacity-40 transition-colors"
         title="Delete user"
       >
         <Icon name="Trash2" size={15} />
@@ -160,7 +160,7 @@ function UserRowActions({
 
 function LoadingSkeleton() {
   return (
-    <div className="divide-y divide-[#F1F5F9]">
+    <div className="divide-y divide-line">
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className="flex items-center gap-4 px-4 py-4">
           <Skeleton className="h-10 w-10 rounded-full shrink-0" />
@@ -195,12 +195,12 @@ export default function UserListTable({
     return (
       <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
         <div
-          className="flex h-14 w-14 items-center justify-center rounded-2xl ring-1 mb-4"
+          className="flex h-14 w-14 items-center justify-center rounded-xl ring-1 mb-4"
           style={{ backgroundColor: `${GOLD}10`, color: GOLD, borderColor: `${GOLD}25` }}
         >
           <Icon name="Users" size={24} />
         </div>
-        <p className="text-sm font-medium text-gray-700">{emptyMessage}</p>
+        <p className="text-sm font-medium text-ink-soft">{emptyMessage}</p>
         {onAddUser && (
           <Button
             type="button"
@@ -220,33 +220,33 @@ export default function UserListTable({
     <div className="overflow-x-auto">
       <Table className="w-full text-sm">
         <TableHeader>
-          <TableRow className="border-b border-[#E8ECF0] bg-[#FAFBFC] hover:bg-[#FAFBFC]">
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <TableRow className="border-b border-line bg-surface-muted hover:bg-surface-muted">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               User
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden md:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden md:table-cell">
               Email
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Role
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Status
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden sm:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden sm:table-cell">
               Last Login
             </TableHead>
-            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500 hidden lg:table-cell">
+            <TableHead className="text-left px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted hidden lg:table-cell">
               Created
             </TableHead>
             {canManage && (
-              <TableHead className="text-right px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <TableHead className="text-right px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
                 Actions
               </TableHead>
             )}
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-[#F1F5F9]">
+        <TableBody className="divide-y divide-line">
           {users.map((user) => {
             const isCurrentUser = user.id === currentUserId;
             const roleStyle = ROLE_STYLES[user.role] ?? ROLE_STYLES.admin;
@@ -254,12 +254,12 @@ export default function UserListTable({
             const statusStyle = STATUS_STYLES[statusKey];
 
             return (
-              <TableRow key={user.id} className="group hover:bg-[#FFFCF7]/60 transition-colors">
+              <TableRow key={user.id} className="group hover:bg-brand-soft/60 transition-colors">
                 <TableCell className="px-4 py-3.5">
                   <div className="flex items-center gap-3 min-w-[180px]">
                     <UserAvatar user={user} />
                     <div className="min-w-0">
-                      <p className="font-medium text-[#1F2A44] truncate group-hover:text-[#A68231] transition-colors">
+                      <p className="font-medium text-ink truncate group-hover:text-brand transition-colors">
                         {user.fullName}
                       </p>
                       {isCurrentUser && (
@@ -267,13 +267,13 @@ export default function UserListTable({
                           You
                         </span>
                       )}
-                      <p className="mt-0.5 text-xs text-gray-500 md:hidden truncate">
+                      <p className="mt-0.5 text-xs text-ink-muted md:hidden truncate">
                         {user.email}
                       </p>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-600 hidden md:table-cell">
+                <TableCell className="px-4 py-3.5 text-ink-soft hidden md:table-cell">
                   {user.email}
                 </TableCell>
                 <TableCell className="px-4 py-3.5">
@@ -292,10 +292,10 @@ export default function UserListTable({
                     {user.isActive ? "Active" : "Inactive"}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-500 text-xs hidden sm:table-cell whitespace-nowrap">
+                <TableCell className="px-4 py-3.5 text-ink-muted text-xs hidden sm:table-cell whitespace-nowrap">
                   {formatPackageDateTime(user.lastLoginAt)}
                 </TableCell>
-                <TableCell className="px-4 py-3.5 text-gray-500 text-xs hidden lg:table-cell whitespace-nowrap">
+                <TableCell className="px-4 py-3.5 text-ink-muted text-xs hidden lg:table-cell whitespace-nowrap">
                   {formatPackageDateTime(user.createdAt)}
                 </TableCell>
                 {canManage && (

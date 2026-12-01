@@ -3,13 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/ensure-mysql.mjs && concurrently -n api,web -c blue,green \"npm run dev:api\" \"next dev\"",
+    "dev": "node scripts/ensure-mysql.mjs && concurrently -k -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web\"",
     "dev:api": "tsx watch server/index.ts",
-    "dev:web": "next dev",
+    "dev:web": "next dev -p 3001",
     "build": "next build",
     "build:api": "tsc -p server/tsconfig.json --noEmit",
-    "start": "next start",
+    "start": "next start -p 3001",
+    "start:web": "next start -p 3001",
     "start:api": "tsx server/index.ts",
+    "start:all": "concurrently -k -n api,web -c blue,green \"npm run start:api\" \"npm run start:web\"",
     "lint": "eslint",
     "db:init": "node scripts/init-db.mjs",
     "db:migrate:audit": "node scripts/run-migrate-audit.mjs",
@@ -23,6 +25,7 @@
     "db:migrate:promotions": "node scripts/run-migrate-promotions.mjs",
     "db:migrate:templates": "node scripts/run-migrate-package-templates.mjs",
     "db:migrate:settings": "node scripts/run-migrate-settings.mjs",
+    "db:migrate:room-types": "node scripts/run-migrate-room-types.mjs",
     "db:migrate:quote-emails": "node scripts/run-migrate-quote-management-emails.mjs",
     "db:migrate:permissions": "node scripts/run-migrate-permissions.mjs",
     "db:migrate:user-permissions": "node scripts/run-migrate-user-permissions.mjs",
@@ -36,7 +39,9 @@
     "admin:cleanup-test-users": "node scripts/cleanup-test-admin-users.mjs",
     "postinstall": "node scripts/copy-tinymce.mjs",
     "test:audit": "node scripts/test-audit-crud.mjs",
-    "test:categories": "node scripts/test-categories-crud.mjs"
+    "test:unit": "node --test tests/legacy-site-format.test.ts",
+    "test:categories": "node scripts/test-categories-crud.mjs",
+    "test:security": "node scripts/security-smoke-test.mjs"
   },
   "dependencies": {
     "@fastify/cors": "^11.2.0",

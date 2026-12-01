@@ -1,7 +1,7 @@
 -- Pricing Rules module — global markup, exchange rate, finance approval
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 CREATE TABLE IF NOT EXISTS pricing_rules (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

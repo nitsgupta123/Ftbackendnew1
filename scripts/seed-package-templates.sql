@@ -1,5 +1,5 @@
 -- Seed default package templates (idempotent via INSERT IGNORE)
-USE fz;
+USE fayyaz_new;
 
 INSERT IGNORE INTO package_templates (
   name, slug, description, template_type, included_steps,

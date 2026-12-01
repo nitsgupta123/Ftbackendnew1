@@ -74,7 +74,7 @@ export default function EditPagePage({
           { label: "Edit Page" },
         ]}
       >
-        <div className="p-12 text-center text-sm text-gray-500">Loading page…</div>
+        <div className="p-12 text-center text-sm text-ink-muted">Loading page…</div>
       </AdminShell>
     );
   }
@@ -88,7 +88,7 @@ export default function EditPagePage({
           { label: "Edit Page" },
         ]}
       >
-        <div className="p-12 text-center text-sm text-red-600">
+        <div className="p-12 text-center text-sm text-danger">
           {error ?? "Page not found."}
         </div>
       </AdminShell>
@@ -105,19 +105,19 @@ export default function EditPagePage({
     >
       <div className="mb-6">
         <div className="flex items-center gap-2.5">
-          <Icon name="Pencil" size={22} className="text-[#555E69]" />
-          <h1 className="text-xl font-semibold text-[#555E69] tracking-tight">Edit Page</h1>
+          <Icon name="Pencil" size={22} className="text-ink-muted" />
+          <h1 className="text-xl font-semibold text-ink-muted tracking-tight">Edit Page</h1>
         </div>
-        <p className="text-sm text-gray-500 mt-2 ml-[30px]">{page.title}</p>
+        <p className="text-sm text-ink-muted mt-2 ml-[30px]">{page.title}</p>
       </div>
 
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+        <div className="mb-4 px-4 py-3 rounded-lg bg-danger-soft text-danger border border-red-100 text-sm">
           {error}
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-6">
+      <div className="pb-2">
         <PageForm
           initialData={page}
           isSaving={isSaving}

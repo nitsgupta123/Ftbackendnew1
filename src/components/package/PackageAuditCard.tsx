@@ -28,28 +28,28 @@ export default function PackageAuditCard({ packageData }: PackageAuditCardProps)
     : "—";
 
   return (
-    <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-5 shadow-sm">
-      <h3 className="text-sm font-semibold text-[#1F2A44] mb-3">Audit trail</h3>
+    <div className="rounded-[16px] border border-line bg-surface p-5 shadow-sm">
+      <h3 className="text-sm font-semibold text-ink mb-3">Audit trail</h3>
 
       <dl className="space-y-3 text-sm">
         <div>
-          <dt className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+          <dt className="text-xs font-medium text-ink-muted uppercase tracking-wide">
             Created by
           </dt>
-          <dd className="mt-0.5 font-medium text-gray-900">{createdSummary}</dd>
+          <dd className="mt-0.5 font-medium text-ink">{createdSummary}</dd>
         </div>
 
         <div>
-          <dt className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+          <dt className="text-xs font-medium text-ink-muted uppercase tracking-wide">
             Last updated by
           </dt>
-          <dd className="mt-0.5 font-medium text-gray-900">{updatedSummary}</dd>
+          <dd className="mt-0.5 font-medium text-ink">{updatedSummary}</dd>
         </div>
 
         {!packageData && (
-          <p className="text-xs text-gray-500 pt-1 border-t border-gray-100">
+          <p className="text-xs text-ink-muted pt-1 border-t border-line">
             New packages will be attributed to{" "}
-            <span className="font-medium text-[#1F2A44]">{actingUser}</span> on first save.
+            <span className="font-medium text-ink">{actingUser}</span> on first save.
           </p>
         )}
       </dl>

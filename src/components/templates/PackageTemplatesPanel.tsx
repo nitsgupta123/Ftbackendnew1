@@ -161,7 +161,7 @@ export default function PackageTemplatesPanel() {
         <Button
           type="button"
           onClick={openCreate}
-          className="inline-flex h-11 px-5 items-center text-sm font-semibold text-white bg-[#B48A2C] rounded-xl hover:bg-[#B48A2C]/90 shadow-sm"
+          className="inline-flex h-11 px-5 items-center text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand/90 shadow-sm"
         >
           + Add Template
         </Button>
@@ -172,7 +172,7 @@ export default function PackageTemplatesPanel() {
           <Icon
             name="Search"
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
           />
           <Input
             type="search"
@@ -182,7 +182,7 @@ export default function PackageTemplatesPanel() {
               setPage(1);
             }}
             placeholder="Search templates…"
-            className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]"
+            className="w-full h-10 pl-9 pr-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
           />
         </div>
 
@@ -193,7 +193,7 @@ export default function PackageTemplatesPanel() {
               setStatusFilter(e.target.value as TemplateStatusFilter);
               setPage(1);
             }}
-            className="h-10 min-w-[140px] px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm"
+            className="h-10 min-w-[140px] px-3 rounded-lg border border-line bg-surface text-sm"
           >
             {TEMPLATE_STATUS_FILTER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -208,7 +208,7 @@ export default function PackageTemplatesPanel() {
               setTypeFilter(e.target.value as TemplateTypeFilter);
               setPage(1);
             }}
-            className="h-10 min-w-[130px] px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm"
+            className="h-10 min-w-[130px] px-3 rounded-lg border border-line bg-surface text-sm"
           >
             {TEMPLATE_TYPE_FILTER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -222,7 +222,7 @@ export default function PackageTemplatesPanel() {
             onChange={(e) =>
               setSort(e.target.value as "display_order" | "created_at" | "usage_count")
             }
-            className="h-10 min-w-[150px] px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm"
+            className="h-10 min-w-[150px] px-3 rounded-lg border border-line bg-surface text-sm"
           >
             {TEMPLATE_SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -234,7 +234,7 @@ export default function PackageTemplatesPanel() {
           <NativeSelect
             value={order}
             onChange={(e) => setOrder(e.target.value as "asc" | "desc")}
-            className="h-10 min-w-[120px] px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm"
+            className="h-10 min-w-[120px] px-3 rounded-lg border border-line bg-surface text-sm"
           >
             <option value="asc">Ascending</option>
             <option value="desc">Descending</option>
@@ -242,14 +242,14 @@ export default function PackageTemplatesPanel() {
         </div>
 
         {!loading && total > 0 && (
-          <p className="text-xs text-gray-400 lg:ml-auto">
+          <p className="text-xs text-ink-subtle lg:ml-auto">
             {templates.length} of {total} templates
           </p>
         )}
       </div>
 
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+        <div className="mb-4 px-4 py-3 rounded-lg bg-danger-soft text-danger border border-red-100 text-sm">
           {error}
         </div>
       )}
@@ -274,18 +274,18 @@ export default function PackageTemplatesPanel() {
             type="button"
             disabled={page <= 1 || loading}
             onClick={() => setPage((p) => p - 1)}
-            className="h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm disabled:opacity-40"
+            className="h-9 px-3 rounded-lg border border-line text-sm disabled:opacity-40"
           >
             Previous
           </Button>
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-ink-muted">
             Page {page} of {totalPages}
           </span>
           <Button
             type="button"
             disabled={page >= totalPages || loading}
             onClick={() => setPage((p) => p + 1)}
-            className="h-9 px-3 rounded-lg border border-[#E5E7EB] text-sm disabled:opacity-40"
+            className="h-9 px-3 rounded-lg border border-line text-sm disabled:opacity-40"
           >
             Next
           </Button>
@@ -300,16 +300,16 @@ export default function PackageTemplatesPanel() {
             aria-label="Close"
             onClick={closeFormModal}
           />
-          <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl border border-[#E5E7EB] p-6">
+          <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-surface rounded-xl shadow-xl border border-line p-6">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 className="text-lg font-bold text-ink">
                 {formMode === "edit" ? "Edit Template" : "Create Template"}
               </h2>
-              <Button
+              <Button variant="outline"
                 type="button"
                 onClick={closeFormModal}
                 disabled={isSaving}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+                className="p-1.5 rounded-lg text-ink-subtle hover:text-ink-soft hover:bg-surface-muted disabled:opacity-40"
                 aria-label="Close"
               >
                 <Icon name="X" size={20} />

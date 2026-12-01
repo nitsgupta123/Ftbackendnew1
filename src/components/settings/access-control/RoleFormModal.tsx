@@ -41,9 +41,9 @@ export default function RoleFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-3 sm:p-4">
-      <div className="w-full max-w-xl max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white shadow-xl sm:max-h-[calc(100vh-2rem)]">
-        <div className="border-b border-[#E8ECF0] px-5 py-4">
-          <h3 className="text-lg font-semibold text-[#1F2A44]">
+      <div className="w-full max-w-xl max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-xl border border-line bg-surface shadow-xl sm:max-h-[calc(100vh-2rem)]">
+        <div className="border-b border-line px-5 py-4">
+          <h3 className="text-lg font-semibold text-ink">
             {editingRoleKey ? "Edit Role" : "Add New Role"}
           </h3>
         </div>
@@ -54,14 +54,14 @@ export default function RoleFormModal({
               value={roleForm.roleName}
               onChange={(e) => onRoleFormChange({ ...roleForm, roleName: e.target.value })}
               disabled={roleNameDisabled}
-              className="h-10 border-[#E5E7EB]"
+              className="h-10 border-line"
             />
             {showDepartmentAndDesignation && (
               <Input
                 placeholder="Designation"
                 value={roleForm.designation}
                 onChange={(e) => onRoleFormChange({ ...roleForm, designation: e.target.value })}
-                className="h-10 border-[#E5E7EB]"
+                className="h-10 border-line"
               />
             )}
           </div>
@@ -70,21 +70,21 @@ export default function RoleFormModal({
               placeholder="Department"
               value={roleForm.department}
               onChange={(e) => onRoleFormChange({ ...roleForm, department: e.target.value })}
-              className="h-10 border-[#E5E7EB]"
+              className="h-10 border-line"
             />
           )}
           <textarea
             placeholder="Role Description"
             value={roleForm.description}
             onChange={(e) => onRoleFormChange({ ...roleForm, description: e.target.value })}
-            className="w-full rounded-lg border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#B48A2C]/20"
+            className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/20"
             rows={3}
           />
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">
               Assign Users
             </p>
-            <div className="max-h-40 overflow-auto rounded-lg border border-[#E8ECF0] p-2">
+            <div className="max-h-40 overflow-auto rounded-lg border border-line p-2">
               {allUsers.map((userRow) => {
                 const checked = roleForm.assignUsers.includes(userRow.id);
                 return (
@@ -108,13 +108,13 @@ export default function RoleFormModal({
             </div>
           </div>
         </div>
-        <div className="flex flex-col-reverse justify-end gap-2 border-t border-[#E8ECF0] px-5 py-4 sm:flex-row">
-          <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
+        <div className="flex flex-col-reverse justify-end gap-2 border-t border-line px-5 py-4 sm:flex-row">
+          <Button type="button" variant="destructive" onClick={onClose} disabled={isSaving}>
             Cancel
           </Button>
           <Button
             type="button"
-            className="bg-[#A68231] text-white hover:opacity-90"
+            className="bg-brand text-white hover:opacity-90"
             onClick={onSubmit}
             disabled={isSaving}
           >

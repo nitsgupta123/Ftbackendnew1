@@ -79,25 +79,26 @@ export default function DashboardPage() {
 
   return (
     <AdminShell breadcrumbs={breadcrumbs}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
+          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Welcome back, {displayName}! 👋
+              <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">
+                Dashboard
               </h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Here&apos;s what&apos;s happening with your platform today.
+              <p className="mt-1 text-[12.5px] text-ink-muted">
+                Welcome back, {displayName}. Here&apos;s what&apos;s happening with your
+                platform today.
               </p>
             </div>
-            <p className="text-sm text-gray-400 sm:hidden">Dashboard / Overview</p>
+            <p className="text-[12.5px] text-ink-subtle sm:hidden">Dashboard / Overview</p>
           </div>
 
           {error && (
-            <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 border border-red-100 text-sm">
+            <div className="mb-4 rounded-lg border border-danger/20 bg-danger-soft px-4 py-3 text-[12.5px] text-danger">
               {error}
               {error === "Unauthorized" ? (
                 <>
                   {" "}
-                  — please{" "}
+                  â€” please{" "}
                   <a href="/login" className="underline font-medium">
                     sign in again
                   </a>
@@ -106,7 +107,7 @@ export default function DashboardPage() {
               ) : (
                 <>
                   {" "}
-                  — make sure the Fastify API is running (
+                  â€” make sure the Fastify API is running (
                   <code className="text-xs">npm run dev:api</code>).
                 </>
               )}

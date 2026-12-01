@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
+import { guardModule } from "../lib/access";
+import { publicErrorMessage } from "../lib/errors";
 import {
   applyPackageTemplate,
   createPackageTemplate,
@@ -37,6 +39,8 @@ function parseTemplateType(value?: string): TemplateType | "all" | undefined {
 export const registerPackageTemplateRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  app.addHook("preHandler", guardModule("package_templates"));
+
   app.get("/stats", async (_request, reply) => {
     try {
       const stats = await getPackageTemplateStats();
@@ -44,7 +48,7 @@ export const registerPackageTemplateRoutes: FastifyPluginAsync = async (app) => 
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch template stats",
+        error: publicErrorMessage(error, "Failed to fetch template stats"),
       });
     }
   });
@@ -73,7 +77,7 @@ export const registerPackageTemplateRoutes: FastifyPluginAsync = async (app) => 
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to list templates",
+        error: publicErrorMessage(error, "Failed to list templates"),
       });
     }
   });
@@ -95,7 +99,7 @@ export const registerPackageTemplateRoutes: FastifyPluginAsync = async (app) => 
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to fetch template",
+        error: publicErrorMessage(error, "Failed to fetch template"),
       });
     }
   });
@@ -115,7 +119,7 @@ export const registerPackageTemplateRoutes: FastifyPluginAsync = async (app) => 
       return reply.status(201).send({ template });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to create template";
+      const message = publicErrorMessage(error, "Failed to create template");
       const status = message.includes("already exists") ? 409 : 500;
       return reply.status(status).send({ error: message });
     }
@@ -146,7 +150,7 @@ export const registerPackageTemplateRoutes: FastifyPluginAsync = async (app) => 
       return reply.send({ template });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to update template";
+      const message = publicErrorMessage(error, "Failed to update template");
       const status = message.includes("already exists") ? 409 : 500;
       return reply.status(status).send({ error: message });
     }
@@ -169,7 +173,7 @@ export const registerPackageTemplateRoutes: FastifyPluginAsync = async (app) => 
       return reply.send(result);
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : "Failed to apply template";
+      const message = publicErrorMessage(error, "Failed to apply template");
       const status = message.includes("active") ? 400 : 500;
       return reply.status(status).send({ error: message });
     }
@@ -195,7 +199,7 @@ export const registerPackageTemplateRoutes: FastifyPluginAsync = async (app) => 
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : "Failed to delete template",
+        error: publicErrorMessage(error, "Failed to delete template"),
       });
     }
   });

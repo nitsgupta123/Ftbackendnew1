@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { Icon } from "../ui/icons";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import type { BookingPolicyData } from "@/lib/package-types";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 interface BookingPolicyFormProps extends StepFormBaseProps {
@@ -24,7 +24,8 @@ interface CancellationRow {
 export default function BookingPolicyForm({
   onNext,
   onPrevious,
-  isSaving = false
+  isSaving = false,
+  initialData
 }: BookingPolicyFormProps) {
   const [paymentMode, setPaymentMode] = useState("full");
   const [depositAmount, setDepositAmount] = useState("");
@@ -45,6 +46,29 @@ export default function BookingPolicyForm({
     to: "Travel date",
     clientCharge: "Non-refundable"
   }]);
+  // Hydrate from saved data so Save & Continue never wipes an existing policy.
+  useEffect(() => {
+    if (!initialData) return;
+    setPaymentMode(initialData.paymentMode || "full");
+    setDepositAmount(initialData.depositAmount ?? "");
+    setBalanceDue(initialData.balanceDue ?? "");
+    setConfirmationRule(initialData.confirmationRule ?? "");
+    setAmendmentPolicy(initialData.amendmentPolicy ?? "");
+    setExceptionApproval(initialData.exceptionApproval ?? "");
+    setRefundableComponents(initialData.refundableComponents ?? "");
+    setNonRefundableComponents(initialData.nonRefundableComponents ?? "");
+    if (initialData.cancellationRows?.length) {
+      setCancellationRows(
+        initialData.cancellationRows.map((row, index) => ({
+          id: row.id || String(index + 1),
+          from: row.from ?? "",
+          to: row.to ?? "",
+          clientCharge: row.clientCharge ?? "",
+        }))
+      );
+    }
+  }, [initialData]);
+
   const addCancellationRow = () => {
     setCancellationRows(prev => [...prev, {
       id: String(Date.now()),
@@ -59,17 +83,16 @@ export default function BookingPolicyForm({
       [field]: value
     } : row));
   };
-  const inputClass = "w-full h-[48px] px-4 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+  const inputClass = "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   const selectClass = `${inputClass} cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239CA3AF%27 stroke-width=%272%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E')] bg-[length:12px] bg-[right_16px_center] bg-no-repeat pr-10`;
-  const labelClass = "block text-sm font-semibold text-[#1F2A44] mb-2";
-  const textareaClass = "w-full min-h-[120px] px-4 py-3 text-sm border border-[#E5E7EB] rounded-[12px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors resize-y";
-  const rowInputClass = "w-full h-[44px] px-4 text-sm border border-[#E5E7EB] rounded-full bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+  const labelClass = "block text-sm font-semibold text-ink mb-2";
+  const rowInputClass = "w-full h-[44px] px-4 text-sm border border-line rounded-full bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   return <div className="space-y-6 animate-fade-in">
       {/* Main card: header, payment, confirmation, cancellation builder */}
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6 space-y-6">
+      <div className="bg-surface rounded-lg border border-line p-6 space-y-6">
         <div>
-          <h2 className="text-lg font-bold text-[#1F2A44]">Booking Policy</h2>
-          <p className="text-sm text-gray-400 mt-1.5 max-w-3xl leading-relaxed">
+          <h2 className="text-lg font-bold text-ink">Booking Policy</h2>
+          <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
             Use a structured payment and cancellation setup instead of one messy
             text box. Online sales should default to full payment where possible.
           </p>
@@ -82,7 +105,6 @@ export default function BookingPolicyForm({
               
               <option value="full">Full payment online</option>
               <option value="deposit">Deposit + balance</option>
-              <option value="onarrival">Pay on arrival</option>
               <option value="installments">Installments</option>
             </NativeSelect>
           </div>
@@ -102,17 +124,23 @@ export default function BookingPolicyForm({
 
         <div>
           <Label className={labelClass}>Confirmation rule</Label>
-          <Textarea value={confirmationRule} onChange={e => setConfirmationRule(e.target.value)} className={textareaClass} />
-          
+          <BlogRichTextEditor
+            value={confirmationRule}
+            onChange={setConfirmationRule}
+            placeholder="Booking is only confirmed after payment is received, verified by accounts, and supplier availability is reconfirmed."
+            defaultHeight={140}
+            minHeight={120}
+            maxHeight={420}
+          />
         </div>
 
         {/* Nested cancellation policy builder */}
-        <div className="rounded-[12px] border border-[#E5E7EB] p-5 space-y-5">
+        <div className="rounded-lg border border-line p-5 space-y-5">
           <div>
-            <h3 className="text-base font-bold text-[#1F2A44]">
+            <h3 className="text-base font-bold text-ink">
               Cancellation policy builder
             </h3>
-            <p className="text-sm text-gray-400 mt-1.5 max-w-3xl leading-relaxed">
+            <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
               Use this to build a proper cancellation ladder. This can be shown
               internally or converted into client-facing wording.
             </p>
@@ -120,7 +148,7 @@ export default function BookingPolicyForm({
 
           <div className="overflow-x-auto pb-1">
             <div className="min-w-[560px]">
-              <div className="grid grid-cols-[1fr_1fr_1fr] gap-3 text-sm font-semibold text-[#1F2A44] pb-3">
+              <div className="grid grid-cols-[1fr_1fr_1fr] gap-3 text-sm font-semibold text-ink pb-3">
                 <span>From</span>
                 <span>To</span>
                 <span>Client charge</span>
@@ -140,7 +168,7 @@ export default function BookingPolicyForm({
             </div>
           </div>
 
-          <Button type="button" onClick={addCancellationRow} className="h-10 px-5 text-sm font-medium text-white bg-[#1F2A44] rounded-[10px] hover:bg-[#1F2A44]/90 transition-colors flex items-center gap-2 shadow-sm">
+          <Button type="button" onClick={addCancellationRow} className="h-10 px-5 text-sm font-medium text-white bg-navy rounded-[10px] hover:bg-navy/90 transition-colors flex items-center gap-2 shadow-sm">
             
             <Plus size={14} />
             Add cancellation rule
@@ -150,40 +178,64 @@ export default function BookingPolicyForm({
 
       {/* 2x2 policy text areas */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6">
+        <div className="bg-surface rounded-lg border border-line p-6">
           <Label className={labelClass}>Amendment policy</Label>
-          <Textarea placeholder="Describe the amendment policy..." value={amendmentPolicy} onChange={e => setAmendmentPolicy(e.target.value)} className={textareaClass} />
-          
+          <BlogRichTextEditor
+            value={amendmentPolicy}
+            onChange={setAmendmentPolicy}
+            placeholder="Describe the amendment policy..."
+            defaultHeight={140}
+            minHeight={120}
+            maxHeight={420}
+          />
         </div>
 
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6">
+        <div className="bg-surface rounded-lg border border-line p-6">
           <Label className={labelClass}>Exception approval rules</Label>
-          <Textarea placeholder="Who can approve exceptions, refunds, changes, goodwill offers." value={exceptionApproval} onChange={e => setExceptionApproval(e.target.value)} className={textareaClass} />
-          
+          <BlogRichTextEditor
+            value={exceptionApproval}
+            onChange={setExceptionApproval}
+            placeholder="Who can approve exceptions, refunds, changes, goodwill offers."
+            defaultHeight={140}
+            minHeight={120}
+            maxHeight={420}
+          />
         </div>
 
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6">
+        <div className="bg-surface rounded-lg border border-line p-6">
           <Label className={labelClass}>Refundable components</Label>
-          <Textarea placeholder="List refundable components..." value={refundableComponents} onChange={e => setRefundableComponents(e.target.value)} className={textareaClass} />
-          
+          <BlogRichTextEditor
+            value={refundableComponents}
+            onChange={setRefundableComponents}
+            placeholder="List refundable components..."
+            defaultHeight={140}
+            minHeight={120}
+            maxHeight={420}
+          />
         </div>
 
-        <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6">
+        <div className="bg-surface rounded-lg border border-line p-6">
           <Label className={labelClass}>Non-refundable components</Label>
-          <Textarea placeholder="List non-refundable components..." value={nonRefundableComponents} onChange={e => setNonRefundableComponents(e.target.value)} className={textareaClass} />
-          
+          <BlogRichTextEditor
+            value={nonRefundableComponents}
+            onChange={setNonRefundableComponents}
+            placeholder="List non-refundable components..."
+            defaultHeight={140}
+            minHeight={120}
+            maxHeight={420}
+          />
         </div>
       </div>
 
       {/* Footer navigation */}
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button type="button" onClick={onPrevious} className={stepPreviousButtonClass}>
           
           <Icon name="ChevronLeft" size={16} />
           Previous
         </Button>
 
-        <p className="text-xs text-gray-400 flex-1 text-center">
+        <p className="text-xs text-ink-subtle flex-1 text-center">
           Incomplete sections stay as draft.
         </p>
 

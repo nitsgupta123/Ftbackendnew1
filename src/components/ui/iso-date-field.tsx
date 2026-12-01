@@ -103,24 +103,24 @@ export default function IsoDateField({
           name={name}
           type="button"
           className={cn(
-            "relative w-full h-11 px-3 pr-10 text-left rounded-lg border border-[#E5E7EB] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]",
+            "relative w-full h-11 px-3 pr-10 text-left rounded-lg border border-line bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand",
             className
           )}
         >
-          <span className={value ? "text-gray-900" : "text-gray-400"}>
+          <span className={value ? "text-ink" : "text-ink-subtle"}>
             {value ? formatIsoDateLabel(value) : "dd-mm-yyyy"}
           </span>
           <Icon
             name="Calendar"
             size={16}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
           />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[300px] p-3">
         <div className="grid grid-cols-2 gap-2">
           <NativeSelect
-            className="h-10 px-2 text-sm border border-[#E5E7EB] rounded-lg bg-white"
+            className="h-10 px-2 text-sm border border-line rounded-lg bg-surface"
             value={viewMonthValue}
             onChange={(event) => setViewMonth(Number(event.target.value))}
           >
@@ -131,7 +131,7 @@ export default function IsoDateField({
             ))}
           </NativeSelect>
           <NativeSelect
-            className="h-10 px-2 text-sm border border-[#E5E7EB] rounded-lg bg-white"
+            className="h-10 px-2 text-sm border border-line rounded-lg bg-surface"
             value={String(viewYear)}
             onChange={(event) => setViewYear(Number(event.target.value))}
           >
@@ -142,7 +142,7 @@ export default function IsoDateField({
             ))}
           </NativeSelect>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-gray-400">
+        <div className="grid grid-cols-7 gap-1 text-center text-[10.5px] font-medium text-ink-subtle">
           {WEEKDAY_LABELS.map((label) => (
             <span key={label} className="h-7 leading-7">
               {label}
@@ -161,8 +161,8 @@ export default function IsoDateField({
                 }}
                 className={`h-8 rounded-full text-sm transition-colors ${
                   value === cell
-                    ? "bg-[#B48A2C] text-white"
-                    : "text-[#1F2A44] hover:bg-[#FFF9EB]"
+                    ? "bg-brand text-white"
+                    : "text-ink hover:bg-brand-soft"
                 }`}
               >
                 {Number(cell.slice(-2))}

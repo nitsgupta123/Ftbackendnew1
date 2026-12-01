@@ -5,7 +5,7 @@ const connection = await mysql.createConnection({
   port: Number(process.env.DB_PORT ?? 3306),
   user: process.env.DB_USER ?? "root",
   password: process.env.DB_PASSWORD ?? "",
-  database: process.env.DB_NAME ?? "fz",
+  database: process.env.DB_NAME ?? "fayyaz_new",
 });
 
 try {
@@ -19,7 +19,7 @@ try {
       REFERENCED_TABLE_NAME,
       REFERENCED_COLUMN_NAME
     FROM information_schema.KEY_COLUMN_USAGE
-    WHERE TABLE_SCHEMA = 'fz'
+    WHERE TABLE_SCHEMA = 'fayyaz_new'
       AND TABLE_NAME = 'add_package'
       AND REFERENCED_TABLE_NAME IS NOT NULL
   `);

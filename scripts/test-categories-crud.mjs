@@ -15,7 +15,14 @@ const API_BASE = process.env.API_URL ?? "http://localhost:4000";
 const ADMIN_EMAIL = (
   process.env.ADMIN_EMAIL ?? "neetu.inncelerator@gmail.com"
 ).trim().toLowerCase();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "FtAdmin@12345";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "";
+
+if (!ADMIN_PASSWORD) {
+  console.error(
+    "Set ADMIN_EMAIL and ADMIN_PASSWORD (or put them in .env.local) before running this test."
+  );
+  process.exit(1);
+}
 
 let authToken = "";
 let auditUserName = "";

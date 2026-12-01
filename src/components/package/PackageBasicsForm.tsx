@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import BlogRichTextEditor from "@/components/blogs/BlogRichTextEditor";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import {
   Popover,
@@ -52,7 +52,7 @@ function FieldHelp({ text }: { text: string }) {
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-[#DBEAFE] text-[#3B82F6] hover:bg-[#BFDBFE] transition-colors"
+          className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-info-soft text-info hover:bg-info-soft transition-colors"
           aria-label="Field help"
         >
           <Icon name="Info" size={11} />
@@ -73,12 +73,12 @@ function SelectedTag({
   onRemove: () => void;
 }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#1F2A44] bg-[#1F2A44] px-2.5 py-1 text-xs font-medium text-white">
+    <span className="inline-flex items-center gap-1 rounded-full border border-navy bg-navy px-2.5 py-1 text-xs font-medium text-white">
       {label}
       <button
         type="button"
         onClick={onRemove}
-        className="inline-flex items-center justify-center rounded-full p-0.5 hover:bg-white/20 transition-colors"
+        className="inline-flex items-center justify-center rounded-full p-0.5 hover:bg-surface/20 transition-colors"
         aria-label={`Remove ${label}`}
       >
         <Icon name="X" size={12} />
@@ -107,8 +107,8 @@ function SearchableMultiSelect({
   onChange,
   helperText,
   loading,
-  placeholder = "Search and select…",
-  searchPlaceholder = "Search…",
+  placeholder = "Search and selectâ€¦",
+  searchPlaceholder = "Searchâ€¦",
   emptyMessage = "No options found.",
   required,
   disabled,
@@ -173,7 +173,7 @@ function SearchableMultiSelect({
 
   return (
     <div>
-      <p className="text-sm font-semibold text-[#334155] mb-2.5">
+      <p className="text-sm font-semibold text-ink-soft mb-2.5">
         {label}
         {required ? <span className="text-red-400 ml-0.5">*</span> : null}
       </p>
@@ -191,7 +191,7 @@ function SearchableMultiSelect({
       )}
 
       {loading ? (
-        <p className="text-xs text-gray-400">Loading…</p>
+        <p className="text-xs text-ink-subtle">Loadingâ€¦</p>
       ) : (
         <Popover
           open={open}
@@ -202,22 +202,22 @@ function SearchableMultiSelect({
           }}
         >
           <PopoverTrigger asChild>
-            <Button
+            <Button variant="outline"
               type="button"
               disabled={disabled}
-              className="w-full h-[42px] px-4 text-sm border border-[#D1D5DB] rounded-[6px] bg-white text-left font-normal text-gray-500 hover:bg-[#F9FAFB] justify-between disabled:opacity-60"
+              className="w-full h-[42px] px-4 text-sm border border-line-strong rounded-[6px] bg-surface text-left font-normal text-ink-muted hover:bg-surface-muted justify-between disabled:opacity-60"
             >
               <span className="truncate">
                 {selectedValues.length > 0
                   ? `${selectedValues.length} selected`
                   : placeholder}
               </span>
-              <Icon name="ChevronDown" size={16} className="text-gray-400 shrink-0" />
+              <Icon name="ChevronDown" size={16} className="text-ink-subtle shrink-0" />
             </Button>
           </PopoverTrigger>
           <PopoverContent
             align="start"
-            className="flex w-[var(--radix-popover-trigger-width)] flex-col overflow-hidden bg-white p-2"
+            className="flex w-[var(--radix-popover-trigger-width)] flex-col overflow-hidden bg-surface p-2"
             style={{
               maxHeight: "min(24rem, var(--radix-popover-content-available-height, 24rem))",
             }}
@@ -230,7 +230,7 @@ function SearchableMultiSelect({
               <Icon
                 name="Search"
                 size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
               />
               <Input
                 ref={searchRef}
@@ -238,7 +238,7 @@ function SearchableMultiSelect({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="h-9 pl-8 pr-3 text-sm border-[#D1D5DB] rounded-[6px]"
+                className="h-9 pl-8 pr-3 text-sm border-line-strong rounded-[6px]"
               />
             </div>
             <div
@@ -246,12 +246,12 @@ function SearchableMultiSelect({
               onWheel={(event) => event.stopPropagation()}
             >
               {filtered.length === 0 && !canAddCustom ? (
-                <p className="px-2 py-3 text-xs text-gray-400">{emptyMessage}</p>
+                <p className="px-2 py-3 text-xs text-ink-subtle">{emptyMessage}</p>
               ) : (
                 grouped.map((group) => (
                   <div key={group.name || "options"}>
                     {showGroupHeaders && group.name ? (
-                      <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                      <p className="px-2.5 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">
                         {group.name}
                       </p>
                     ) : null}
@@ -264,16 +264,16 @@ function SearchableMultiSelect({
                           onClick={() => toggle(option.value)}
                           className={`
                             w-full flex items-center gap-2 px-2.5 py-2 text-sm text-left rounded-[6px] transition-colors
-                            ${isSelected ? "bg-[#F1F5F9] text-[#1F2A44] font-medium" : "text-[#334155] hover:bg-[#F8FAFC]"}
+                            ${isSelected ? "bg-surface-muted text-ink font-medium" : "text-ink-soft hover:bg-surface-muted"}
                           `}
                         >
                           <span
                             className={`
-                              flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px]
-                              ${isSelected ? "border-[#1F2A44] bg-[#1F2A44] text-white" : "border-[#CBD5E1] bg-white"}
+                              flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9.5px]
+                              ${isSelected ? "border-navy bg-navy text-white" : "border-line-strong bg-surface"}
                             `}
                           >
-                            {isSelected ? "✓" : null}
+                            {isSelected ? "âœ“" : null}
                           </span>
                           <span className="truncate">{option.label}</span>
                         </button>
@@ -289,9 +289,9 @@ function SearchableMultiSelect({
                     onChange([...selectedValues, customValue]);
                     setSearch("");
                   }}
-                  className="w-full px-2.5 py-2 text-left text-sm text-[#1F2A44] hover:bg-[#F8FAFC] rounded-[6px]"
+                  className="w-full px-2.5 py-2 text-left text-sm text-ink hover:bg-surface-muted rounded-[6px]"
                 >
-                  Add “{customValue}”
+                  Add â€œ{customValue}â€
                 </button>
               ) : null}
             </div>
@@ -299,7 +299,7 @@ function SearchableMultiSelect({
         </Popover>
       )}
 
-      {helperText && <p className="text-xs text-gray-400 mt-2.5">{helperText}</p>}
+      {helperText && <p className="text-xs text-ink-subtle mt-2.5">{helperText}</p>}
     </div>
   );
 }
@@ -505,28 +505,28 @@ export default function PackageBasicsForm({
   };
 
   const inputClass =
-    "w-full h-[42px] px-4 text-sm border border-[#D1D5DB] rounded-[6px] bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-colors";
+    "w-full h-[42px] px-4 text-sm border border-line-strong rounded-[6px] bg-surface text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   const selectClass = `${inputClass} appearance-none cursor-pointer`;
-  const labelClass = "block text-sm font-semibold text-[#334155] mb-1.5";
+  const labelClass = "block text-sm font-semibold text-ink-soft mb-1.5";
   const requiredStar = <span className="text-red-400 ml-0.5">*</span>;
   const errorClass = "text-xs text-red-500 mt-1";
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm animate-fade-in">
+      <div className="bg-surface rounded-lg border border-line animate-fade-in">
         <form onSubmit={handleSubmit(onSubmit)} className="p-6">
           {/* Header */}
           <div className="mb-6">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-[#1F2A44]">Package Basics</h2>
+              <h2 className="text-lg font-bold text-ink">Package Basics</h2>
               <span
-                className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-[#DBEAFE] text-[#3B82F6]"
+                className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-info-soft text-info"
                 title="Package structure, category, route and season logic"
               >
                 <Icon name="Info" size={11} />
               </span>
             </div>
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="text-sm text-ink-subtle mt-1">
               Status now sits at the top beside Preview and Save Draft. This
               section is for package structure, category, route and season logic.
             </p>
@@ -565,16 +565,16 @@ export default function PackageBasicsForm({
               type="text"
               readOnly
               placeholder="south-africa-safari-cape-town-family-safari-t"
-              className={`${inputClass} bg-[#F9FAFB] text-gray-500 cursor-not-allowed`}
+              className={`${inputClass} bg-surface-muted text-ink-muted cursor-not-allowed`}
               {...register("slug")}
             />
             {errors.slug && <p className={errorClass}>{errors.slug.message}</p>}
           </div>
 
-          {/* Short intro — full width like slug */}
+          {/* Short intro â€” full width like slug */}
           <div className="mb-5">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <Label htmlFor="shortIntro" className="text-sm font-semibold text-[#334155]">
+              <Label htmlFor="shortIntro" className="text-sm font-semibold text-ink-soft">
                 Short intro line
               </Label>
               <FieldHelp text={SHORT_INTRO_HELP} />
@@ -591,7 +591,7 @@ export default function PackageBasicsForm({
           {/* Package Overview */}
           <div className="mb-5">
             <div className="flex items-center gap-1.5 mb-2">
-              <Label className="text-sm font-semibold text-[#334155]">
+              <Label className="text-sm font-semibold text-ink-soft">
                 Package Overview
               </Label>
               <FieldHelp text={PACKAGE_OVERVIEW_HELP} />
@@ -603,7 +603,7 @@ export default function PackageBasicsForm({
                 <BlogRichTextEditor
                   value={field.value ?? ""}
                   onChange={field.onChange}
-                  placeholder="Write the full package overview — destinations, experiences, and what makes this trip special…"
+                  placeholder="Write the full package overview â€” destinations, experiences, and what makes this trip specialâ€¦"
                   defaultHeight={140}
                   minHeight={100}
                   maxHeight={800}
@@ -633,7 +633,7 @@ export default function PackageBasicsForm({
                 <Icon
                   name="ChevronDown"
                   size={16}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
                 />
               </div>
               {errors.packageMode && (
@@ -660,7 +660,7 @@ export default function PackageBasicsForm({
                   <Icon
                     name="ChevronDown"
                     size={16}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
                   />
                 </div>
                 <Input
@@ -676,7 +676,7 @@ export default function PackageBasicsForm({
           </div>
 
           {/* Countries + cascading Cities/Regions */}
-          <div className="mb-5 rounded-[8px] border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-4">
+          <div className="mb-5 rounded-[8px] border border-line bg-surface-muted p-4 space-y-4">
             <div>
               <Label htmlFor="countriesCovered" className={labelClass}>
                 Countries covered {requiredStar}
@@ -698,7 +698,7 @@ export default function PackageBasicsForm({
                 <Icon
                   name="ChevronDown"
                   size={16}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
                 />
               </div>
             </div>
@@ -712,12 +712,12 @@ export default function PackageBasicsForm({
               placeholder={
                 selectedCountry ? "Select cities or regions" : "Select a country first"
               }
-              searchPlaceholder="Search cities or regions…"
+              searchPlaceholder="Search cities or regionsâ€¦"
               emptyMessage="No matching city or region."
               helperText={
                 selectedCountry
                   ? `${cityOptions.length} places for ${selectedCountry}. Regions are listed first, then cities. Select every place this package covers, or type a name to add it.`
-                  : "Pick a country above — this list fills automatically."
+                  : "Pick a country above â€” this list fills automatically."
               }
               onChange={(cities) =>
                 setValue("citiesOrRegions", joinDestinationList(cities), {
@@ -797,7 +797,7 @@ export default function PackageBasicsForm({
                   options={categorySelectOptions}
                   selectedValues={(field.value || []).map(String)}
                   loading={categoriesLoading}
-                  placeholder="Search categories…"
+                  placeholder="Search categoriesâ€¦"
                   emptyMessage={
                     categoryOptions.length === 0
                       ? "No active categories. Add categories in Package Categories first."
@@ -829,20 +829,20 @@ export default function PackageBasicsForm({
                   options={themeSelectOptions}
                   selectedValues={field.value || []}
                   loading={themesLoading}
-                  placeholder="Search themes…"
+                  placeholder="Search themesâ€¦"
                   emptyMessage={
                     themeOptions.length === 0
                       ? "No active themes. Add themes in Package Themes first."
                       : "No matching themes."
                   }
                   onChange={field.onChange}
-                  helperText="Themes from the website, including Solo Tours. A package can have more than one. Manage the list under Packages → Settings → Package Themes."
+                  helperText="Themes from the website, including Solo Tours. A package can have more than one. Manage the list under Packages â†’ Settings â†’ Package Themes."
                 />
               )}
             />
           </div>
 
-          {/* Package type — website tour types, including Group Tour */}
+          {/* Package type â€” website tour types, including Group Tour */}
           <div className="mb-6">
             <Controller
               control={control}
@@ -854,14 +854,14 @@ export default function PackageBasicsForm({
                   options={packageTypeOptions}
                   selectedValues={normalizeTourTypes(field.value)}
                   loading={typesLoading}
-                  placeholder="Search types…"
+                  placeholder="Search typesâ€¦"
                   emptyMessage={
                     typeOptions.length === 0
                       ? "No active types. Add types in Package Type first."
                       : "No matching types."
                   }
                   onChange={field.onChange}
-                  helperText="Tour types from the website, including Group Tour and Small Group Tour. A package can have more than one. Manage the list under Packages → Settings → Package Type."
+                  helperText="Tour types from the website, including Group Tour and Small Group Tour. A package can have more than one. Manage the list under Packages â†’ Settings â†’ Package Type."
                 />
               )}
             />
@@ -884,7 +884,7 @@ export default function PackageBasicsForm({
                   selectedValues={field.value || []}
                   onChange={field.onChange}
                   loading={landingPagesLoading}
-                  placeholder="Search landing pages…"
+                  placeholder="Search landing pagesâ€¦"
                   emptyMessage="No live landing pages found."
                   helperText="Live pages from the website, such as Hot Deals, Short Breaks, and Luxury Holiday. Separate from Package Categories."
                 />
@@ -892,25 +892,25 @@ export default function PackageBasicsForm({
             />
           </div>
 
-          {/* Seasonal package — highlighted box */}
-          <div className="mb-6 rounded-[10px] border border-[#FEF3C7] bg-[#FFFBEB] p-3">
+          {/* Seasonal package â€” highlighted box */}
+          <div className="mb-6 rounded-[10px] border border-warning-soft bg-warning-soft p-3">
             <Controller
               control={control}
               name="isSeasonalPackage"
               render={({ field }) => (
-                <div className="flex items-center justify-between gap-4 rounded-[8px] border border-[#E5E7EB] bg-white px-4 py-3.5">
+                <div className="flex items-center justify-between gap-4 rounded-[8px] border border-line bg-surface px-4 py-3.5">
                   <div>
-                    <p className="text-sm font-semibold text-[#1F2A44]">
+                    <p className="text-sm font-semibold text-ink">
                       This is a seasonal package
                     </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    <p className="text-xs text-ink-subtle mt-0.5">
                       Controls visibility and enquiry behaviour outside the travel
                       season.
                     </p>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span
-                      className={`text-sm font-medium ${field.value ? "text-[#27AE60]" : "text-[#64748B]"}`}
+                      className={`text-sm font-medium ${field.value ? "text-success" : "text-ink-muted"}`}
                     >
                       {field.value ? "Yes" : "No"}
                     </span>
@@ -925,7 +925,7 @@ export default function PackageBasicsForm({
           </div>
 
           {/* Bottom action bar */}
-          <div className="mt-8 pt-5 border-t border-[#E5E7EB] flex items-center justify-between flex-wrap gap-3">
+          <div className="mt-8 pt-5 border-t border-line flex items-center justify-between flex-wrap gap-3">
             <Button
               type="button"
               onClick={onPrevious}
@@ -935,7 +935,7 @@ export default function PackageBasicsForm({
               Previous
             </Button>
 
-            <p className="text-xs text-gray-400 text-center flex-1">
+            <p className="text-xs text-ink-subtle text-center flex-1">
               Save as you go. Incomplete sections stay as draft.
             </p>
 

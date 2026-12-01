@@ -1,4 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
+import { publicErrorMessage } from "../lib/errors";
+
+import { guardModule } from "../lib/access";
 import {
   createPackageCatalog,
   deletePackageCatalog,
@@ -41,6 +44,9 @@ export function registerPackageCatalogRoutes(kind: PackageCatalogKind): FastifyP
 
   app.addHook("onRequest", app.authenticate);
 
+
+  app.addHook("preHandler", guardModule(kind === "type" ? "package_types" : "package_themes"));
+
   app.get("/", async (request, reply) => {
     try {
       const query = request.query as Record<string, string | undefined>;
@@ -57,7 +63,7 @@ export function registerPackageCatalogRoutes(kind: PackageCatalogKind): FastifyP
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : `Failed to list ${label}s`,
+        error: publicErrorMessage(error, `Failed to list ${label}s`),
       });
     }
   });
@@ -74,7 +80,7 @@ export function registerPackageCatalogRoutes(kind: PackageCatalogKind): FastifyP
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : `Failed to fetch ${label}`,
+        error: publicErrorMessage(error, `Failed to fetch ${label}`),
       });
     }
   });
@@ -92,7 +98,7 @@ export function registerPackageCatalogRoutes(kind: PackageCatalogKind): FastifyP
       return reply.status(201).send({ item });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : `Failed to create ${label}`;
+      const message = publicErrorMessage(error, `Failed to create ${label}`);
       return reply.status(message.includes("already exists") ? 409 : 500).send({ error: message });
     }
   });
@@ -115,7 +121,7 @@ export function registerPackageCatalogRoutes(kind: PackageCatalogKind): FastifyP
       return reply.send({ item });
     } catch (error) {
       app.log.error(error);
-      const message = error instanceof Error ? error.message : `Failed to update ${label}`;
+      const message = publicErrorMessage(error, `Failed to update ${label}`);
       return reply.status(message.includes("already exists") ? 409 : 500).send({ error: message });
     }
   });
@@ -135,7 +141,7 @@ export function registerPackageCatalogRoutes(kind: PackageCatalogKind): FastifyP
     } catch (error) {
       app.log.error(error);
       return reply.status(500).send({
-        error: error instanceof Error ? error.message : `Failed to delete ${label}`,
+        error: publicErrorMessage(error, `Failed to delete ${label}`),
       });
     }
   });

@@ -17,7 +17,7 @@ export default function BrandLogo({ variant = "full", className = "" }: BrandLog
           alt=""
           width={160}
           height={53}
-          className="h-10 w-auto max-w-none"
+          className="h-10 w-auto max-w-none dark:brightness-0 dark:invert"
           priority
         />
       </div>
@@ -30,7 +30,7 @@ export default function BrandLogo({ variant = "full", className = "" }: BrandLog
       alt="Fayyaz Travels"
       width={160}
       height={53}
-      className={`h-10 w-auto object-contain shrink-0 ${className}`}
+      className={`h-10 w-auto object-contain shrink-0 dark:brightness-0 dark:invert ${className}`}
       priority
     />
   );

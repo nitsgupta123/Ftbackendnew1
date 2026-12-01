@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { PromotionPackageOption } from "@/lib/promotion-types";
 
 const inputClass =
-  "w-full h-11 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/30 focus:border-[#B48A2C]";
+  "w-full h-11 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand";
 
 interface PackageMultiSelectProps {
   options: PromotionPackageOption[];
@@ -62,13 +62,13 @@ export default function PackageMultiSelect({
           {selectedLabels.map((item) => (
             <span
               key={item.key}
-              className="inline-flex items-center gap-1.5 max-w-full rounded-md border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1 text-xs text-gray-700"
+              className="inline-flex items-center gap-1.5 max-w-full rounded-md border border-line bg-surface-muted px-2.5 py-1 text-xs text-ink-soft"
             >
               <span className="truncate max-w-[220px]">{item.label}</span>
               <button
                 type="button"
                 onClick={() => remove(item.key)}
-                className="shrink-0 text-gray-400 hover:text-gray-600"
+                className="shrink-0 text-ink-subtle hover:text-ink-soft"
                 aria-label={`Remove ${item.label}`}
               >
                 <Icon name="X" size={12} />
@@ -79,7 +79,7 @@ export default function PackageMultiSelect({
       )}
 
       {loading ? (
-        <p className="text-xs text-gray-400 py-2">Loading packages…</p>
+        <p className="text-xs text-ink-subtle py-2">Loading packages…</p>
       ) : (
         <Popover
           open={open}
@@ -89,21 +89,21 @@ export default function PackageMultiSelect({
           }}
         >
           <PopoverTrigger asChild>
-            <Button
+            <Button variant="outline"
               type="button"
-              className={`${inputClass} text-left font-normal justify-between hover:bg-white`}
+              className={`${inputClass} text-left font-normal justify-between hover:bg-surface`}
             >
-              <span className="truncate text-gray-500">
+              <span className="truncate text-ink-muted">
                 {selectedKeys.length > 0
                   ? `${selectedKeys.length} package(s) selected`
                   : placeholder}
               </span>
-              <Icon name="ChevronDown" size={16} className="text-gray-400 shrink-0 ml-2" />
+              <Icon name="ChevronDown" size={16} className="text-ink-subtle shrink-0 ml-2" />
             </Button>
           </PopoverTrigger>
           <PopoverContent
             align="start"
-            className="w-[var(--radix-popover-trigger-width)] p-2 bg-white border border-[#E5E7EB] shadow-lg"
+            className="w-[var(--radix-popover-trigger-width)] p-2 bg-surface border border-line shadow-lg"
             onOpenAutoFocus={(e) => {
               e.preventDefault();
               searchRef.current?.focus();
@@ -113,7 +113,7 @@ export default function PackageMultiSelect({
               <Icon
                 name="Search"
                 size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
               />
               <Input
                 ref={searchRef}
@@ -121,12 +121,12 @@ export default function PackageMultiSelect({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search packages…"
-                className="h-9 pl-8 pr-3 text-sm border-[#E5E7EB] rounded-lg"
+                className="h-9 pl-8 pr-3 text-sm border-line rounded-lg"
               />
             </div>
             <div className="max-h-52 overflow-y-auto">
               {filtered.length === 0 ? (
-                <p className="px-2 py-3 text-xs text-gray-400">No packages found.</p>
+                <p className="px-2 py-3 text-xs text-ink-subtle">No packages found.</p>
               ) : (
                 filtered.map((option) => {
                   const checked = selectedKeys.includes(option.key);
@@ -137,8 +137,8 @@ export default function PackageMultiSelect({
                       onClick={() => toggle(option.key)}
                       className={`w-full text-left px-3 py-2.5 text-sm rounded-md transition-colors ${
                         checked
-                          ? "bg-[#1F2A44] text-white"
-                          : "text-gray-700 hover:bg-gray-50"
+                          ? "bg-navy text-white"
+                          : "text-ink-soft hover:bg-surface-muted"
                       }`}
                     >
                       {option.label}

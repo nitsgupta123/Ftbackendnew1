@@ -1,12 +1,12 @@
 -- Add WhatsApp number under supplier point of contact
 -- Idempotent: safe to run multiple times
 
-USE fz;
+USE fayyaz_new;
 
 SET @has_whatsapp_number := (
   SELECT COUNT(*)
   FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = 'fz'
+  WHERE TABLE_SCHEMA = 'fayyaz_new'
     AND TABLE_NAME = 'suppliers'
     AND COLUMN_NAME = 'whatsapp_number'
 );

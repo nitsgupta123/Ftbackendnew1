@@ -6,7 +6,7 @@ import { Icon } from "../ui/icons";
 
 import { inclusionImportantInfo } from "@/lib/package-content";
 import type { InclusionsData } from "@/lib/package-types";
-import BlogRichTextEditor from "@/components/blogs/BlogRichTextEditor";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,9 +48,6 @@ function inclusionsSyncKey(
     optionalAddons: asStringArray(data?.optionalAddons),
     importantInfo: readImportantInfo(data, legacyImportantInfo),
     consultantMustExplain: data?.consultantMustExplain ?? true,
-    flightsIncluded: data?.flightsIncluded ?? false,
-    trainIncluded: data?.trainIncluded ?? false,
-    transfersIncluded: data?.transfersIncluded ?? true,
   });
 }
 
@@ -58,7 +55,7 @@ function inclusionsSyncKey(
 /*  Tag Item Chip — inline edit + delete                                      */
 /* -------------------------------------------------------------------------- */
 const tagIconBtnClass =
-  "inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-gray-400 hover:text-[#1F2A44] hover:bg-gray-100 transition-colors";
+  "inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-ink-subtle hover:text-ink hover:bg-surface-muted transition-colors";
 
 function TagItem({
   label,
@@ -119,12 +116,12 @@ function TagItem({
             }}
             aria-invalid={error || undefined}
             autoFocus
-            className="flex-1 h-[38px] px-3 text-sm border border-[#E5E7EB] rounded-[8px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C]"
+            className="flex-1 h-[38px] px-3 text-sm border border-line rounded-[8px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
           />
           <button
             type="button"
             onClick={commit}
-            className={`${tagIconBtnClass} text-[#16A34A] hover:text-[#15803D] hover:bg-green-50`}
+            className={`${tagIconBtnClass} text-success hover:text-success hover:bg-success-soft`}
             aria-label="Save"
             title="Save"
           >
@@ -133,7 +130,7 @@ function TagItem({
           <button
             type="button"
             onClick={cancel}
-            className={tagIconBtnClass}
+            className={`${tagIconBtnClass} text-danger hover:text-danger hover:bg-danger-soft`}
             aria-label="Cancel"
             title="Cancel"
           >
@@ -141,15 +138,15 @@ function TagItem({
           </button>
         </div>
         {error && (
-          <p className="text-xs text-red-600">Enter a value before saving.</p>
+          <p className="text-xs text-danger">Enter a value before saving.</p>
         )}
       </div>
     );
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 bg-white border border-[#E5E7EB] rounded-[8px] px-3 py-[8px] transition-all duration-200 hover:border-gray-300">
-      <span className="text-sm text-[#1F2A44] font-medium truncate pr-1">
+    <div className="flex items-center justify-between gap-2 bg-surface border border-line rounded-[8px] px-3 py-[8px] transition-all duration-200 hover:border-line-strong">
+      <span className="text-sm text-ink font-medium truncate pr-1">
         {label}
       </span>
       <div className="flex items-center gap-0.5 flex-shrink-0">
@@ -165,7 +162,7 @@ function TagItem({
         <button
           type="button"
           onClick={onRemove}
-          className={`${tagIconBtnClass} hover:text-red-500 hover:bg-red-50`}
+          className={`${tagIconBtnClass} hover:text-red-500 hover:bg-danger-soft`}
           aria-label={`Delete ${label}`}
           title="Delete"
         >
@@ -212,8 +209,8 @@ function IncludedColumn({
   };
 
   return (
-    <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6 flex flex-col h-full">
-      <h3 className="text-sm font-bold text-[#1F2A44] mb-4">Included</h3>
+    <div className="bg-surface rounded-lg border border-line p-6 flex flex-col h-full">
+      <h3 className="text-sm font-bold text-ink mb-4">Included</h3>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -227,16 +224,16 @@ function IncludedColumn({
               if (error) setError(false);
             }}
             aria-invalid={error || undefined}
-            className="w-full h-[44px] px-4 text-sm border border-[#E5E7EB] rounded-[10px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-all duration-200 hover:border-gray-300"
+            className="w-full h-[44px] px-4 text-sm border border-line rounded-[10px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all duration-200 hover:border-line-strong"
           />
           {error && (
-            <p className="mt-1.5 text-xs text-red-600">Enter an item before adding.</p>
+            <p className="mt-1.5 text-xs text-danger">Enter an item before adding.</p>
           )}
         </div>
 
         <button
           type="submit"
-          className="w-fit h-[42px] px-4 text-sm font-medium text-white bg-[#1F2A44] border border-[#B48A2C] rounded-md hover:bg-[#283556] active:bg-[#1A2338] transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-sm hover:shadow-md"
+          className="w-fit h-[42px] px-4 text-sm font-medium btn-blue-1 rounded-md inline-flex items-center justify-center gap-2 shadow-sm"
         >
           <Plus size={15} aria-hidden />
           Add
@@ -299,8 +296,8 @@ function TagColumnCard({
   };
 
   return (
-    <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-6 flex flex-col h-full">
-      <h3 className="text-sm font-bold text-[#1F2A44] mb-4">{title}</h3>
+    <div className="bg-surface rounded-lg border border-line p-6 flex flex-col h-full">
+      <h3 className="text-sm font-bold text-ink mb-4">{title}</h3>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -314,16 +311,16 @@ function TagColumnCard({
               if (error) setError(false);
             }}
             aria-invalid={error || undefined}
-            className="w-full h-[44px] px-4 text-sm border border-[#E5E7EB] rounded-[10px] bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20 focus:border-[#B48A2C] transition-all duration-200 hover:border-gray-300"
+            className="w-full h-[44px] px-4 text-sm border border-line rounded-[10px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all duration-200 hover:border-line-strong"
           />
           {error && (
-            <p className="mt-1.5 text-xs text-red-600">Enter an item before adding.</p>
+            <p className="mt-1.5 text-xs text-danger">Enter an item before adding.</p>
           )}
         </div>
 
         <button
           type="submit"
-          className="w-fit h-[42px] px-4 text-sm font-medium text-white bg-[#1F2A44] border border-[#B48A2C] rounded-md hover:bg-[#283556] active:bg-[#1A2338] transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-sm hover:shadow-md"
+          className="w-fit h-[42px] px-4 text-sm font-medium btn-blue-2 rounded-md inline-flex items-center justify-center gap-2 shadow-sm"
         >
           <Plus size={15} aria-hidden />
           Add
@@ -342,31 +339,6 @@ function TagColumnCard({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Feature Inclusion Toggle                                                  */
-/* -------------------------------------------------------------------------- */
-function FeatureToggleCard({
-  label,
-  enabled,
-  onChange,
-}: {
-  label: string;
-  enabled: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-[8px] border border-[#E5E7EB] bg-white px-4 py-3.5">
-      <span className="text-sm font-semibold text-[#334155]">{label}</span>
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <span className={`text-sm font-medium ${enabled ? "text-[#27AE60]" : "text-gray-400"}`}>
-          {enabled ? "Yes" : "No"}
-        </span>
-        <ToggleSwitch checked={enabled} onCheckedChange={onChange} />
-      </div>
     </div>
   );
 }
@@ -392,16 +364,16 @@ function ConsultantToggleCard({
           onChange(!active);
         }
       }}
-      className="flex items-center justify-between bg-white border border-[#E5E7EB] rounded-[12px] px-5 py-4 cursor-pointer select-none transition-all duration-200 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#B48A2C]/20"
+      className="flex items-center justify-between bg-surface border border-line rounded-lg px-5 py-4 cursor-pointer select-none transition-all duration-200 hover:border-line-strong focus:outline-none focus:ring-2 focus:ring-brand/20"
     >
-      <span className="text-sm font-bold text-[#1F2A44] leading-snug max-w-[75%]">
+      <span className="text-sm font-bold text-ink leading-snug max-w-[75%]">
         Consultant must explain these before booking
       </span>
 
       <div className="flex items-center gap-3 flex-shrink-0">
         <span
           className={`text-sm font-semibold transition-colors duration-200 ${
-            active ? "text-[#16A34A]" : "text-[#64748B]"
+            active ? "text-success" : "text-ink-muted"
           }`}
         >
           {active ? "Yes" : "No"}
@@ -446,13 +418,6 @@ export default function InclusionsForm({
   const [consultantMustExplain, setConsultantMustExplain] = useState(
     initialData?.consultantMustExplain ?? true
   );
-  const [flightsIncluded, setFlightsIncluded] = useState(
-    initialData?.flightsIncluded ?? false
-  );
-  const [trainIncluded, setTrainIncluded] = useState(initialData?.trainIncluded ?? false);
-  const [transfersIncluded, setTransfersIncluded] = useState(
-    initialData?.transfersIncluded ?? true
-  );
 
   const syncKey = inclusionsSyncKey(initialData, legacyImportantInfo);
   const lastSyncedKey = useRef<string | null>(null);
@@ -468,45 +433,20 @@ export default function InclusionsForm({
       setExcluded(asStringArray(initialData.excluded));
       setOptionalAddons(asStringArray(initialData.optionalAddons));
       setConsultantMustExplain(initialData.consultantMustExplain ?? true);
-      setFlightsIncluded(initialData.flightsIncluded ?? false);
-      setTrainIncluded(initialData.trainIncluded ?? false);
-      setTransfersIncluded(initialData.transfersIncluded ?? true);
     }
     setImportantInfo(readImportantInfo(initialData, legacyImportantInfo));
   }, [syncKey, initialData, legacyImportantInfo]);
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 pt-6 pb-5">
-        <h2 className="text-lg font-bold text-[#1F2A44]">
+      <div className="bg-surface rounded-lg border border-line px-6 pt-6 pb-5">
+        <h2 className="text-lg font-bold text-ink">
           Inclusions, Exclusions & Add-ons
         </h2>
-        <p className="text-sm text-gray-400 mt-1.5 max-w-3xl leading-relaxed">
+        <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
           Anything not included should be clearly excluded or listed as an
           optional add-on.
         </p>
-      </div>
-
-      {/* Transport inclusion toggles */}
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-5">
-        <h3 className="text-sm font-bold text-[#1F2A44] mb-4">Transport inclusions</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <FeatureToggleCard
-            label="Flights Included"
-            enabled={flightsIncluded}
-            onChange={setFlightsIncluded}
-          />
-          <FeatureToggleCard
-            label="Train Included"
-            enabled={trainIncluded}
-            onChange={setTrainIncluded}
-          />
-          <FeatureToggleCard
-            label="Transfers Included"
-            enabled={transfersIncluded}
-            onChange={setTransfersIncluded}
-          />
-        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -548,9 +488,9 @@ export default function InclusionsForm({
         />
       </div>
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm p-5">
-        <h3 className="text-sm font-bold text-[#1F2A44] mb-1">Important Notes</h3>
-        <p className="text-xs text-gray-400 mb-3 leading-relaxed">
+      <div className="bg-surface rounded-lg border border-line p-5">
+        <h3 className="text-sm font-bold text-ink mb-1">Important Notes</h3>
+        <p className="text-xs text-ink-subtle mb-3 leading-relaxed">
           Shown to clients. Use the formatting toolbar for bold, lists, and links.
           Put local fees, taxes, and booking conditions here. Non-refundable
           components stay under Booking Policy.
@@ -570,7 +510,7 @@ export default function InclusionsForm({
         onChange={setConsultantMustExplain}
       />
 
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button
           type="button"
           onClick={onPrevious}
@@ -580,7 +520,7 @@ export default function InclusionsForm({
           Previous
         </Button>
 
-        <p className="text-xs text-gray-400 flex-1 text-center">
+        <p className="text-xs text-ink-subtle flex-1 text-center">
           ... Incomplete sections stay as draft.
         </p>
 
@@ -593,9 +533,6 @@ export default function InclusionsForm({
               optionalAddons,
               importantInfo,
               consultantMustExplain,
-              flightsIncluded,
-              trainIncluded,
-              transfersIncluded,
             })
           }
           disabled={isSaving}

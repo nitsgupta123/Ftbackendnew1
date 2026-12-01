@@ -289,41 +289,41 @@ export type SupplierServiceOption = {
 /** Preset services for supplier Services Offered multi-select */
 export const SUPPLIER_SERVICE_OPTIONS: readonly SupplierServiceOption[] = [
   { value: "FIT", label: "FIT", className: "bg-violet-700 text-white" },
-  { value: "Bespoked", label: "Bespoked", className: "bg-amber-100 text-amber-900" },
-  { value: "SIC", label: "SIC", className: "bg-emerald-100 text-emerald-800" },
+  { value: "Bespoked", label: "Bespoked", className: "bg-brand-soft text-brand-ink" },
+  { value: "SIC", label: "SIC", className: "bg-success-soft text-emerald-800" },
   { value: "Honeymoon", label: "Honeymoon", className: "bg-sky-100 text-sky-800" },
   { value: "Land Only", label: "Land Only", className: "bg-violet-100 text-violet-800" },
-  { value: "Luxury", label: "Luxury", className: "bg-[#5C4033] text-white" },
+  { value: "Luxury", label: "Luxury", className: "bg-navy text-white" },
   { value: "Private", label: "Private", className: "bg-violet-800 text-white" },
-  { value: "Self-Drive", label: "Self-Drive", className: "bg-gray-200 text-gray-800" },
+  { value: "Self-Drive", label: "Self-Drive", className: "bg-line text-ink" },
   { value: "Transportation", label: "Transportation", className: "bg-red-600 text-white" },
-  { value: "Corporate", label: "Corporate", className: "bg-blue-100 text-blue-800" },
+  { value: "Corporate", label: "Corporate", className: "bg-info-soft text-blue-800" },
   { value: "Budgeted", label: "Budgeted", className: "bg-rose-100 text-rose-800" },
-  { value: "Hotel", label: "Hotel", className: "bg-[#0B3A5C] text-white" },
+  { value: "Hotel", label: "Hotel", className: "bg-navy text-white" },
   {
     value: "Adventure/Hikes",
     label: "Adventure/Hikes",
     className: "bg-gray-700 text-white",
   },
   { value: "Group", label: "Group", className: "bg-purple-800 text-white" },
-  { value: "Visa", label: "Visa", className: "bg-amber-100 text-amber-900" },
+  { value: "Visa", label: "Visa", className: "bg-brand-soft text-brand-ink" },
   { value: "Cruise", label: "Cruise", className: "bg-sky-100 text-sky-800" },
-  { value: "Restaurant", label: "Restaurant", className: "bg-[#F5D0B5] text-[#9A5B2F]" },
-  { value: "MICE", label: "MICE", className: "bg-[#3D5A5B] text-white" },
-  { value: "Umrah", label: "Umrah", className: "bg-[#F5D0B5] text-[#9A5B2F]" },
+  { value: "Restaurant", label: "Restaurant", className: "bg-brand-soft text-brand-ink" },
+  { value: "MICE", label: "MICE", className: "bg-navy text-white" },
+  { value: "Umrah", label: "Umrah", className: "bg-brand-soft text-brand-ink" },
   {
     value: "Attractions & Ticketing",
     label: "Attractions & Ticketing",
     className: "bg-red-700 text-white",
   },
   { value: "Resort", label: "Resort", className: "bg-sky-100 text-sky-800" },
-  { value: "Flights", label: "Flights", className: "bg-[#0B3A5C] text-white" },
-  { value: "Insurance", label: "Insurance", className: "bg-gray-200 text-gray-800" },
-  { value: "Tour Guide", label: "Tour Guide", className: "bg-gray-200 text-gray-800" },
+  { value: "Flights", label: "Flights", className: "bg-navy text-white" },
+  { value: "Insurance", label: "Insurance", className: "bg-line text-ink" },
+  { value: "Tour Guide", label: "Tour Guide", className: "bg-line text-ink" },
   {
     value: "Online Supplier",
     label: "Online Supplier",
-    className: "bg-gray-200 text-gray-800",
+    className: "bg-line text-ink",
   },
 ];
 
@@ -354,7 +354,7 @@ export function getSupplierServiceClassName(value: string): string {
   const match = SUPPLIER_SERVICE_OPTIONS.find(
     (option) => option.value.toLowerCase() === value.toLowerCase()
   );
-  return match?.className ?? "bg-gray-100 text-gray-700";
+  return match?.className ?? "bg-surface-muted text-ink-soft";
 }
 
 export function isPresetSupplierService(value: string): boolean {
@@ -447,7 +447,7 @@ export function buildSupplierServiceOptions(
     (value) => ({
       value,
       label: value,
-      className: "bg-gray-100 text-gray-700",
+      className: "bg-surface-muted text-ink-soft",
     })
   );
 
