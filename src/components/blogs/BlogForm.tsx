@@ -291,7 +291,13 @@ export default function BlogForm({
               )}
             />
           </div>
-          <ContentQualityPanel html={contentValue} className="mt-3" />
+          <ContentQualityPanel
+            html={contentValue}
+            onApplyFix={(nextHtml) =>
+              setValue("content", nextHtml, { shouldDirty: true, shouldValidate: true })
+            }
+            className="mt-3"
+          />
           </FormSection>
 
         </div>

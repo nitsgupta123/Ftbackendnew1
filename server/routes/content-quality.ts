@@ -1,12 +1,22 @@
 import type { FastifyPluginAsync } from "fastify";
 import { getEffectivePermissionMatrix } from "../../src/lib/permission-repository";
 import { hasModulePermission } from "../../src/lib/permission-types";
+import type { ContentDialect } from "../../src/lib/content-quality-types";
 import { resolveActor, SUPER_ROLES } from "../lib/access";
 import { checkContent } from "../lib/content-quality";
 import { publicErrorMessage } from "../lib/errors";
 
 /** Editors of either module may run the content checker. */
 const CONTENT_MODULES = ["pages", "blogs"];
+
+/** Dialects Harper's dictionaries support. */
+const CONTENT_DIALECTS = new Set<string>([
+  "american",
+  "british",
+  "australian",
+  "canadian",
+  "indian",
+]);
 
 export const registerContentQualityRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
@@ -30,7 +40,12 @@ export const registerContentQualityRoutes: FastifyPluginAsync = async (app) => {
       }
     }
 
-    const body = (request.body ?? {}) as { html?: unknown; text?: unknown };
+    const body = (request.body ?? {}) as {
+      html?: unknown;
+      text?: unknown;
+      mode?: unknown;
+      dialect?: unknown;
+    };
     const html = typeof body.html === "string" ? body.html : undefined;
     const text = typeof body.text === "string" ? body.text : undefined;
 
@@ -40,8 +55,14 @@ export const registerContentQualityRoutes: FastifyPluginAsync = async (app) => {
         .send({ error: "A html or text body is required" });
     }
 
+    const mode = body.mode === "thorough" ? "thorough" : "standard";
+    const dialect =
+      typeof body.dialect === "string" && CONTENT_DIALECTS.has(body.dialect)
+        ? (body.dialect as ContentDialect)
+        : "american";
+
     try {
-      const result = await checkContent({ html, text });
+      const result = await checkContent({ html, text, mode, dialect });
       return reply.send(result);
     } catch (error) {
       app.log.error(error);

@@ -1,15 +1,40 @@
 import type { Lint, LocalLinter } from "harper.js";
-import { countPlainTextWords, htmlToPlainText } from "../../src/lib/html-to-text";
+import { analyzeContentText, computeContentScore } from "../../src/lib/content-quality-analysis";
 import type {
+  ContentDialect,
   ContentIssue,
   ContentIssueCategory,
+  ContentQualityMode,
   ContentQualityResult,
+  ContentRuleCount,
+  ContentSuggestionKind,
 } from "../../src/lib/content-quality-types";
+import { extractCheckableText } from "../../src/lib/html-to-text";
 
 /** Longest slice of content we hand to the checker. */
-const MAX_CHARACTERS = 120_000;
+const MAX_CHARACTERS = 200_000;
 /** Upper bound on returned findings so a noisy draft cannot flood the UI. */
-const MAX_ISSUES = 250;
+const MAX_ISSUES = 300;
+/** How many rule entries the breakdown keeps. */
+const MAX_RULES = 25;
+
+/** Harper's dialect enum, kept local so the Wasm module loads lazily. */
+const DIALECT_VALUES: Record<ContentDialect, number> = {
+  american: 0,
+  british: 1,
+  australian: 2,
+  canadian: 3,
+  indian: 4,
+};
+
+/**
+ * Rules Harper ships disabled because they are opinionated. They are only
+ * switched on in "thorough" mode so standard checks stay quiet.
+ */
+const THOROUGH_RULES: Record<string, boolean> = {
+  BoringWords: true,
+  LongSentences: true,
+};
 
 const SPELLING_KINDS = new Set([
   "Capitalization",
@@ -32,34 +57,88 @@ const GRAMMAR_KINDS = new Set([
   "WordOrder",
 ]);
 
-let linterPromise: Promise<LocalLinter> | null = null;
+type LinterKey = `${ContentDialect}:${ContentQualityMode}`;
+
+const linters = new Map<LinterKey, Promise<LocalLinter>>();
+let descriptionsPromise: Promise<Record<string, string>> | null = null;
+
+/** Extra dictionary words (brand and place names) from the environment. */
+function readGlossary(): string[] {
+  const raw = process.env.CONTENT_QUALITY_GLOSSARY ?? "";
+  return raw
+    .split(",")
+    .map((word) => word.trim())
+    .filter((word) => word.length > 1);
+}
 
 /**
  * Harper runs as WebAssembly inside the API process, so no external grammar
- * service, Python runtime, or network access is required. The module is loaded
- * once and reused for every request.
+ * service, Python runtime, or network access is required. One instance is kept
+ * per dialect/mode combination and reused across requests.
  */
-async function getLinter(): Promise<LocalLinter> {
-  if (!linterPromise) {
-    linterPromise = (async () => {
-      const { LocalLinter: Linter } = await import("harper.js");
-      const { binaryInlined } = await import("harper.js/binaryInlined");
-      const linter = new Linter({ binary: binaryInlined });
-      await linter.setup();
-      return linter;
-    })().catch((error: unknown) => {
-      linterPromise = null;
+async function createLinter(
+  dialect: ContentDialect,
+  mode: ContentQualityMode,
+): Promise<LocalLinter> {
+  const { LocalLinter: Linter } = await import("harper.js");
+  const { binaryInlined } = await import("harper.js/binaryInlined");
+
+  const linter = new Linter({ binary: binaryInlined, dialect: DIALECT_VALUES[dialect] });
+  await linter.setup();
+
+  const glossary = readGlossary();
+  if (glossary.length > 0) {
+    await linter.importWords(glossary);
+  }
+
+  if (mode === "thorough") {
+    await linter.setLintConfig(THOROUGH_RULES);
+  }
+
+  return linter;
+}
+
+function getLinter(dialect: ContentDialect, mode: ContentQualityMode): Promise<LocalLinter> {
+  const key: LinterKey = `${dialect}:${mode}`;
+  let promise = linters.get(key);
+  if (!promise) {
+    promise = createLinter(dialect, mode).catch((error: unknown) => {
+      linters.delete(key);
       throw error;
     });
+    linters.set(key, promise);
   }
-  return linterPromise;
+  return promise;
 }
 
 /** Loads the WebAssembly grammar checker ahead of the first request. */
 export function warmContentQuality(): void {
-  getLinter().catch(() => {
+  getLinter("american", "standard").catch(() => {
     // Warming up is best-effort; the route retries lazily on first use.
   });
+}
+
+/** Rule explanations, keyed by Harper rule id. */
+function getRuleDescriptions(): Promise<Record<string, string>> {
+  if (!descriptionsPromise) {
+    descriptionsPromise = (async () => {
+      const linter = await getLinter("american", "standard");
+      const raw = await linter.getLintDescriptions();
+      const cleaned: Record<string, string> = {};
+      for (const [rule, description] of Object.entries(raw)) {
+        cleaned[rule] = description
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+          .replace(/[*_`>#]/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+      return cleaned;
+    })().catch((error: unknown) => {
+      descriptionsPromise = null;
+      throw error;
+    });
+  }
+  return descriptionsPromise;
 }
 
 function categorize(kind: string): ContentIssueCategory {
@@ -68,29 +147,87 @@ function categorize(kind: string): ContentIssueCategory {
   return "style";
 }
 
-function toIssue(lint: Lint): ContentIssue {
+function toSuggestionKind(kind: number): ContentSuggestionKind {
+  if (kind === 1) return "remove";
+  if (kind === 2) return "insert";
+  return "replace";
+}
+
+interface SpanMap {
+  htmlStart: Int32Array;
+  htmlEnd: Int32Array;
+}
+
+/**
+ * Maps a span of the checked text back onto the original HTML. Returns null when
+ * any character in the span was generated by the extractor, because replacing
+ * that range would damage the markup.
+ */
+function mapSpanToHtml(
+  map: SpanMap | null,
+  offset: number,
+  length: number,
+): { htmlOffset: number; htmlLength: number } | null {
+  if (!map || length <= 0) return null;
+  const end = offset + length;
+  if (offset < 0 || end > map.htmlStart.length) return null;
+
+  let start = Number.MAX_SAFE_INTEGER;
+  let stop = -1;
+  for (let i = offset; i < end; i += 1) {
+    const from = map.htmlStart[i];
+    const to = map.htmlEnd[i];
+    if (from < 0 || to < 0) return null;
+    start = Math.min(start, from);
+    stop = Math.max(stop, to);
+  }
+
+  if (start === Number.MAX_SAFE_INTEGER || stop <= start) return null;
+  return { htmlOffset: start, htmlLength: stop - start };
+}
+
+function toIssue(
+  rule: string,
+  lint: Lint,
+  map: SpanMap | null,
+  descriptions: Record<string, string>,
+): ContentIssue | null {
   const span = lint.span();
   const offset = span.start;
   const length = Math.max(span.end - span.start, 0);
   span.free();
 
+  const problem = lint.get_problem_text();
+  if (!problem.trim()) return null;
+
   const suggestions: string[] = [];
+  const suggestionKinds: ContentSuggestionKind[] = [];
   for (const suggestion of lint.suggestions()) {
     const replacement = suggestion.get_replacement_text().trim();
-    if (replacement && !suggestions.includes(replacement)) {
-      suggestions.push(replacement);
-    }
+    const kind = toSuggestionKind(suggestion.kind());
     suggestion.free();
+    if (kind !== "remove" && !replacement) continue;
+    if (suggestions.includes(replacement)) continue;
+    suggestions.push(replacement);
+    suggestionKinds.push(kind);
   }
 
   const kind = lint.lint_kind_pretty();
+  const description = descriptions[rule];
+  const htmlSpan = mapSpanToHtml(map, offset, length);
+
   return {
+    rule,
     kind,
     message: lint.message(),
-    problem: lint.get_problem_text(),
+    description: description ? description.slice(0, 280) : null,
+    problem,
     offset,
     length,
-    suggestions: suggestions.slice(0, 4),
+    suggestions: suggestions.slice(0, 5),
+    suggestionKinds: suggestionKinds.slice(0, 5),
+    htmlOffset: htmlSpan?.htmlOffset ?? null,
+    htmlLength: htmlSpan?.htmlLength ?? null,
     category: categorize(kind),
   };
 }
@@ -98,47 +235,121 @@ function toIssue(lint: Lint): ContentIssue {
 /** Converts either editor HTML or plain text into checker input. */
 export function toCheckableText(input: { html?: string; text?: string }): string {
   if (typeof input.html === "string" && input.html.trim()) {
-    return htmlToPlainText(input.html);
+    return extractCheckableText(input.html).text;
   }
   return (input.text ?? "").replace(/\r\n/g, "\n").trim();
+}
+
+function emptyResult(mode: ContentQualityMode, dialect: ContentDialect): ContentQualityResult {
+  const stats = analyzeContentText("");
+  return {
+    issues: [],
+    counts: { spelling: 0, grammar: 0, style: 0, total: 0 },
+    rules: [],
+    stats: { ...stats, issuesPerHundredWords: 0, score: 100, grade: "excellent" },
+    words: 0,
+    truncated: false,
+    mode,
+    dialect,
+  };
 }
 
 /** Runs the offline spell/grammar checker over page or blog content. */
 export async function checkContent(input: {
   html?: string;
   text?: string;
+  mode?: ContentQualityMode;
+  dialect?: ContentDialect;
 }): Promise<ContentQualityResult> {
-  const plainText = toCheckableText(input);
-  const counts = { spelling: 0, grammar: 0, style: 0, total: 0 };
+  const mode: ContentQualityMode = input.mode === "thorough" ? "thorough" : "standard";
+  const dialect: ContentDialect =
+    input.dialect && input.dialect in DIALECT_VALUES ? input.dialect : "american";
 
-  if (!plainText) {
-    return { issues: [], counts, words: 0, truncated: false };
-  }
+  const hasHtml = typeof input.html === "string" && input.html.trim().length > 0;
+  const extracted = hasHtml ? extractCheckableText(input.html ?? "") : null;
+  const plainText = extracted ? extracted.text : (input.text ?? "").replace(/\r\n/g, "\n").trim();
+
+  if (!plainText) return emptyResult(mode, dialect);
 
   const truncated = plainText.length > MAX_CHARACTERS;
   const text = truncated ? plainText.slice(0, MAX_CHARACTERS) : plainText;
-  const linter = await getLinter();
-  const lints = await linter.lint(text, { language: "plaintext", dedup: true });
+
+  const [linter, descriptions] = await Promise.all([
+    getLinter(dialect, mode),
+    getRuleDescriptions().catch(() => ({}) as Record<string, string>),
+  ]);
+
+  // Markdown keeps headings and list items out of prose rules; plain text input
+  // is passed as-is so offsets stay meaningful.
+  const groups = await linter.organizedLints(text, {
+    language: extracted ? "markdown" : "plaintext",
+    dedup: true,
+  });
 
   const issues: ContentIssue[] = [];
+  const ruleCounts = new Map<string, ContentRuleCount>();
+  const counts = { spelling: 0, grammar: 0, style: 0, total: 0 };
+  const spanMap: SpanMap | null = extracted
+    ? { htmlStart: extracted.htmlStart, htmlEnd: extracted.htmlEnd }
+    : null;
+
   try {
-    for (const lint of lints) {
-      if (issues.length >= MAX_ISSUES) break;
-      const issue = toIssue(lint);
-      if (!issue.problem.trim()) continue;
-      counts[issue.category] += 1;
-      issues.push(issue);
+    for (const rule of Object.keys(groups)) {
+      for (const lint of groups[rule]) {
+        if (issues.length >= MAX_ISSUES) break;
+        const issue = toIssue(rule, lint, spanMap, descriptions);
+        if (!issue) continue;
+
+        counts[issue.category] += 1;
+        issues.push(issue);
+
+        const existing = ruleCounts.get(rule);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          ruleCounts.set(rule, {
+            rule,
+            kind: issue.kind,
+            category: issue.category,
+            count: 1,
+          });
+        }
+      }
     }
   } finally {
-    for (const lint of lints) lint.free();
+    for (const rule of Object.keys(groups)) {
+      for (const lint of groups[rule]) lint.free();
+    }
   }
 
   counts.total = issues.length;
+  issues.sort((a, b) => a.offset - b.offset);
+
+  const readability = analyzeContentText(text);
+  const score = computeContentScore({
+    words: readability.words,
+    totalIssues: counts.total,
+    averageWordsPerSentence: readability.averageWordsPerSentence,
+    readingEase: readability.readingEase,
+  });
+
+  const rules = Array.from(ruleCounts.values())
+    .sort((a, b) => b.count - a.count || a.rule.localeCompare(b.rule))
+    .slice(0, MAX_RULES);
 
   return {
     issues,
     counts,
-    words: countPlainTextWords(text),
+    rules,
+    stats: {
+      ...readability,
+      issuesPerHundredWords: score.issuesPerHundredWords,
+      score: score.score,
+      grade: score.grade,
+    },
+    words: readability.words,
     truncated,
+    mode,
+    dialect,
   };
 }

@@ -1,6 +1,10 @@
 import { AUDIT_USER_HEADER } from "./audit-context";
 import { getStoredToken, getStoredUser } from "./auth-storage";
-import type { ContentQualityResult } from "./content-quality-types";
+import type {
+  ContentDialect,
+  ContentQualityMode,
+  ContentQualityResult,
+} from "./content-quality-types";
 import { parseApiResponse } from "./parse-api-response";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
@@ -25,6 +29,8 @@ function requestHeaders(): HeadersInit {
 export async function checkContentQuality(input: {
   html?: string;
   text?: string;
+  mode?: ContentQualityMode;
+  dialect?: ContentDialect;
 }): Promise<ContentQualityResult> {
   const response = await fetch(`${API_BASE}/api/content-quality/check`, {
     method: "POST",
