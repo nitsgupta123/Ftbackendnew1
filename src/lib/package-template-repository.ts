@@ -14,25 +14,17 @@ import type { UpdatePackageInput } from "./package-types";
 import { TEMPLATE_STEP_OPTIONS } from "./package-template-types";
 import { slugify, uniqueSlug } from "./slug";
 import type { PackageSectionKey } from "./package-types";
+import {
+  deleteOwnerRows,
+  hydrateSections,
+  loadChildRows,
+  loadIncludedSteps,
+  writeIncludedSteps,
+  writeSections,
+} from "./package-section-store";
+import { OWNER_TYPE_TEMPLATE } from "./package-section-spec";
 
 const TABLE = "package_templates";
-
-const JSON_COLUMNS = [
-  "included_steps",
-  "supplier_source",
-  "package_basics",
-  "media_frontend",
-  "pricing",
-  "itinerary",
-  "hotels",
-  "inclusions",
-  "booking_policy",
-  "consultant_view",
-  "supplier_quote_tool",
-  "frontend_faqs",
-  "sales_ads_assets",
-  "seo",
-] as const;
 
 const SECTION_COLUMNS = [
   "supplier_source",
@@ -56,30 +48,15 @@ function formatTimestamp(value: unknown): string {
   return String(value ?? "");
 }
 
-function parseJsonColumn<T>(value: unknown): T | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "object") return value as T;
-  if (typeof value === "string") {
-    try {
-      return JSON.parse(value) as T;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-function parseTemplateRow(row: RowDataPacket): PackageTemplateRecord {
-  const parsed: Record<string, unknown> = { ...row };
-
-  for (const column of JSON_COLUMNS) {
-    parsed[column] = parseJsonColumn(parsed[column]);
-  }
-
-  const includedSteps = parsed.included_steps;
-  parsed.included_steps = Array.isArray(includedSteps)
-    ? includedSteps.map((step) => Number(step)).filter((step) => step >= 1 && step <= 13)
-    : [];
+function parseTemplateRow(
+  row: RowDataPacket,
+  childRows?: Map<string, RowDataPacket[]>,
+  includedSteps?: number[]
+): PackageTemplateRecord {
+  const sections = hydrateSections(row as Record<string, unknown>, childRows) as Record<
+    string,
+    unknown
+  >;
 
   return {
     id: Number(row.id),
@@ -87,20 +64,24 @@ function parseTemplateRow(row: RowDataPacket): PackageTemplateRecord {
     slug: row.slug,
     description: row.description ?? null,
     template_type: row.template_type,
-    included_steps: parsed.included_steps as number[],
-    supplier_source: parsed.supplier_source as PackageTemplateRecord["supplier_source"],
-    package_basics: parsed.package_basics as PackageTemplateRecord["package_basics"],
-    media_frontend: parsed.media_frontend as PackageTemplateRecord["media_frontend"],
-    pricing: parsed.pricing as PackageTemplateRecord["pricing"],
-    itinerary: parsed.itinerary as PackageTemplateRecord["itinerary"],
-    hotels: parsed.hotels as PackageTemplateRecord["hotels"],
-    inclusions: parsed.inclusions as PackageTemplateRecord["inclusions"],
-    booking_policy: parsed.booking_policy as PackageTemplateRecord["booking_policy"],
-    consultant_view: parsed.consultant_view as PackageTemplateRecord["consultant_view"],
-    supplier_quote_tool: parsed.supplier_quote_tool as PackageTemplateRecord["supplier_quote_tool"],
-    frontend_faqs: parsed.frontend_faqs as PackageTemplateRecord["frontend_faqs"],
-    sales_ads_assets: parsed.sales_ads_assets as PackageTemplateRecord["sales_ads_assets"],
-    seo: parsed.seo as PackageTemplateRecord["seo"],
+    included_steps: (includedSteps ?? [])
+      .map((step) => Number(step))
+      .filter((step) => step >= 1 && step <= 13)
+      .sort((a, b) => a - b),
+    supplier_source: sections.supplier_source as PackageTemplateRecord["supplier_source"],
+    package_basics: sections.package_basics as PackageTemplateRecord["package_basics"],
+    media_frontend: sections.media_frontend as PackageTemplateRecord["media_frontend"],
+    pricing: sections.pricing as PackageTemplateRecord["pricing"],
+    itinerary: sections.itinerary as PackageTemplateRecord["itinerary"],
+    hotels: sections.hotels as PackageTemplateRecord["hotels"],
+    inclusions: sections.inclusions as PackageTemplateRecord["inclusions"],
+    booking_policy: sections.booking_policy as PackageTemplateRecord["booking_policy"],
+    consultant_view: sections.consultant_view as PackageTemplateRecord["consultant_view"],
+    supplier_quote_tool:
+      sections.supplier_quote_tool as PackageTemplateRecord["supplier_quote_tool"],
+    frontend_faqs: sections.frontend_faqs as PackageTemplateRecord["frontend_faqs"],
+    sales_ads_assets: sections.sales_ads_assets as PackageTemplateRecord["sales_ads_assets"],
+    seo: sections.seo as PackageTemplateRecord["seo"],
     status: row.status,
     is_default: Boolean(row.is_default),
     display_order: Number(row.display_order),
@@ -112,10 +93,6 @@ function parseTemplateRow(row: RowDataPacket): PackageTemplateRecord {
   };
 }
 
-function stringifyJson(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  return JSON.stringify(value);
-}
 
 async function listExistingSlugs(excludeId?: number): Promise<string[]> {
   const sql = excludeId
@@ -243,8 +220,17 @@ export async function listPackageTemplates(
     [...values, safeLimit, offset]
   );
 
+  const ids = rows.map((row) => Number(row.id));
+  const [stepMap, childMap] = await Promise.all([
+    loadIncludedSteps(ids),
+    loadChildRows(OWNER_TYPE_TEMPLATE, ids),
+  ]);
+
   return {
-    templates: rows.map(parseTemplateRow),
+    templates: rows.map((row) => {
+      const id = Number(row.id);
+      return parseTemplateRow(row, childMap.get(id), stepMap.get(id));
+    }),
     total,
     page: safePage,
     limit: safeLimit,
@@ -292,40 +278,11 @@ export async function getPackageTemplateById(id: number): Promise<PackageTemplat
     [id]
   );
   if (!rows.length) return null;
-  return parseTemplateRow(rows[0]);
-}
-
-function buildInsertValues(input: CreatePackageTemplateInput) {
-  const includedSteps = normalizeIncludedSteps(input.included_steps);
-  const templateType = input.template_type ?? inferTemplateType(includedSteps);
-
-  return {
-    includedSteps,
-    templateType,
-    values: [
-      input.name.trim(),
-      null as string | null,
-      input.description?.trim() || null,
-      templateType,
-      stringifyJson(includedSteps),
-      stringifyJson(input.supplier_source),
-      stringifyJson(input.package_basics),
-      stringifyJson(input.media_frontend),
-      stringifyJson(input.pricing),
-      stringifyJson(input.itinerary),
-      stringifyJson(input.hotels),
-      stringifyJson(input.inclusions),
-      stringifyJson(input.booking_policy),
-      stringifyJson(input.consultant_view),
-      stringifyJson(input.supplier_quote_tool),
-      stringifyJson(input.frontend_faqs),
-      stringifyJson(input.sales_ads_assets),
-      stringifyJson(input.seo),
-      input.status ?? "active",
-      input.is_default ? 1 : 0,
-      input.display_order ?? 0,
-    ],
-  };
+  const [childRows, steps] = await Promise.all([
+    loadChildRows(OWNER_TYPE_TEMPLATE, [id]),
+    loadIncludedSteps([id]),
+  ]);
+  return parseTemplateRow(rows[0], childRows.get(id), steps.get(id));
 }
 
 export async function createPackageTemplate(
@@ -343,8 +300,8 @@ export async function createPackageTemplate(
 
   const slug = await resolveTemplateSlug(name, input.slug);
   const auditUser = audit?.user ?? null;
-  const { values } = buildInsertValues(input);
-  values[1] = slug;
+  const includedSteps = normalizeIncludedSteps(input.included_steps);
+  const templateType = input.template_type ?? inferTemplateType(includedSteps);
 
   if (input.is_default) {
     await clearOtherDefaults();
@@ -352,14 +309,25 @@ export async function createPackageTemplate(
 
   const result = await query<ResultSetHeader>(
     `INSERT INTO ${TABLE} (
-      name, slug, description, template_type, included_steps,
-      supplier_source, package_basics, media_frontend, pricing,
-      itinerary, hotels, inclusions, booking_policy, consultant_view,
-      supplier_quote_tool, frontend_faqs, sales_ads_assets, seo,
-      status, is_default, display_order, created_by, updated_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [...values, auditUser, auditUser]
+      name, slug, description, template_type, status, is_default, display_order,
+      created_by, updated_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      name,
+      slug,
+      input.description?.trim() || null,
+      templateType,
+      input.status ?? "active",
+      input.is_default ? 1 : 0,
+      input.display_order ?? 0,
+      auditUser,
+      auditUser,
+    ]
   );
+
+  // Step values go to their own columns; the applied steps get their own rows.
+  await writeSections(TABLE, OWNER_TYPE_TEMPLATE, result.insertId, input);
+  await writeIncludedSteps(result.insertId, includedSteps);
 
   const created = await getPackageTemplateById(result.insertId);
   if (!created) {
@@ -405,8 +373,7 @@ export async function updatePackageTemplate(
 
   if (input.included_steps !== undefined) {
     const includedSteps = normalizeIncludedSteps(input.included_steps);
-    fields.push("included_steps = ?");
-    values.push(stringifyJson(includedSteps));
+    await writeIncludedSteps(id, includedSteps);
     if (input.template_type === undefined) {
       fields.push("template_type = ?");
       values.push(inferTemplateType(includedSteps));
@@ -416,13 +383,6 @@ export async function updatePackageTemplate(
   if (input.template_type !== undefined) {
     fields.push("template_type = ?");
     values.push(input.template_type);
-  }
-
-  for (const column of SECTION_COLUMNS) {
-    if (column in input) {
-      fields.push(`${column} = ?`);
-      values.push(stringifyJson(input[column]));
-    }
   }
 
   if (input.status !== undefined) {
@@ -443,20 +403,28 @@ export async function updatePackageTemplate(
     values.push(input.display_order);
   }
 
-  if (!fields.length) {
+  const hasSections = SECTION_COLUMNS.some((column) => column in input);
+
+  if (!fields.length && !hasSections) {
     return existing;
   }
 
-  if (audit?.user) {
-    fields.push("updated_by = ?");
-    values.push(audit.user);
+  if (fields.length) {
+    if (audit?.user) {
+      fields.push("updated_by = ?");
+      values.push(audit.user);
+    }
+
+    values.push(id);
+    await query<ResultSetHeader>(
+      `UPDATE ${TABLE} SET ${fields.join(", ")} WHERE id = ?`,
+      values
+    );
   }
 
-  values.push(id);
-  await query<ResultSetHeader>(
-    `UPDATE ${TABLE} SET ${fields.join(", ")} WHERE id = ?`,
-    values
-  );
+  if (hasSections) {
+    await writeSections(TABLE, OWNER_TYPE_TEMPLATE, id, input);
+  }
 
   return getPackageTemplateById(id);
 }
@@ -466,6 +434,9 @@ export async function deletePackageTemplate(id: number): Promise<boolean> {
     `DELETE FROM ${TABLE} WHERE id = ?`,
     [id]
   );
+  if (result.affectedRows > 0) {
+    await deleteOwnerRows(OWNER_TYPE_TEMPLATE, [id]);
+  }
   return result.affectedRows > 0;
 }
 
@@ -570,18 +541,20 @@ export async function listActiveTemplateOptions(): Promise<
   Pick<PackageTemplateRecord, "id" | "name" | "slug" | "template_type" | "included_steps" | "description">[]
 > {
   const rows = await query<RowDataPacket[]>(
-    `SELECT id, name, slug, template_type, included_steps, description
+    `SELECT id, name, slug, template_type, description
      FROM ${TABLE}
      WHERE status = 'active'
      ORDER BY display_order ASC, name ASC`
   );
+
+  const steps = await loadIncludedSteps(rows.map((row) => Number(row.id)));
 
   return rows.map((row) => ({
     id: Number(row.id),
     name: row.name as string,
     slug: row.slug as string,
     template_type: row.template_type,
-    included_steps: parseJsonColumn<number[]>(row.included_steps) ?? [],
+    included_steps: steps.get(Number(row.id)) ?? [],
     description: row.description ?? null,
   }));
 }

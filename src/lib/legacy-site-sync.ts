@@ -5,6 +5,11 @@
  * Contract taken from the live site (`internal_api/v1/handlers/package_by_slug.php`,
  * `internal_api/v1/db_helpers.php`, `components/fz_rate_periods.php`):
  *
+ *  - `tbl_packages`                one dedicated column per step field
+ *                                  (`scripts/migrate-legacy-package-step-columns.sql`,
+ *                                  written by `legacy-step-columns.ts`)
+ *  - `tbl_package_hotels` / `tbl_package_room_types` / `tbl_package_faqs`
+ *                                  one row per hotel, room type, FAQ
  *  - `tbl_packages.booking_range`  "01 Jan 2026, 31 Dec 2026"  (d M Y, start, end)
  *  - `tbl_packages.disable_date`   comma separated single dates (d M Y)
  *  - `tbl_packages.day_night`      "5D/4N"
@@ -19,6 +24,9 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 
 import { query, type QueryParam } from "./db";
+import { syncStepColumns, type PackageSections } from "./legacy-step-columns";
+import { hydrateSections, loadChildRows } from "./package-section-store";
+import { OWNER_TYPE_PACKAGE } from "./package-section-spec";
 import {
   HOTEL_TYPE,
   blackoutDates,
@@ -54,28 +62,6 @@ const TBL_PROMOTIONS = `${LEGACY_DB}.tbl_promotions`;
 const ADD_PACKAGE_TABLE = `${process.env.DB_NAME ?? "fayyaz_new"}.add_package`;
 const PROMOTIONS_TABLE = "promotions";
 const PROMOTION_PACKAGES_TABLE = "promotion_packages";
-
-function parseJson<T>(value: unknown): T | null {
-  if (value === null || value === undefined || value === "") return null;
-  if (typeof value === "object") return value as T;
-  try {
-    return JSON.parse(String(value)) as T;
-  } catch {
-    return null;
-  }
-}
-
-interface BuilderRow extends RowDataPacket {
-  package_id: number | null;
-  status: string | null;
-  package_title: string | null;
-  slug: string | null;
-  package_basics: unknown;
-  media_frontend: unknown;
-  pricing: unknown;
-  itinerary: unknown;
-  inclusions: unknown;
-}
 
 interface BasicsProjection {
   packageTitle?: string;
@@ -415,11 +401,13 @@ async function promotionSlugMap(keys: string[]): Promise<Map<string, string>> {
     .filter((id) => Number.isInteger(id) && id > 0);
 
   if (wizardIds.length) {
-    const rows = await query<(RowDataPacket & { id: number; slug: string | null })[]>(
-      `SELECT id, slug FROM ${ADD_PACKAGE_TABLE} WHERE id IN (${wizardIds.map(() => "?").join(", ")})`,
+    const rows = await query<(RowDataPacket & { id: number; basics_slug: string | null })[]>(
+      `SELECT id, basics_slug FROM ${ADD_PACKAGE_TABLE} WHERE id IN (${wizardIds.map(() => "?").join(", ")})`,
       wizardIds
     );
-    for (const row of rows) map.set(`wizard:${row.id}`, (row.slug ?? "").trim());
+    for (const row of rows) {
+      map.set(`wizard:${row.id}`, (row.basics_slug ?? "").trim());
+    }
   }
 
   if (legacyIds.length) {
@@ -550,22 +538,44 @@ export async function syncLegacySite(
   status?: PackageStatus
 ): Promise<void> {
   try {
-    const rows = await query<BuilderRow[]>(
-      `SELECT package_id, status, package_title, slug, package_basics, media_frontend, pricing, itinerary, inclusions
-       FROM ${ADD_PACKAGE_TABLE} WHERE id = ? LIMIT 1`,
+    const rows = await query<(RowDataPacket & { package_id: number | null; status: string | null })[]>(
+      `SELECT * FROM ${ADD_PACKAGE_TABLE} WHERE id = ? LIMIT 1`,
       [packageId]
     );
     const row = rows[0];
     const legacyId = Number(row?.package_id ?? 0);
     if (!row || !legacyId) return;
 
-    const basics = parseJson<BasicsProjection>(row.package_basics);
-    const media = parseJson<MediaFrontendData>(row.media_frontend);
-    const pricing = parseJson<PricingData>(row.pricing);
-    const itinerary = parseJson<ItineraryData>(row.itinerary);
-    const inclusions = parseJson<{ included?: string[]; excluded?: string[]; importantInfo?: string }>(
-      row.inclusions
-    );
+    const childRows = (await loadChildRows(OWNER_TYPE_PACKAGE, [packageId])).get(packageId);
+    const hydrated = hydrateSections(row as Record<string, unknown>, childRows);
+    const sections = {
+      supplier: hydrated.supplier_source,
+      basics: hydrated.package_basics,
+      media: hydrated.media_frontend,
+      pricing: hydrated.pricing,
+      itinerary: hydrated.itinerary,
+      hotels: hydrated.hotels,
+      inclusions: hydrated.inclusions,
+      bookingPolicy: hydrated.booking_policy,
+      consultantView: hydrated.consultant_view,
+      quoteTool: hydrated.supplier_quote_tool,
+      faqs: hydrated.frontend_faqs,
+      salesAds: hydrated.sales_ads_assets,
+      seo: hydrated.seo,
+      reviewPublish: hydrated.review_publish,
+    } as unknown as PackageSections;
+
+    const basics = sections.basics as BasicsProjection | null;
+    const media = sections.media ?? null;
+    const pricing = sections.pricing ?? null;
+    const itinerary = sections.itinerary ?? null;
+    const inclusions =
+      (sections.inclusions as {
+        included?: string[];
+        excluded?: string[];
+        importantInfo?: string;
+      } | null) ?? null;
+
 
     const slug = await writeTblPackage(
       legacyId,
@@ -576,6 +586,9 @@ export async function syncLegacySite(
       inclusions,
       status ?? (row.status as PackageStatus | null) ?? undefined
     );
+
+    // One column per step field, plus one row per hotel / room type / FAQ.
+    await syncStepColumns(legacyId, sections);
 
     await writeItinerary(legacyId, itinerary);
     await writeHighlights(legacyId, media);

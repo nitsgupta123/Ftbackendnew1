@@ -1,48 +1,42 @@
-import type { ResultSetHeader, RowDataPacket } from "mysql2";
+﻿import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { PackageAuditContext } from "./audit-context";
 import { getPackageCategorySummary, syncPackageCategories } from "./category-repository";
 import { query, type QueryParam } from "./db";
 import type {
+  BookingPolicyData,
   CreatePackageInput,
   PackageRecord,
+  PackageSectionKey,
   PackageStats,
   PackageStatus,
   UpdatePackageInput,
 } from "./package-types";
 import { sanitizePackageUpdate } from "./package-content";
 import { syncLegacySite } from "./legacy-site-sync";
-import { normalizeSupplierFormValues, serializeSupplierFormValues } from "./validation";
-
-function stringifySupplierSource(value: unknown): string {
-  return JSON.stringify(
-    serializeSupplierFormValues(
-      normalizeSupplierFormValues(
-        value as Parameters<typeof normalizeSupplierFormValues>[0]
-      )
-    )
-  );
-}
+import {
+  deleteOwnerRows,
+  hydrateSections,
+  loadChildRows,
+  writeSections,
+} from "./package-section-store";
+import { OWNER_TYPE_PACKAGE, scalarColumns } from "./package-section-spec";
 
 const LEGACY_DB = process.env.LEGACY_DB_NAME ?? "fayyaz_new";
 const TBL_PACKAGES = `${LEGACY_DB}.tbl_packages`;
 const ADD_PACKAGE_TABLE = `${process.env.DB_NAME ?? "fayyaz_new"}.add_package`;
 
-const JSON_COLUMNS = [
+/** Sections the package list renders; their scalar columns are selected up front. */
+const LIST_SECTIONS: PackageSectionKey[] = [
   "supplier_source",
   "package_basics",
   "media_frontend",
-  "pricing",
-  "itinerary",
-  "hotels",
-  "inclusions",
-  "booking_policy",
-  "consultant_view",
-  "supplier_quote_tool",
-  "frontend_faqs",
-  "sales_ads_assets",
-  "seo",
   "review_publish",
-] as const;
+];
+
+const LIST_SECTION_COLUMNS = LIST_SECTIONS.flatMap((section) => scalarColumns(section))
+  .map((column) => `ap.${column}`)
+  .join(",\n    ");
+
 
 function formatTimestamp(value: unknown): string {
   if (value instanceof Date) return value.toISOString();
@@ -69,17 +63,14 @@ const ADD_PACKAGE_SELECT = `
   ${ADD_PACKAGE_FROM}
 `;
 
-/** List views only need identity, status, and a few JSON blobs — not itinerary/hotels/etc. */
+/** List views only need identity, status, and the header steps â€” not itinerary/hotels. */
 const ADD_PACKAGE_LIST_SELECT = `
   SELECT
     ap.id,
     ap.package_id,
     ap.status,
     ap.current_step,
-    ap.supplier_source,
-    ap.package_basics,
-    ap.media_frontend,
-    ap.review_publish,
+    ${LIST_SECTION_COLUMNS},
     ap.created_by,
     ap.updated_by,
     ap.created_at,
@@ -89,6 +80,7 @@ const ADD_PACKAGE_LIST_SELECT = `
   ${ADD_PACKAGE_FROM}
 `;
 
+
 const TBL_PACKAGE_LIST_COLUMNS = `
   id, p_name, p_slug, country_id, day_night, feature_img, desti_image,
   desti_list, package_currency, insert_date, edit_date, user_id,
@@ -96,13 +88,23 @@ const TBL_PACKAGE_LIST_COLUMNS = `
 `;
 
 const VALIDITY_TO_EXPR = `STR_TO_DATE(
-  NULLIF(JSON_UNQUOTE(JSON_EXTRACT(ap.supplier_source, '$.validityTo')), ''),
+  NULLIF(ap.pricing_rate_locked_until, ''),
   '%Y-%m-%d'
 )`;
 
 const EXPIRING_RATES_WHERE = `
-  ap.supplier_source IS NOT NULL
+  ap.pricing_rate_locked_until IS NOT NULL
   AND ${VALIDITY_TO_EXPR} BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+`;
+
+const HAS_QUOTE_REQUEST_SQL = `
+  COALESCE(
+    ap.quote_request_type,
+    ap.quote_supplier_to_send,
+    ap.quote_email_subject,
+    ap.quote_to_emails,
+    ap.quote_requested_changes
+  ) IS NOT NULL
 `;
 
 const NOT_PLACEHOLDER_PACKAGE_SQL = `
@@ -111,24 +113,9 @@ const NOT_PLACEHOLDER_PACKAGE_SQL = `
   AND IFNULL(tp.p_slug, '') NOT REGEXP '^draft-[0-9]+$'
 `;
 
-function parsePackageRow(row: RowDataPacket): PackageRecord {
-  const parsed = { ...row } as Record<string, unknown>;
-
-  for (const column of JSON_COLUMNS) {
-    const value = row[column];
-    if (value === undefined || value === null) {
-      parsed[column] = null;
-      continue;
-    }
-    if (typeof value === "string" || Buffer.isBuffer(value)) {
-      const raw = typeof value === "string" ? value : value.toString("utf8");
-      try {
-        parsed[column] = raw ? JSON.parse(raw) : null;
-      } catch {
-        parsed[column] = null;
-      }
-    }
-  }
+function parsePackageRow(row: RowDataPacket, childRows?: Map<string, RowDataPacket[]>): PackageRecord {
+  const sections = hydrateSections(row as Record<string, unknown>, childRows);
+  const parsed = { ...row, ...sections } as Record<string, unknown>;
 
   const supplierSource = parsed.supplier_source as { supplierName?: string } | null;
   parsed.supplier_name = supplierSource?.supplierName ?? null;
@@ -141,6 +128,7 @@ function parsePackageRow(row: RowDataPacket): PackageRecord {
 
   return parsed as unknown as PackageRecord;
 }
+
 
 function mapTblPackageStatus(row: RowDataPacket): PackageStatus {
   if (Number(row.is_archive) === 1) return "archived";
@@ -293,7 +281,7 @@ export async function listPackages(status?: PackageStatus): Promise<PackageRecor
     : `${ADD_PACKAGE_LIST_SELECT} WHERE ap.status != 'deleted' ORDER BY ap.updated_at DESC`;
 
   const rows = await query<RowDataPacket[]>(sql, status ? [status] : []);
-  return rows.map(parsePackageRow);
+  return rows.map((row) => parsePackageRow(row));
 }
 
 export async function getPackageById(id: number): Promise<PackageRecord | null> {
@@ -304,7 +292,9 @@ export async function getPackageById(id: number): Promise<PackageRecord | null> 
 
   if (!rows.length) return null;
 
-  const record = parsePackageRow(rows[0]);
+  const childRows = (await loadChildRows(OWNER_TYPE_PACKAGE, [id])).get(id);
+  const record = parsePackageRow(rows[0], childRows);
+
   const { ids: categoryIds, names: categoryNames } = await getPackageCategorySummary(id);
   if (record.package_basics) {
     record.package_basics = {
@@ -340,15 +330,9 @@ export async function createPackage(
   audit?: PackageAuditContext
 ): Promise<PackageRecord> {
   const input = sanitizePackageUpdate(rawInput);
-  const supplierSource = input.supplier_source
-    ? stringifySupplierSource(input.supplier_source)
-    : null;
   const currentStep = input.current_step ?? 1;
   const packageTitle = input.package_title ?? input.package_basics?.packageTitle ?? "Draft Package";
   const slug = input.slug ?? input.package_basics?.slug ?? `draft-${Date.now()}`;
-  const packageBasics = input.package_basics
-    ? JSON.stringify(input.package_basics)
-    : null;
 
   let tblPackageId = input.package_id;
   if (!tblPackageId) {
@@ -359,10 +343,14 @@ export async function createPackage(
 
   const result = await query<ResultSetHeader>(
     `INSERT INTO ${ADD_PACKAGE_TABLE} (
-      package_id, supplier_source, package_basics, current_step, status, created_by, updated_by
-    ) VALUES (?, ?, ?, ?, 'draft', ?, ?)`,
-    [tblPackageId, supplierSource, packageBasics, currentStep, auditUser, auditUser]
+      package_id, current_step, status, created_by, updated_by
+    ) VALUES (?, ?, 'draft', ?, ?)`,
+    [tblPackageId, currentStep, auditUser, auditUser]
   );
+
+  // Step data lands in its own columns and child tables.
+  await writeSections(ADD_PACKAGE_TABLE, OWNER_TYPE_PACKAGE, result.insertId, input);
+
 
   const created = await getPackageById(result.insertId);
   if (!created) {
@@ -391,40 +379,32 @@ export async function createPackage(
   return created;
 }
 
-function parseJsonColumn<T>(value: unknown): T | null {
-  if (value == null) return null;
-  if (typeof value === "object" && !Buffer.isBuffer(value)) return value as T;
-  const raw = typeof value === "string" ? value : Buffer.isBuffer(value) ? value.toString("utf8") : "";
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-}
-
 /** The inclusions form no longer sends this field. Keep the old text on Booking Policy. */
 async function keepStoredNonRefundable(id: number, input: UpdatePackageInput): Promise<void> {
   if (!input.inclusions || "booking_policy" in input) return;
 
   const rows = await query<RowDataPacket[]>(
-    `SELECT inclusions, booking_policy FROM ${ADD_PACKAGE_TABLE} WHERE id = ? LIMIT 1`,
+    `SELECT * FROM ${ADD_PACKAGE_TABLE} WHERE id = ? LIMIT 1`,
     [id]
   );
   if (!rows.length) return;
 
-  const storedInclusions = parseJsonColumn<{ nonRefundable?: string }>(rows[0].inclusions);
-  const retired = storedInclusions?.nonRefundable?.trim();
+  const retired = String(rows[0].inclusion_non_refundable ?? "").trim();
   if (!retired) return;
 
-  const storedPolicy = parseJsonColumn<{ nonRefundableComponents?: string }>(rows[0].booking_policy);
-  if (storedPolicy?.nonRefundableComponents?.trim()) return;
+  const childRows = (await loadChildRows(OWNER_TYPE_PACKAGE, [id])).get(id);
+  const stored = hydrateSections(rows[0], childRows).booking_policy as
+    | BookingPolicyData
+    | null;
+  if ((stored?.nonRefundableComponents ?? "").trim()) return;
 
   input.booking_policy = {
-    ...(storedPolicy ?? {}),
+    ...(stored ?? {}),
     nonRefundableComponents: retired,
   };
 }
+
+
 
 export async function updatePackage(
   id: number,
@@ -453,20 +433,6 @@ export async function updatePackage(
     }
   }
 
-  for (const column of JSON_COLUMNS) {
-    if (column in input) {
-      fields.push(`${column} = ?`);
-      const value = input[column];
-      if (value === null || value === undefined) {
-        values.push(null);
-      } else if (column === "supplier_source") {
-        values.push(stringifySupplierSource(value));
-      } else {
-        values.push(JSON.stringify(value));
-      }
-    }
-  }
-
   if (fields.length) {
     if (audit?.user) {
       fields.push("updated_by = ?");
@@ -484,6 +450,10 @@ export async function updatePackage(
       [audit.user, id]
     );
   }
+
+  // Each step writes its own columns; repeating rows replace their child rows.
+  await writeSections(ADD_PACKAGE_TABLE, OWNER_TYPE_PACKAGE, id, input);
+
 
   if (input.status === "archived" && existing.package_id) {
     await query<ResultSetHeader>(
@@ -538,6 +508,15 @@ export async function deletePackage(
 }
 
 export async function deleteLegacyPackage(tblPackageId: number): Promise<boolean> {
+  const wizardRows = await query<RowDataPacket[]>(
+    `SELECT id FROM ${ADD_PACKAGE_TABLE} WHERE package_id = ?`,
+    [tblPackageId]
+  );
+  const wizardIds = wizardRows.map((row) => Number(row.id)).filter(Boolean);
+  if (wizardIds.length) {
+    await deleteOwnerRows(OWNER_TYPE_PACKAGE, wizardIds);
+  }
+
   await query<ResultSetHeader>(`DELETE FROM ${ADD_PACKAGE_TABLE} WHERE package_id = ?`, [
     tblPackageId,
   ]);
@@ -617,7 +596,7 @@ export async function listRecentlyPublishedPackages(limit = 5): Promise<PackageR
   ]);
 
   const wizardPublished = wizardRows
-    .map(parsePackageRow)
+    .map((row) => parsePackageRow(row))
     .filter((pkg) => !isPlaceholderPublishedPackage(pkg));
   const wizardPublishedIds = new Set(wizardPublished.map((pkg) => pkg.package_id));
 
@@ -638,7 +617,7 @@ export async function listRecentlyPublishedPackages(limit = 5): Promise<PackageR
 export async function listAllPackages(): Promise<PackageRecord[]> {
   const [wizardPackages, legacyPackages] = await Promise.all([
     query<RowDataPacket[]>(`${ADD_PACKAGE_LIST_SELECT} ORDER BY ap.updated_at DESC`).then(
-      (rows) => rows.map(parsePackageRow)
+      (rows) => rows.map((row) => parsePackageRow(row))
     ),
     listTblPackages(),
   ]);
@@ -687,9 +666,8 @@ export async function getPackageStats(): Promise<PackageStats> {
     `),
     query<RowDataPacket[]>(`
       SELECT COUNT(*) AS cnt
-      FROM ${ADD_PACKAGE_TABLE}
-      WHERE supplier_quote_tool IS NOT NULL
-        AND JSON_LENGTH(supplier_quote_tool) > 0
+      FROM ${ADD_PACKAGE_TABLE} ap
+      WHERE ${HAS_QUOTE_REQUEST_SQL}
     `),
   ]);
 
@@ -736,16 +714,15 @@ export async function listExpiringPackages(): Promise<PackageRecord[]> {
     ORDER BY ap.updated_at DESC
   `);
 
-  return rows.map(parsePackageRow);
+  return rows.map((row) => parsePackageRow(row));
 }
 
 export async function listSupplierQuoteRequests(): Promise<PackageRecord[]> {
   const rows = await query<RowDataPacket[]>(`
     ${ADD_PACKAGE_LIST_SELECT}
-    WHERE ap.supplier_quote_tool IS NOT NULL
-      AND JSON_LENGTH(ap.supplier_quote_tool) > 0
+    WHERE ${HAS_QUOTE_REQUEST_SQL}
     ORDER BY ap.updated_at DESC
   `);
 
-  return rows.map(parsePackageRow);
+  return rows.map((row) => parsePackageRow(row));
 }

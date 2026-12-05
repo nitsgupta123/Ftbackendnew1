@@ -26,6 +26,8 @@
     "db:migrate:templates": "node scripts/run-migrate-package-templates.mjs",
     "db:migrate:settings": "node scripts/run-migrate-settings.mjs",
     "db:migrate:room-types": "node scripts/run-migrate-room-types.mjs",
+    "db:migrate:legacy-package-columns": "node scripts/run-migrate-legacy-package-columns.mjs",
+    "db:migrate:package-sections": "tsx scripts/migrate-package-section-columns.ts",
     "db:migrate:quote-emails": "node scripts/run-migrate-quote-management-emails.mjs",
     "db:migrate:permissions": "node scripts/run-migrate-permissions.mjs",
     "db:migrate:user-permissions": "node scripts/run-migrate-user-permissions.mjs",
