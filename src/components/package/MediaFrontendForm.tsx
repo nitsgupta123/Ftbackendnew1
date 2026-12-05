@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import PackageRichTextEditor from "./PackageRichTextEditorLazy";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 
 interface MediaFrontendFormProps extends StepFormBaseProps {
   onNext: (data: MediaFrontendData) => void;
@@ -108,7 +108,7 @@ function SingleUploadCard({
               onClick={() => inputRef.current?.click()}
               className="px-4 py-2 text-xs font-semibold text-danger bg-surface border border-danger rounded-[8px] hover:bg-danger-soft hover:border-danger transition-colors shadow-sm"
             >
-              {uploading ? "Uploadingâ€¦" : "Replace"}
+              {uploading ? "Uploading…" : "Replace"}
             </Button>
             <Button variant="outline"
               type="button"
@@ -133,7 +133,7 @@ function SingleUploadCard({
             onClick={() => inputRef.current?.click()}
             className="mt-auto px-5 py-2 text-xs font-semibold text-danger bg-surface border border-danger rounded-[8px] hover:bg-danger-soft hover:border-danger transition-colors shadow-sm"
           >
-            {uploading ? "Uploadingâ€¦" : "Upload image"}
+            {uploading ? "Uploading…" : "Upload image"}
           </Button>
         </>
       )}
@@ -179,7 +179,7 @@ function MultiAssetUploadCard({
           onClick={() => inputRef.current?.click()}
           className="shrink-0 px-3 py-1.5 text-xs font-semibold text-danger bg-danger-soft border border-danger rounded-[8px] hover:bg-danger-soft hover:border-danger transition-colors"
         >
-          {uploading ? "Uploadingâ€¦" : "Add file"}
+          {uploading ? "Uploading…" : "Add file"}
         </Button>
         <input
           ref={inputRef}
@@ -316,7 +316,7 @@ function PackageHighlightCard({
         >
           <Icon name="Upload" size={18} className="text-danger" />
           <span className="text-xs font-medium text-danger">
-            {uploading ? "Uploadingâ€¦" : "Upload highlight image"}
+            {uploading ? "Uploading…" : "Upload highlight image"}
           </span>
         </button>
       )}
@@ -327,7 +327,7 @@ function PackageHighlightCard({
           onClick={() => inputRef.current?.click()}
           className="mb-3 px-3 py-1.5 text-xs font-semibold text-danger bg-danger-soft border border-danger rounded-[8px]"
         >
-          {uploading ? "Uploadingâ€¦" : "Replace image"}
+          {uploading ? "Uploading…" : "Replace image"}
         </Button>
       ) : null}
       <div className="space-y-3">
@@ -425,13 +425,13 @@ function WhyChooseWebsitePreview({ html }: { html: string }) {
         Client-facing website preview
       </div>
       <p className="border-b border-line px-4 py-2 text-xs text-ink-muted">
-        This is the Why choose this package block on the public package page. Main, divider, and detail lists keep the same marks.
+        Live preview of the Why choose this package block on the public package page — headings, bullets, and spacing match the website.
       </p>
       <div className="border-b border-line px-6 py-6">
         <h3 className="text-[1.65rem] font-semibold leading-tight text-ink">Why choose this package</h3>
         {empty ? (
           <p className="mt-4 text-base leading-7 text-ink-muted">
-            Write the reasons above. They appear in this block, under the heading, on the package page.
+            Add your reasons in the editor above. They appear here, under this heading, on the package page.
           </p>
         ) : (
           <div
@@ -854,13 +854,19 @@ export default function MediaFrontendForm({
         <div className="border-t border-line my-6" />
 
         <div className="mb-6">
-          <PackageRichTextEditor
-            label="Why choose this package"
-            caption="Use Main Bullet (â€¢), Divider Style (/), or Detail Style (â€“) so highlights read clearly on the frontend."
-            placeholder="Write reasons why customers should choose this package..."
+          <Label className={labelClass}>Why choose this package</Label>
+          <BlogRichTextEditor
             value={whyChooseThisPackage}
             onChange={setWhyChooseThisPackage}
+            placeholder="e.g. Private guide throughout, skip-the-line entry to the main sights, 24/7 local support — one clear reason per bullet."
+            defaultHeight={140}
+            minHeight={120}
+            maxHeight={420}
+            compact
           />
+          <p className="mt-1.5 text-xs italic text-ink-subtle">
+            One reason per bullet. Bold text and bullets carry over to the public package page.
+          </p>
           <WhyChooseWebsitePreview html={whyChooseThisPackage} />
         </div>
 

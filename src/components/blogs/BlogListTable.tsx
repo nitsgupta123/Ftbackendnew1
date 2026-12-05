@@ -134,10 +134,10 @@ export default function BlogListTable({
   onPostRemoved,
 }: BlogListTableProps) {
   const resolvePublishedByName = (post: BlogPostRecord) =>
-    post.created_by ?? post.author_name ?? "â€”";
+    post.created_by ?? post.author_name ?? "—";
 
   const resolveUpdatedByName = (post: BlogPostRecord) =>
-    post.updated_by ?? post.created_by ?? post.author_name ?? "â€”";
+    post.updated_by ?? post.created_by ?? post.author_name ?? "—";
 
   if (loading) {
     return <LoadingSkeleton />;
@@ -211,7 +211,7 @@ export default function BlogListTable({
                       )}
                       <p className="mt-1 text-xs text-ink-muted md:hidden truncate">
                         {post.category_name ?? "Uncategorized"}
-                        {post.author_name ? ` Â· ${post.author_name}` : ""}
+                        {post.author_name ? ` · ${post.author_name}` : ""}
                       </p>
                   </div>
                 </TableCell>
@@ -225,7 +225,7 @@ export default function BlogListTable({
                   )}
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-ink-soft hidden lg:table-cell">
-                  {post.author_name ?? post.created_by ?? "â€”"}
+                  {post.author_name ?? post.created_by ?? "—"}
                 </TableCell>
                 <TableCell className="px-4 py-3.5">
                   <span
@@ -237,7 +237,7 @@ export default function BlogListTable({
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-ink-muted text-xs hidden sm:table-cell">
                   <div className="space-y-0.5">
-                    <p>{post.published_at ? formatPackageDateTimeSgt(post.published_at) : "â€”"}</p>
+                    <p>{post.published_at ? formatPackageDateTimeSgt(post.published_at) : "—"}</p>
                     <p className="text-[10.5px] text-ink-subtle">By {resolvePublishedByName(post)}</p>
                   </div>
                 </TableCell>

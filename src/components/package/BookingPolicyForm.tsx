@@ -83,6 +83,9 @@ export default function BookingPolicyForm({
       [field]: value
     } : row));
   };
+  const removeCancellationRow = (id: string) => {
+    setCancellationRows(prev => (prev.length <= 1 ? prev : prev.filter(row => row.id !== id)));
+  };
   const inputClass = "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   const selectClass = `${inputClass} cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239CA3AF%27 stroke-width=%272%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E')] bg-[length:12px] bg-[right_16px_center] bg-no-repeat pr-10`;
   const labelClass = "block text-sm font-semibold text-ink mb-2";
@@ -131,6 +134,7 @@ export default function BookingPolicyForm({
             defaultHeight={140}
             minHeight={120}
             maxHeight={420}
+            compact
           />
         </div>
 
@@ -148,20 +152,32 @@ export default function BookingPolicyForm({
 
           <div className="overflow-x-auto pb-1">
             <div className="min-w-[560px]">
-              <div className="grid grid-cols-[1fr_1fr_1fr] gap-3 text-sm font-semibold text-ink pb-3">
+              <div className="grid grid-cols-[1fr_1fr_1fr_44px] gap-3 text-sm font-semibold text-ink pb-3">
                 <span>From</span>
                 <span>To</span>
                 <span>Client charge</span>
+                <span aria-hidden />
               </div>
 
               <div className="space-y-3">
-                {cancellationRows.map(row => <div key={row.id} className="grid grid-cols-[1fr_1fr_1fr] gap-3 items-center">
+                {cancellationRows.map(row => <div key={row.id} className="grid grid-cols-[1fr_1fr_1fr_44px] gap-3 items-center">
                   
                     <Input type="text" placeholder="e.g., 90 days before" value={row.from} onChange={e => updateCancellationRow(row.id, "from", e.target.value)} className={rowInputClass} />
                   
                     <Input type="text" placeholder="e.g., 61 days before" value={row.to} onChange={e => updateCancellationRow(row.id, "to", e.target.value)} className={rowInputClass} />
                   
                     <Input type="text" placeholder="e.g., Admin fee only" value={row.clientCharge} onChange={e => updateCancellationRow(row.id, "clientCharge", e.target.value)} className={rowInputClass} />
+
+                    <button
+                      type="button"
+                      onClick={() => removeCancellationRow(row.id)}
+                      disabled={cancellationRows.length <= 1}
+                      title={cancellationRows.length <= 1 ? "At least one cancellation rule is required" : "Remove cancellation rule"}
+                      aria-label="Remove cancellation rule"
+                      className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-full border border-line bg-surface text-ink-subtle hover:border-danger hover:bg-danger-soft hover:text-danger transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface disabled:hover:text-ink-subtle"
+                    >
+                      <Icon name="Trash2" size={16} />
+                    </button>
                   
                   </div>)}
               </div>
@@ -176,8 +192,8 @@ export default function BookingPolicyForm({
         </div>
       </div>
 
-      {/* 2x2 policy text areas */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Full-width policy text areas, one per row */}
+      <div className="grid grid-cols-1 gap-6">
         <div className="bg-surface rounded-lg border border-line p-6">
           <Label className={labelClass}>Amendment policy</Label>
           <BlogRichTextEditor
@@ -187,6 +203,7 @@ export default function BookingPolicyForm({
             defaultHeight={140}
             minHeight={120}
             maxHeight={420}
+            compact
           />
         </div>
 
@@ -199,6 +216,7 @@ export default function BookingPolicyForm({
             defaultHeight={140}
             minHeight={120}
             maxHeight={420}
+            compact
           />
         </div>
 
@@ -211,6 +229,7 @@ export default function BookingPolicyForm({
             defaultHeight={140}
             minHeight={120}
             maxHeight={420}
+            compact
           />
         </div>
 
@@ -223,6 +242,7 @@ export default function BookingPolicyForm({
             defaultHeight={140}
             minHeight={120}
             maxHeight={420}
+            compact
           />
         </div>
       </div>

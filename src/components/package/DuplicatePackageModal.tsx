@@ -135,8 +135,8 @@ export default function DuplicatePackageModal({
                       </p>
                       <p className="mt-0.5 truncate text-xs text-ink-muted">
                         ID {pkg.id}
-                        {pkg.slug ? ` Â· /${pkg.slug}` : ""}
-                        {` Â· Step ${pkg.current_step || 1}`}
+                        {pkg.slug ? ` · /${pkg.slug}` : ""}
+                        {` · Step ${pkg.current_step || 1}`}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-[9.5px] font-medium tracking-wide text-ink-soft uppercase">

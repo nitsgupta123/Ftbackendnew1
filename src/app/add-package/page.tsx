@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import AdminShell from "@/components/layout/AdminShell";
 import PageHeader from "@/components/package/PageHeader";
 import ProgressCard from "@/components/package/ProgressCard";
@@ -133,14 +134,33 @@ function addPackageUrl(query = "") {
   return `${base}/add-package${query ? `?${query}` : ""}`;
 }
 
+/** Puts the package id in the address bar while keeping ?step= intact. */
+function syncPackageIdParam(id: number) {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  params.set("id", String(id));
+  params.delete("tempId");
+  window.history.replaceState(null, "", addPackageUrl(params.toString()));
+}
+
+/** Short client-side id for drafts that are not saved yet (TMP-XXXXXX). */
+function createTempPackageId() {
+  const stamp = Date.now().toString(36).toUpperCase().slice(-4);
+  const random = Math.random().toString(36).toUpperCase().slice(2, 4);
+  return `TMP-${stamp}${random}`;
+}
+
 export default function AddPackagePage() {
   const searchParams = useSearchParams();
   const { can } = usePermissions();
   const [currentStep, setCurrentStep] = useState(1);
   const [packageId, setPackageId] = useState<number | null>(null);
+  const [tempPackageId, setTempPackageId] = useState<string | null>(null);
   const [packageData, setPackageData] = useState<PackageRecord | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  // Bumped whenever an error repeats, so the snackbar fires again for identical messages.
+  const [errorNoticeTick, setErrorNoticeTick] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
@@ -149,6 +169,12 @@ export default function AddPackagePage() {
   const [isApplyingTemplate, setIsApplyingTemplate] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [appliedTemplateName, setAppliedTemplateName] = useState<string | null>(null);
+  // Opening "Guide & audit" collapses the step rail so the aside stays short.
+  const [guideAuditOpen, setGuideAuditOpen] = useState(false);
+  // Guide chosen in the aside; shown above the step form it explains.
+  const [activeGuide, setActiveGuide] = useState<
+    { title: string; step: number; description: string } | null
+  >(null);
   const templateAppliedRef = useRef(false);
   const saveDraftOnlyRef = useRef(false);
   const stepPanelRef = useRef<HTMLDivElement>(null);
@@ -213,6 +239,36 @@ export default function AddPackagePage() {
     }
   }, [searchParams]);
 
+  // Auto-generate a temporary package id for brand-new drafts so the address bar
+  // always carries an identifier you can reopen (even after logging out) before
+  // the package is saved and gets a real database id.
+  useEffect(() => {
+    if (packageId) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("id") || params.get("templateId")) return;
+
+    const existing = params.get("tempId");
+    if (existing) {
+      setTempPackageId(existing);
+      return;
+    }
+
+    const generated = createTempPackageId();
+    setTempPackageId(generated);
+    params.set("tempId", generated);
+    window.history.replaceState(null, "", addPackageUrl(params.toString()));
+  }, [packageId]);
+
+  // Keep the package id in the URL (e.g. ?id=123&step=7) so the same draft can be
+  // reopened quickly after a logout instead of hunting for it in the package list.
+  useEffect(() => {
+    if (!packageId) return;
+    setTempPackageId(null);
+    const currentId = new URLSearchParams(window.location.search).get("id");
+    if (currentId === String(packageId)) return;
+    syncPackageIdParam(packageId);
+  }, [packageId]);
+
   async function applyTemplateToNewPackage(templateId: number) {
     setIsApplyingTemplate(true);
     setSaveError(null);
@@ -236,7 +292,7 @@ export default function AddPackagePage() {
       setCurrentStep(saved.current_step || result.current_step);
       setAppliedTemplateName(result.template.name);
       setSaveSuccess(`Template "${result.template.name}" applied — start at step ${result.current_step}`);
-      window.history.replaceState(null, "", addPackageUrl(`id=${saved.id}`));
+      syncPackageIdParam(saved.id);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Failed to apply template");
     } finally {
@@ -255,6 +311,65 @@ export default function AddPackagePage() {
     if (!key) return true;
     return can(key, "edit");
   };
+
+  /** Blocking issues for one saved step; a section that was never saved counts as incomplete. */
+  const stepIssues = (step: number): string[] => {
+    const field = PACKAGE_STEP_FIELDS[step];
+    if (!field) return [];
+    const section = packageData ? packageData[field] : null;
+    if (section === null || section === undefined) {
+      return ["This step has not been saved yet"];
+    }
+    return validatePackageStep(step, section);
+  };
+
+  const incompleteSteps = Array.from({ length: 14 }, (_, index) => index + 1)
+    .map((step) => ({ step, title: stepTitle(step), issues: stepIssues(step) }))
+    .filter((entry) => entry.issues.length > 0);
+
+  const firstIncompleteStep = incompleteSteps[0]?.step ?? 15;
+
+  // Read-only users may browse every step they can view; editors must fill steps in order.
+  const stepGatingEnabled = canEditStep(currentStep);
+
+  // ?disable=1 turns the "fill the steps in order" rule off for QA walkthroughs.
+  const stepGatingDisabled = searchParams.get("disable") === "1";
+
+  const isStepUnlocked = (step: number) =>
+    stepGatingDisabled ||
+    !stepGatingEnabled ||
+    step <= currentStep ||
+    step <= firstIncompleteStep;
+
+  /** Red snackbar for the blocker plus warning snackbars for the remaining gaps. */
+  const notifyIncompleteSteps = (
+    target: number,
+    blocking: typeof incompleteSteps
+  ) => {
+    const [lead, ...rest] = blocking;
+    if (!lead) return;
+    setSaveError(
+      `Step ${target} is locked until step ${lead.step} (${lead.title}) is complete: ${lead.issues.join(" • ")}`
+    );
+    // Force the snackbar to fire again when the same step is clicked twice.
+    setErrorNoticeTick((tick) => tick + 1);
+    rest.slice(0, 3).forEach((entry) => {
+      toast.warning(`Step ${entry.step} — ${entry.title} is incomplete`, {
+        id: `package-warning-${entry.step}`,
+        description: entry.issues.slice(0, 3).join(" • "),
+        duration: 6000,
+      });
+    });
+  };
+
+  // Every error and success banner also surfaces as a snackbar.
+  useEffect(() => {
+    if (saveError) toast.error(saveError, { id: "package-error" });
+  }, [saveError, errorNoticeTick]);
+
+  useEffect(() => {
+    if (saveSuccess) toast.success(saveSuccess, { id: "package-success" });
+  }, [saveSuccess]);
 
   const autosaveScopeKey = packageId ? `pkg-${packageId}` : "new";
   const autosave = useStepAutosave({
@@ -286,10 +401,18 @@ export default function AddPackagePage() {
     setSaveSuccess(null);
   };
 
-  const goToStep = (step: number) => {
+  const goToStep = (step: number, options?: { force?: boolean }) => {
     if (!canAccessStep(step)) {
       setSaveError("You do not have permission to view this module.");
       return;
+    }
+    // Steps stay locked while an earlier step is still incomplete.
+    if (!options?.force && stepGatingEnabled && step > currentStep) {
+      const blocking = incompleteSteps.filter((entry) => entry.step < step);
+      if (blocking.length > 0) {
+        notifyIncompleteSteps(step, blocking);
+        return;
+      }
     }
     if (step !== currentStep) {
       autosave.flush();
@@ -370,7 +493,7 @@ export default function AddPackagePage() {
 
       if (!packageId) {
         setPackageId(saved.id);
-        window.history.replaceState(null, "", addPackageUrl(`id=${saved.id}`));
+        syncPackageIdParam(saved.id);
       }
 
       setSaveSuccess(
@@ -385,7 +508,7 @@ export default function AddPackagePage() {
       }
 
       if (effectiveNextStep) {
-        goToStep(effectiveNextStep);
+        goToStep(effectiveNextStep, { force: true });
       }
       return true;
     } catch (error) {
@@ -483,7 +606,7 @@ export default function AddPackagePage() {
       setCurrentStep(saved.current_step || 1);
       setAppliedTemplateName(null);
       setSaveSuccess(`Duplicated "${source.package_title || "package"}" as a new draft`);
-      window.history.replaceState(null, "", addPackageUrl(`id=${saved.id}`));
+      syncPackageIdParam(saved.id);
       window.requestAnimationFrame(scrollStepToTop);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Failed to duplicate package");
@@ -700,7 +823,7 @@ export default function AddPackagePage() {
             onStatusChange={(status) => void handleStatusChange(status)}
           />
 
-          {(saveError || saveSuccess || packageId || isSaving || isLoading || isApplyingTemplate || appliedTemplateName) && (
+          {(saveError || saveSuccess || packageId || tempPackageId || isSaving || isLoading || isApplyingTemplate || appliedTemplateName) && (
             <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
               {isLoading && (
                 <span className="text-ink-muted">Loading package from API...</span>
@@ -713,9 +836,24 @@ export default function AddPackagePage() {
                   Template: {appliedTemplateName}
                 </span>
               )}
-              {packageId && (
+              {packageId ? (
                 <span className="px-3 py-1.5 rounded-lg bg-success-soft text-success font-medium border border-emerald-100">
                   Package ID: {packageId}
+                </span>
+              ) : tempPackageId ? (
+                <span
+                  className="px-3 py-1.5 rounded-lg bg-surface-muted text-ink-muted font-medium border border-line"
+                  title="Temporary id for this unsaved draft — it is kept in the URL so you can reopen it before saving."
+                >
+                  Temp ID: {tempPackageId}
+                </span>
+              ) : null}
+              {stepGatingDisabled && (
+                <span
+                  className="px-3 py-1.5 rounded-lg bg-warning-soft text-warning font-medium border border-amber-100"
+                  title="?disable=1 is set, so every step can be opened even when earlier steps are incomplete."
+                >
+                  Step lock off
                 </span>
               )}
               {isSaving && (
@@ -736,14 +874,27 @@ export default function AddPackagePage() {
 
           <div className="flex flex-col gap-6 xl:flex-row">
             <aside className="w-full flex-shrink-0 xl:w-[300px]">
-              <div className="lg:sticky lg:top-20 space-y-3">
+              <div className="lg:sticky lg:top-2 space-y-2">
                 <ProgressCard currentStep={currentStep} />
-                <Stepper
-                  currentStep={currentStep}
-                  onStepClick={handleStepClick}
-                  canAccessStep={canAccessStep}
-                />
-                <details className="group rounded-[16px] border border-line bg-surface px-4 py-3">
+                <div
+                  className={`grid transition-all duration-300 ease-in-out ${
+                    guideAuditOpen ? "invisible grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
+                  }`}
+                  aria-hidden={guideAuditOpen}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <Stepper
+                      currentStep={currentStep}
+                      onStepClick={handleStepClick}
+                      canAccessStep={(step) => canAccessStep(step) && isStepUnlocked(step)}
+                    />
+                  </div>
+                </div>
+                <details
+                  className="group rounded-[16px] border border-line bg-surface px-4 py-3"
+                  open={guideAuditOpen}
+                  onToggle={(event) => setGuideAuditOpen(event.currentTarget.open)}
+                >
                   <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink">
                     Guide &amp; audit
                     <Icon
@@ -754,7 +905,16 @@ export default function AddPackagePage() {
                   </summary>
                   <div className="mt-3 space-y-3">
                     <PackageAuditCard packageData={packageData} />
-                    <GuideCard onGuideClick={handleStepClick} />
+                    <GuideCard
+                      onGuideClick={(step, title, description) => {
+                        if (!isStepUnlocked(step)) {
+                          goToStep(step);
+                          return;
+                        }
+                        setActiveGuide({ step, title, description });
+                        handleStepClick(step);
+                      }}
+                    />
                   </div>
                 </details>
               </div>
@@ -825,7 +985,31 @@ export default function AddPackagePage() {
                 </div>
               </div>
 
-              <div className="transition-all duration-300 ease-in-out">
+              {activeGuide && activeGuide.step === currentStep && (
+                <div className="mb-3 rounded-lg border border-brand/30 bg-brand-soft px-4 py-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-ink">
+                        {activeGuide.title}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+                        {activeGuide.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveGuide(null)}
+                      title="Hide guide"
+                      aria-label="Hide guide"
+                      className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-brand/30 text-brand-ink transition-colors hover:border-danger hover:text-danger"
+                    >
+                      <Icon name="X" size={11} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="pb-8 transition-all duration-300 ease-in-out">
                 <ReadOnlyStepShell
                   locked={!canEditStep(currentStep)}
                   canGoBack={currentStep > 1}

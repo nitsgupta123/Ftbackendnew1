@@ -310,7 +310,7 @@ export default function HotelsForm({
                   className="h-[36px] gap-1.5 border-line-strong text-ink"
                 >
                   <Icon name="Settings" size={14} />
-                  {importingRoomTypes ? "Loadingâ€¦" : "Import from Settings"}
+                  {importingRoomTypes ? "Loading…" : "Import from Settings"}
                 </Button>
                 <Button
                   type="button"
@@ -413,7 +413,7 @@ export default function HotelsForm({
                         <span className="min-w-0 text-left">
                           <span className="block truncate text-sm font-bold text-ink">
                             Hotel {index + 1}
-                            {hotel.hotelName?.trim() ? ` â€” ${hotel.hotelName.trim()}` : ""}
+                            {hotel.hotelName?.trim() ? ` — ${hotel.hotelName.trim()}` : ""}
                           </span>
                           {(hotel.city?.trim() ||
                             (hotel.visibility && hotel.visibility !== "Frontend visible")) && (
@@ -425,7 +425,7 @@ export default function HotelsForm({
                                   : "",
                               ]
                                 .filter(Boolean)
-                                .join(" Â· ")}
+                                .join(" · ")}
                             </span>
                           )}
                         </span>
@@ -527,7 +527,7 @@ export default function HotelsForm({
                                   .map((option) => (
                                     <option key={option.id} value={option.id}>
                                       {option.name}
-                                      {option.maxOccupancy ? ` Â· max ${option.maxOccupancy}` : ""}
+                                      {option.maxOccupancy ? ` · max ${option.maxOccupancy}` : ""}
                                     </option>
                                   ))}
                               </NativeSelect>
@@ -715,7 +715,7 @@ export default function HotelsForm({
                         <p className="text-sm font-semibold text-ink">{hotel.hotelName}</p>
                         {[hotel.city?.trim(), hotel.roomType?.trim()].filter(Boolean).length > 0 ? (
                           <p className="text-sm text-ink-muted">
-                            {[hotel.city?.trim(), hotel.roomType?.trim()].filter(Boolean).join(" Â· ")}
+                            {[hotel.city?.trim(), hotel.roomType?.trim()].filter(Boolean).join(" · ")}
                           </p>
                         ) : null}
                         {hotel.notesVisibility === "client" && hotel.internalNotes?.trim() ? (
@@ -742,7 +742,7 @@ export default function HotelsForm({
           Previous
         </Button>
         <p className="text-xs text-ink-subtle flex-1 text-center">
-          ... Incomplete sections stay as draft.
+          Save as you go. Incomplete sections stay as draft.
         </p>
         <Button
           type="button"

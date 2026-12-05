@@ -107,7 +107,7 @@ const bodyCellClass =
 
 function display(value: string | null | undefined): string {
   const trimmed = value?.trim();
-  return trimmed ? trimmed : "â€”";
+  return trimmed ? trimmed : "—";
 }
 
 function SupplierRowActions({
@@ -189,7 +189,7 @@ function CellText({ value, lines = 3 }: { value: string; lines?: number }) {
         WebkitBoxOrient: "vertical",
         overflow: "hidden",
       }}
-      title={value === "â€”" ? undefined : value}
+      title={value === "—" ? undefined : value}
     >
       {value}
     </span>
@@ -292,7 +292,7 @@ export default function SupplierListTable({
         <div>
           <p className="text-sm font-medium text-ink-soft">Loading suppliers</p>
           <p className="mt-1 text-xs text-ink-muted">
-            Fetching the latest vendor directoryâ€¦
+            Fetching the latest vendor directory…
           </p>
         </div>
       </div>
@@ -444,7 +444,7 @@ export default function SupplierListTable({
                         <CellText value={supplier.website} />
                       </a>
                     ) : (
-                      "â€”"
+                      "—"
                     )}
                   </TableCell>
                   <TableCell className={bodyCellClass}>

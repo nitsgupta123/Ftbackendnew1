@@ -166,7 +166,7 @@ function recipientSourceLabel(recipient: QuoteRecipientOption): string {
     recipient.sources.length === 0 ? "Previously selected" : "",
   ]
     .filter(Boolean)
-    .join(" Â· ");
+    .join(" · ");
 }
 
 function recipientCaution(recipient: QuoteRecipientOption): string {
@@ -175,7 +175,7 @@ function recipientCaution(recipient: QuoteRecipientOption): string {
     recipient.relationshipStatus === "blacklisted" ? "Blacklisted" : "",
   ]
     .filter(Boolean)
-    .join(" Â· ");
+    .join(" · ");
 }
 
 function buildInitialForm(
@@ -602,7 +602,7 @@ export default function SupplierQuoteTool({
         toast.success(
           `Quote email captured (dev preview).${ccNote}${bccNote}${attachNote}`,
           {
-            description: "Open preview to view the message â€” not delivered to a real inbox.",
+            description: "Open preview to view the message — not delivered to a real inbox.",
             action: {
               label: "Open preview",
               onClick: () => window.open(result.previewUrl, "_blank", "noopener,noreferrer"),
@@ -743,7 +743,7 @@ export default function SupplierQuoteTool({
                 <Input
                   id="clientTravelDates"
                   type="text"
-                  placeholder="e.g. 15â€“22 Aug 2026"
+                  placeholder="e.g. 15–22 Aug 2026"
                   className={inputClass}
                   value={formData.clientTravelDates}
                   onChange={(e) => updateField("clientTravelDates", e.target.value)}
@@ -902,7 +902,7 @@ export default function SupplierQuoteTool({
 
         <FormSection
           title="Recipients"
-          description="Every address saved on this packageâ€™s Supplier Source, and every address saved in the Supplier Module. Select or deselect each recipient. Management CC and BCC are applied automatically."
+          description="Every address saved on this package’s Supplier Source, and every address saved in the Supplier Module. Select or deselect each recipient. Management CC and BCC are applied automatically."
         >
             <div className="grid grid-cols-1 items-start gap-5 rounded-lg border border-line bg-surface-muted p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.75fr)]">
               <div>
@@ -910,10 +910,10 @@ export default function SupplierQuoteTool({
                   <div>
                     <p className={labelClass}>Saved supplier emails</p>
                     <p className="text-xs text-ink-muted -mt-1">
-                      {sourceRecipientCount} from Supplier Source Â· {moduleRecipientCount} from
+                      {sourceRecipientCount} from Supplier Source · {moduleRecipientCount} from
                       Supplier Module
                       {listedRecipients.length > 0
-                        ? ` Â· ${formData.toEmails.length} selected`
+                        ? ` · ${formData.toEmails.length} selected`
                         : ""}
                     </p>
                   </div>
@@ -948,7 +948,7 @@ export default function SupplierQuoteTool({
                 )}
                 {!moduleEmailsLoaded && listedRecipients.length === 0 ? (
                   <p className="text-sm text-ink-muted bg-surface border border-line rounded-lg px-3 py-2">
-                    Loading saved supplier emailsâ€¦
+                    Loading saved supplier emails…
                   </p>
                 ) : listedRecipients.length === 0 ? (
                   <p className="text-sm text-warning bg-warning-soft border border-amber-100 rounded-lg px-3 py-2">
@@ -979,9 +979,9 @@ export default function SupplierQuoteTool({
                               <span className="block break-all">{recipient.email}</span>
                               <span className="block text-xs text-ink-muted">
                                 {recipientSourceLabel(recipient)}
-                                {recipient.supplierName ? ` Â· ${recipient.supplierName}` : ""}
+                                {recipient.supplierName ? ` · ${recipient.supplierName}` : ""}
                                 {caution ? (
-                                  <span className="text-warning"> Â· {caution}</span>
+                                  <span className="text-warning"> · {caution}</span>
                                 ) : null}
                               </span>
                             </span>
@@ -1035,7 +1035,7 @@ export default function SupplierQuoteTool({
                           className="text-ink-subtle hover:text-red-500"
                           onClick={() => removeAdditionalEmail(email)}
                         >
-                          Ã—
+                          ×
                         </button>
                       </li>
                     ))}

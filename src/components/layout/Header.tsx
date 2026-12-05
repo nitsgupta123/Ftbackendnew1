@@ -319,7 +319,7 @@ export default function Header({
                             {pkg.package_title || "Untitled package"}
                           </span>
                           <span className="truncate text-xs text-ink-muted">
-                            {pkg.slug ? `/${pkg.slug}` : `ID ${pkg.id}`} Â·{" "}
+                            {pkg.slug ? `/${pkg.slug}` : `ID ${pkg.id}`} ·{" "}
                             {pkg.status.replaceAll("_", " ")}
                           </span>
                         </button>
@@ -330,7 +330,7 @@ export default function Header({
                       className="mt-1 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-medium text-brand hover:bg-brand/5"
                       onClick={() => goToSearchResults(searchQuery)}
                     >
-                      View all results for â€œ{searchQuery.trim()}â€
+                      View all results for “{searchQuery.trim()}”
                     </button>
                   </div>
                 )}
@@ -402,7 +402,7 @@ export default function Header({
                         {enquiryDisplayName(enquiry)}
                       </span>
                       <span className="truncate text-xs text-ink-muted">
-                        {enquiry.destinationName || enquiry.destination || "Enquiry"} Â·{" "}
+                        {enquiry.destinationName || enquiry.destination || "Enquiry"} ·{" "}
                         {formatPackageDateTime(enquiry.insertDate)}
                       </span>
                     </button>

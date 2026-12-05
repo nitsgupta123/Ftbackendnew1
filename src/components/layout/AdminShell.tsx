@@ -41,7 +41,7 @@ export default function AdminShell({ breadcrumbs, children }: AdminShellProps) {
 
       <div
         className={`flex h-full flex-col transition-[margin] duration-200 ${
-          rail ? "lg:ml-[64px]" : "lg:ml-[264px]"
+          rail ? "lg:ml-[64px]" : "lg:ml-[216px]"
         }`}
       >
         <Header

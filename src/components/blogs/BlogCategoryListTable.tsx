@@ -242,7 +242,7 @@ export default function BlogCategoryListTable({
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-ink-muted text-xs hidden lg:table-cell">
                   <div className="space-y-0.5">
-                    <p className="font-medium text-ink-soft">{category.created_by ?? "â€”"}</p>
+                    <p className="font-medium text-ink-soft">{category.created_by ?? "—"}</p>
                     <p className="text-[10.5px] text-ink-subtle">
                       {formatPackageDateTime(category.created_at)}
                     </p>
@@ -252,7 +252,7 @@ export default function BlogCategoryListTable({
                   <div className="space-y-0.5">
                     <p>{formatPackageDateTime(category.updated_at)}</p>
                     <p className="text-[10.5px] text-ink-subtle">
-                      By {category.updated_by ?? category.created_by ?? "â€”"}
+                      By {category.updated_by ?? category.created_by ?? "—"}
                     </p>
                   </div>
                 </TableCell>

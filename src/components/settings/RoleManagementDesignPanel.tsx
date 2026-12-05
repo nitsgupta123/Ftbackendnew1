@@ -434,7 +434,7 @@ export default forwardRef<RoleManagementDesignPanelHandle>(function RoleManageme
             <div>
               <p className="text-[10.5px] uppercase tracking-wide text-ink-muted">{item.label}</p>
               <p className="text-lg font-semibold text-ink">
-                {loading ? "â€”" : item.value.toLocaleString()}
+                {loading ? "—" : item.value.toLocaleString()}
               </p>
             </div>
           </div>

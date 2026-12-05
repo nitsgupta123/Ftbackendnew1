@@ -51,9 +51,9 @@ const actionLinkClass =
 "text-brand font-medium hover:underline";
 
 function formatUpdatedTimeAndName(pkg: PackageRecord): string {
-  if (!pkg.updated_at) return "â€”";
+  if (!pkg.updated_at) return "—";
   const time = formatPackageTime(pkg.updated_at);
-  return pkg.updated_by ? `${time} Â· ${pkg.updated_by}` : time;
+  return pkg.updated_by ? `${time} · ${pkg.updated_by}` : time;
 }
 
 function getPackageDisplayId(pkg: PackageRecord): string {
@@ -262,7 +262,7 @@ export default function PackageListTable({
                       </span>
                     </TableCell>
                     <TableCell className="px-3 py-3 whitespace-normal text-ink-muted">
-                      <span className="block">{pkg.created_by ?? "â€”"}</span>
+                      <span className="block">{pkg.created_by ?? "—"}</span>
                       <span className="block text-xs text-ink-subtle mt-0.5">
                         {formatPackageDate(pkg.created_at)}
                       </span>
@@ -337,7 +337,7 @@ export default function PackageListTable({
                   </TableCell>
                   {showSupplier &&
                     <TableCell className="px-3 py-3 whitespace-normal break-words text-ink-soft">
-                      {pkg.supplier_name || "â€”"}
+                      {pkg.supplier_name || "—"}
                     </TableCell>
                     }
                   <TableCell className="px-3 py-3">
@@ -352,11 +352,11 @@ export default function PackageListTable({
                   <TableCell className="px-3 py-3 text-ink-soft">{pkg.current_step}/14</TableCell>
                   {showValidity &&
                     <TableCell className="px-3 py-3 whitespace-normal text-ink-soft">
-                      {(pkg.supplier_source as { validityTo?: string } | null)?.validityTo || "â€”"}
+                      {(pkg.supplier_source as { validityTo?: string } | null)?.validityTo || "—"}
                     </TableCell>
                     }
                   <TableCell className="px-3 py-3 whitespace-normal text-ink-soft">
-                    <span className="block">{pkg.created_by ?? "â€”"}</span>
+                    <span className="block">{pkg.created_by ?? "—"}</span>
                     <span className="block text-xs text-ink-subtle mt-0.5">
                       {formatPackageDate(pkg.created_at)}
                     </span>

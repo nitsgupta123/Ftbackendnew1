@@ -160,9 +160,9 @@ export default function SalesAdsAssetsForm({
   const handleGenerateAssets = () => {
     const durationBit = duration ? ` ${duration}` : "";
     const headlines = [
-      `Discover ${destination}${durationBit} â€” Flights, Hotels & Guided Tours Included`,
+      `Discover ${destination}${durationBit} — Flights, Hotels & Guided Tours Included`,
       `${packageTitle} | All-Inclusive Package ${price}`,
-      `Limited Seats â€” Book Your ${destination} Holiday Package Today`,
+      `Limited Seats — Book Your ${destination} Holiday Package Today`,
     ].join("\n");
 
     const caption =
@@ -170,7 +170,7 @@ export default function SalesAdsAssetsForm({
       `Perfect for families and first-time travellers. DM us or tap the link to enquire!\n${publicUrl}`;
 
     const shareMessage =
-      `Hi! We have a great ${packageTitle}${duration ? ` (${duration})` : ""} â€” flights, hotels, transfers & guided tours included. ` +
+      `Hi! We have a great ${packageTitle}${duration ? ` (${duration})` : ""} — flights, hotels, transfers & guided tours included. ` +
       `Would you like me to share the full itinerary and current price?\n${publicUrl}`;
 
     setGoogleAdHeadlines(headlines);
@@ -400,7 +400,7 @@ export default function SalesAdsAssetsForm({
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                    No package image yet â€” add a hero/card image in Media & Front-End
+                    No package image yet — add a hero/card image in Media & Front-End
                   </div>
                 )}
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-10">
@@ -408,7 +408,7 @@ export default function SalesAdsAssetsForm({
                     {salesCardTitle || packageTitle}
                   </p>
                   {duration ? (
-                    <p className="mt-1 text-xs text-white/80">{duration} Â· {destination}</p>
+                    <p className="mt-1 text-xs text-white/80">{duration} · {destination}</p>
                   ) : null}
                 </div>
               </div>

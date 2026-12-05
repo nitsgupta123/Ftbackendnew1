@@ -61,7 +61,7 @@ export default function RecentActivities({ activities, loading = false }: Recent
               </p>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
                 <span className="text-xs text-ink-subtle">{activity.time}</span>
-                <span className="text-xs text-ink-subtle">Â·</span>
+                <span className="text-xs text-ink-subtle">·</span>
                 <span className="text-xs text-ink-subtle">{activity.date}</span>
                 {activity.status && (
                   <span
@@ -72,9 +72,9 @@ export default function RecentActivities({ activities, loading = false }: Recent
                 )}
               </div>
               <p className="text-xs text-ink-subtle mt-1 truncate">
-                Created by {activity.createdBy ?? "â€”"}
-                <span className="mx-1.5 text-ink-subtle">Â·</span>
-                Updated by {activity.updatedBy ?? "â€”"}
+                Created by {activity.createdBy ?? "—"}
+                <span className="mx-1.5 text-ink-subtle">·</span>
+                Updated by {activity.updatedBy ?? "—"}
               </p>
             </div>
           </li>

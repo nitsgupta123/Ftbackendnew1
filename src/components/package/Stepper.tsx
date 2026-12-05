@@ -86,10 +86,10 @@ export default function Stepper({
                       <li key={step.number}>
                         <button
                           type="button"
-                          title={locked ? "No access" : step.department}
-                          disabled={locked}
+                          title={locked ? "Locked — finish the earlier steps first" : step.department}
+                          aria-disabled={locked}
                           onClick={() => {
-                            if (locked) return;
+                            // Locked steps still notify the parent so it can explain why.
                             onStepClick?.(step.number);
                           }}
                           className={`flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left transition-colors ${

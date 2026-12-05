@@ -38,7 +38,7 @@ export default function PermissionMatrixSection({
     return (
       <div className="flex items-center justify-center py-16 text-sm text-ink-muted">
         <Icon name="Loader2" size={18} className="mr-2 animate-spin" />
-        Loading permission matrixâ€¦
+        Loading permission matrix…
       </div>
     );
   }

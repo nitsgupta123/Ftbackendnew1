@@ -279,7 +279,7 @@ export default function RolesPanel() {
                 {item.label}
               </p>
               <p className="text-lg font-semibold text-ink leading-tight">
-                {loading && !stats ? "â€”" : item.value.toLocaleString()}
+                {loading && !stats ? "—" : item.value.toLocaleString()}
               </p>
             </div>
           </div>

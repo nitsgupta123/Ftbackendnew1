@@ -135,13 +135,13 @@ function formatMonth(value: string): string {
 function formatRange(from?: string, to?: string): string {
   const start = formatDay(from);
   const end = formatDay(to);
-  if (start && end && start !== end) return `${start} â€“ ${end}`;
+  if (start && end && start !== end) return `${start} – ${end}`;
   return start || end;
 }
 
 function money(amount?: string | null, currency?: string): string {
   const value = text(amount);
-  if (!value) return "â€”";
+  if (!value) return "—";
   if (!currency) return value;
   if (value.toUpperCase().includes(currency.toUpperCase())) return value;
   return `${currency} ${value}`;
@@ -161,7 +161,7 @@ function routeLabel(basics?: PackageBasicsValues | null): string {
   const start = text(basics?.startingPoint);
   const end = text(basics?.endingPoint);
   const route = start && end ? `${start} â†’ ${end}` : start || end;
-  return [...places, route].filter(Boolean).join(" Â· ");
+  return [...places, route].filter(Boolean).join(" · ");
 }
 
 function RichCopy({ value }: { value?: string | null }) {
@@ -261,7 +261,7 @@ function PriceTable({
               <td className="py-2 pr-3 font-medium text-ink">{row.label}</td>
               <td className="py-2 pr-3 font-semibold text-ink">{money(row.retail, currency)}</td>
               <td className="py-2 pr-3 text-ink-soft">{money(row.net, currency)}</td>
-              <td className="py-2 text-ink-soft">{text(row.margin) || "â€”"}</td>
+              <td className="py-2 text-ink-soft">{text(row.margin) || "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -337,7 +337,7 @@ function PriceDetails({
                       : "",
                   ]
                     .filter(Boolean)
-                    .join(" Â· ") || "No dates saved"}
+                    .join(" · ") || "No dates saved"}
                 </p>
               </div>
             );
@@ -419,7 +419,7 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                       </p>
                       <p className="text-xs text-ink-muted">
                         {applicable.length
-                          ? `Applicable travel: ${applicable.join(" Â· ")}`
+                          ? `Applicable travel: ${applicable.join(" · ")}`
                           : "Dates not set"}
                       </p>
                     </div>
@@ -456,7 +456,7 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                     {categoryBlackouts.map((item) => (
                       <li key={item.id}>
                         Blackout: {item.kind === "single" ? formatDay(item.fromDate) : formatRange(item.fromDate, item.toDate)}
-                        {hasText(item.reason) ? ` â€” ${item.reason}` : ""}
+                        {hasText(item.reason) ? ` — ${item.reason}` : ""}
                       </li>
                     ))}
                   </ul>
@@ -516,7 +516,7 @@ function DayCard({ day }: { day: ItineraryDay }) {
     shown.lunch ? "Lunch" : "",
     shown.dinner ? "Dinner" : "",
   ].filter(Boolean);
-  const heading = `Day ${shown.dayNumber}${text(shown.title) ? ` â€” ${text(shown.title)}` : ""}`;
+  const heading = `Day ${shown.dayNumber}${text(shown.title) ? ` — ${text(shown.title)}` : ""}`;
   const imageUrl = text(shown.imageUrl);
 
   return (
@@ -568,7 +568,7 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
       <div>
         <h4 className="text-sm font-semibold text-ink">{name}</h4>
         <p className="text-xs text-ink-muted">
-          {[text(hotel.city), text(hotel.starRating)].filter(Boolean).join(" Â· ")}
+          {[text(hotel.city), text(hotel.starRating)].filter(Boolean).join(" · ")}
         </p>
       </div>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -678,9 +678,9 @@ function BookingBrief({ policy }: { policy: BookingPolicyData }) {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className="border-t border-line">
-                  <td className="py-2 pr-3">{text(row.from) || "â€”"}</td>
-                  <td className="py-2 pr-3">{text(row.to) || "â€”"}</td>
-                  <td className="py-2 font-medium text-ink">{text(row.clientCharge) || "â€”"}</td>
+                  <td className="py-2 pr-3">{text(row.from) || "—"}</td>
+                  <td className="py-2 pr-3">{text(row.to) || "—"}</td>
+                  <td className="py-2 font-medium text-ink">{text(row.clientCharge) || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -1238,7 +1238,7 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
 }
 
 export function consultantBriefHeadline(pkg: PackageRecord): string {
-  return [durationLabel(pkg.package_basics), routeLabel(pkg.package_basics)].filter(Boolean).join(" Â· ");
+  return [durationLabel(pkg.package_basics), routeLabel(pkg.package_basics)].filter(Boolean).join(" · ");
 }
 
 export default function PackageConsultantBrief({ pkg }: { pkg: PackageRecord }) {

@@ -131,7 +131,7 @@ function DayImageUpload({
                 onClick={() => inputRef.current?.click()}
                 className="px-4 py-2 text-xs font-semibold text-brand bg-surface border border-brand rounded-[8px] hover:bg-brand-soft transition-colors"
               >
-                {uploading ? "Uploadingâ€¦" : "Replace"}
+                {uploading ? "Uploading…" : "Replace"}
               </Button>
               <Button
                 type="button"
@@ -161,7 +161,7 @@ function DayImageUpload({
               onClick={() => inputRef.current?.click()}
               className="px-5 py-2 text-xs font-semibold text-brand bg-surface border border-brand rounded-[8px] hover:bg-brand-soft transition-colors"
             >
-              {uploading ? "Uploadingâ€¦" : "Upload image"}
+              {uploading ? "Uploading…" : "Upload image"}
             </Button>
           </div>
         )}
@@ -261,7 +261,7 @@ function DayCard({ day, isOpen, onToggle, onChange }: DayCardProps) {
         <h3 className="text-base font-semibold text-ink">
           Day {day.dayNumber}
           {day.title ? (
-            <span className="ml-2 font-normal text-ink-muted">â€” {day.title}</span>
+            <span className="ml-2 font-normal text-ink-muted">— {day.title}</span>
           ) : null}
         </h3>
         <Icon
@@ -304,7 +304,7 @@ function DayCard({ day, isOpen, onToggle, onChange }: DayCardProps) {
                 if (next === (day.description ?? "")) return;
                 update({ description: next });
               }}
-              placeholder="Structure this day for clients â€” morning, afternoon, evening, transfers, and what they will seeâ€¦"
+              placeholder="Structure this day for clients — morning, afternoon, evening, transfers, and what they will see…"
               defaultHeight={180}
               minHeight={120}
               maxHeight={640}
@@ -473,7 +473,7 @@ export default function ItineraryForm({
               {duration >= 1 ? (
                 <>
                   Package duration is <strong>{duration} day{duration === 1 ? "" : "s"}</strong>
-                  {" â€” "}
+                  {" — "}
                   {days.length} itinerary day{days.length === 1 ? "" : "s"} ready to edit.
                 </>
               ) : (
@@ -527,7 +527,7 @@ export default function ItineraryForm({
         </Button>
 
         <p className="text-xs text-ink-subtle flex-1 text-center">
-          ... Incomplete sections stay as draft.
+          Save as you go. Incomplete sections stay as draft.
         </p>
 
         <Button

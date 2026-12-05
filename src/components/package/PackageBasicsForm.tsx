@@ -107,8 +107,8 @@ function SearchableMultiSelect({
   onChange,
   helperText,
   loading,
-  placeholder = "Search and selectâ€¦",
-  searchPlaceholder = "Searchâ€¦",
+  placeholder = "Search and select…",
+  searchPlaceholder = "Search…",
   emptyMessage = "No options found.",
   required,
   disabled,
@@ -191,7 +191,7 @@ function SearchableMultiSelect({
       )}
 
       {loading ? (
-        <p className="text-xs text-ink-subtle">Loadingâ€¦</p>
+        <p className="text-xs text-ink-subtle">Loading…</p>
       ) : (
         <Popover
           open={open}
@@ -291,7 +291,7 @@ function SearchableMultiSelect({
                   }}
                   className="w-full px-2.5 py-2 text-left text-sm text-ink hover:bg-surface-muted rounded-[6px]"
                 >
-                  Add â€œ{customValue}â€
+                  Add “{customValue}”
                 </button>
               ) : null}
             </div>
@@ -571,7 +571,7 @@ export default function PackageBasicsForm({
             {errors.slug && <p className={errorClass}>{errors.slug.message}</p>}
           </div>
 
-          {/* Short intro â€” full width like slug */}
+          {/* Short intro — full width like slug */}
           <div className="mb-5">
             <div className="flex items-center gap-1.5 mb-1.5">
               <Label htmlFor="shortIntro" className="text-sm font-semibold text-ink-soft">
@@ -603,7 +603,7 @@ export default function PackageBasicsForm({
                 <BlogRichTextEditor
                   value={field.value ?? ""}
                   onChange={field.onChange}
-                  placeholder="Write the full package overview â€” destinations, experiences, and what makes this trip specialâ€¦"
+                  placeholder="Write the full package overview — destinations, experiences, and what makes this trip special…"
                   defaultHeight={140}
                   minHeight={100}
                   maxHeight={800}
@@ -712,12 +712,12 @@ export default function PackageBasicsForm({
               placeholder={
                 selectedCountry ? "Select cities or regions" : "Select a country first"
               }
-              searchPlaceholder="Search cities or regionsâ€¦"
+              searchPlaceholder="Search cities or regions…"
               emptyMessage="No matching city or region."
               helperText={
                 selectedCountry
                   ? `${cityOptions.length} places for ${selectedCountry}. Regions are listed first, then cities. Select every place this package covers, or type a name to add it.`
-                  : "Pick a country above â€” this list fills automatically."
+                  : "Pick a country above — this list fills automatically."
               }
               onChange={(cities) =>
                 setValue("citiesOrRegions", joinDestinationList(cities), {
@@ -797,7 +797,7 @@ export default function PackageBasicsForm({
                   options={categorySelectOptions}
                   selectedValues={(field.value || []).map(String)}
                   loading={categoriesLoading}
-                  placeholder="Search categoriesâ€¦"
+                  placeholder="Search categories…"
                   emptyMessage={
                     categoryOptions.length === 0
                       ? "No active categories. Add categories in Package Categories first."
@@ -829,7 +829,7 @@ export default function PackageBasicsForm({
                   options={themeSelectOptions}
                   selectedValues={field.value || []}
                   loading={themesLoading}
-                  placeholder="Search themesâ€¦"
+                  placeholder="Search themes…"
                   emptyMessage={
                     themeOptions.length === 0
                       ? "No active themes. Add themes in Package Themes first."
@@ -842,7 +842,7 @@ export default function PackageBasicsForm({
             />
           </div>
 
-          {/* Package type â€” website tour types, including Group Tour */}
+          {/* Package type — website tour types, including Group Tour */}
           <div className="mb-6">
             <Controller
               control={control}
@@ -854,7 +854,7 @@ export default function PackageBasicsForm({
                   options={packageTypeOptions}
                   selectedValues={normalizeTourTypes(field.value)}
                   loading={typesLoading}
-                  placeholder="Search typesâ€¦"
+                  placeholder="Search types…"
                   emptyMessage={
                     typeOptions.length === 0
                       ? "No active types. Add types in Package Type first."
@@ -884,7 +884,7 @@ export default function PackageBasicsForm({
                   selectedValues={field.value || []}
                   onChange={field.onChange}
                   loading={landingPagesLoading}
-                  placeholder="Search landing pagesâ€¦"
+                  placeholder="Search landing pages…"
                   emptyMessage="No live landing pages found."
                   helperText="Live pages from the website, such as Hot Deals, Short Breaks, and Luxury Holiday. Separate from Package Categories."
                 />
@@ -892,7 +892,7 @@ export default function PackageBasicsForm({
             />
           </div>
 
-          {/* Seasonal package â€” highlighted box */}
+          {/* Seasonal package — highlighted box */}
           <div className="mb-6 rounded-[10px] border border-warning-soft bg-warning-soft p-3">
             <Controller
               control={control}

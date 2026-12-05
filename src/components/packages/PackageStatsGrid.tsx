@@ -165,7 +165,7 @@ export default function PackageStatsGrid({ stats, packages, loading }: PackageSt
               <Icon name={item.icon} size={18} className={item.iconClass} />
             </div>
             <p className="text-3xl leading-none font-bold text-ink">
-              {loading ? "â€”" : (stats?.[item.key] ?? 0)}
+              {loading ? "—" : (stats?.[item.key] ?? 0)}
             </p>
             <p className="text-xs font-medium text-ink-muted mt-2">{item.label}</p>
             <p className={`text-[10.5px] mt-2 ${trend.className}`}>{loading ? "Loading activity..." : trend.text}</p>

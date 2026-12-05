@@ -50,7 +50,7 @@ function DetailItem({ label, value }: { label: string; value: string }) {
 }
 
 function display(value: string | null | undefined): string {
-  return value?.trim() ? value : "â€”";
+  return value?.trim() ? value : "—";
 }
 
 function Section({
@@ -115,7 +115,7 @@ export default function SupplierDetailsModal({
                 </span>
                 {supplier.city_tour_area ? (
                   <span className="inline-flex items-center gap-1">
-                    <span className="text-ink-subtle">Â·</span>
+                    <span className="text-ink-subtle">·</span>
                     <Icon name="MapPin" size={14} className="text-ink-subtle" />
                     {supplier.city_tour_area}
                   </span>
@@ -145,7 +145,7 @@ export default function SupplierDetailsModal({
                 value={
                   supplier.date_added_updated
                     ? formatPackageDate(supplier.date_added_updated)
-                    : "â€”"
+                    : "—"
                 }
               />
             </dl>
@@ -227,7 +227,7 @@ export default function SupplierDetailsModal({
 
           <p className="border-t border-line pt-4 text-xs text-ink-subtle">
             Created {formatPackageDateTime(supplier.created_at)}
-            {supplier.created_by ? ` by ${supplier.created_by}` : ""} Â· Updated{" "}
+            {supplier.created_by ? ` by ${supplier.created_by}` : ""} · Updated{" "}
             {formatPackageDateTime(supplier.updated_at)}
             {supplier.updated_by ? ` by ${supplier.updated_by}` : ""}
           </p>

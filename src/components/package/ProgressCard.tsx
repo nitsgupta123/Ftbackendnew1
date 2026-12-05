@@ -11,20 +11,16 @@ export default function ProgressCard({ currentStep = 1 }: ProgressCardProps) {
   const percent = Math.round((currentStep / totalSteps) * 100);
 
   return (
-    <div className="bg-brand-soft rounded-[16px] border border-brand p-5">
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-semibold text-ink">
-          Package progress
-        </h3>
-        <span className="text-[18px] font-semibold tracking-[-0.02em] text-ink">{percent}%</span>
-      </div>
-
-      {/* Progress bar */}
-      <div className="w-full bg-brand/20 rounded-full h-2.5">
-        <div
-          className="bg-brand h-2.5 rounded-full transition-all duration-500"
-          style={{ width: `${percent}%` }}
-        />
+    <div className="bg-brand-soft rounded-[12px] border border-brand px-3 py-2">
+      <div className="flex items-center gap-2">
+        <span className="whitespace-nowrap text-[11px] font-semibold text-ink">Progress</span>
+        <div className="h-1 flex-1 rounded-full bg-brand/20">
+          <div
+            className="h-1 rounded-full bg-brand transition-all duration-500"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+        <span className="text-[11px] font-semibold text-ink">{percent}%</span>
       </div>
     </div>
   );

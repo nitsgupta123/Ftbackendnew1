@@ -431,7 +431,7 @@ function formatMonthLabel(value: string) {
 }
 
 function formatDisplayDate(value: string) {
-  if (!value) return "â€”";
+  if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("en-GB", {
@@ -1102,7 +1102,7 @@ function BookingRangesEditor({
               </h4>
               <p className="text-xs text-ink-muted mt-1">
                 {range.fromDate || range.toDate
-                  ? `${formatDisplayDate(range.fromDate)} â€“ ${formatDisplayDate(range.toDate)}`
+                  ? `${formatDisplayDate(range.fromDate)} – ${formatDisplayDate(range.toDate)}`
                   : "Set the season dates, then enter prices for this season only."}
               </p>
             </div>
@@ -1366,8 +1366,8 @@ function SeasonPricingBoard({
         const periods = sharedPeriods(seasonName);
         const periodLabel = periods
           .filter((period) => period.fromDate || period.toDate)
-          .map((period) => `${formatDisplayDate(period.fromDate)} â€“ ${formatDisplayDate(period.toDate)}`)
-          .join(" Â· ");
+          .map((period) => `${formatDisplayDate(period.fromDate)} – ${formatDisplayDate(period.toDate)}`)
+          .join(" · ");
         return (
           <div
             key={seasonName}
@@ -1661,7 +1661,7 @@ export default function PricingForm({
         </div>
         <p className="text-sm text-ink-subtle leading-relaxed max-w-3xl">
           Low Season, High Season, and Peak Season each collapse. Inside a season,
-          add the travel periods, then open 3-star, 4-star, or 5-star to set that categoryâ€™s prices.
+          add the travel periods, then open 3-star, 4-star, or 5-star to set that category’s prices.
           Blackout dates are set once per hotel category. Fixed Departure also lists the dates
           customers can book.
         </p>
@@ -1675,7 +1675,7 @@ export default function PricingForm({
               {
                 value: "general" as const,
                 title: "General Package",
-                description: "FIT / Solo / Group â€” customer picks travel date",
+                description: "FIT / Solo / Group — customer picks travel date",
               },
               {
                 value: "fixed_departure" as const,
@@ -1865,7 +1865,7 @@ export default function PricingForm({
               <div className="space-y-6">
                 <div>
                   <h4 className="text-sm font-semibold text-ink mb-1">
-                    Departure dates Â· {formatMonthLabel(selectedMonth.month)}
+                    Departure dates · {formatMonthLabel(selectedMonth.month)}
                   </h4>
                   <p className="text-xs text-ink-subtle mb-3">
                     {monthDateBounds(selectedMonth.month)

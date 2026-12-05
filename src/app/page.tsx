@@ -98,7 +98,7 @@ export default function DashboardPage() {
               {error === "Unauthorized" ? (
                 <>
                   {" "}
-                  â€” please{" "}
+                  — please{" "}
                   <a href="/login" className="underline font-medium">
                     sign in again
                   </a>
@@ -107,7 +107,7 @@ export default function DashboardPage() {
               ) : (
                 <>
                   {" "}
-                  â€” make sure the Fastify API is running (
+                  — make sure the Fastify API is running (
                   <code className="text-xs">npm run dev:api</code>).
                 </>
               )}

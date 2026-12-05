@@ -66,6 +66,8 @@ interface BlogRichTextEditorProps {
   minHeight?: number;
   /** Largest height the user can drag the box to. */
   maxHeight?: number;
+  /** Shows only bold, italic, underline, bulleted and numbered lists. */
+  compact?: boolean;
 }
 
 const TEXT_STYLES = [
@@ -606,6 +608,43 @@ function ToolbarSelect({
   );
 }
 
+function MinimalToolbar({ editor }: { editor: Editor }) {
+  useEditorRefresh(editor);
+
+  return (
+    <div className="border-b border-line-strong bg-surface-muted">
+      <div className="relative z-10 flex flex-wrap items-center gap-0.5 overflow-visible px-2 py-1.5">
+        <ToolbarIconButton title="Bold" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}>
+          <Bold className="h-4 w-4" />
+        </ToolbarIconButton>
+        <ToolbarIconButton title="Italic" active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()}>
+          <Italic className="h-4 w-4" />
+        </ToolbarIconButton>
+        <ToolbarIconButton title="Underline" active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()}>
+          <UnderlineIcon className="h-4 w-4" />
+        </ToolbarIconButton>
+
+        <ToolbarSeparator />
+
+        <ToolbarIconButton
+          title="Bulleted list"
+          active={editor.isActive("bulletList")}
+          onClick={() => editor.chain().focus().toggleBulletList().run()}
+        >
+          <List className="h-4 w-4" />
+        </ToolbarIconButton>
+        <ToolbarIconButton
+          title="Numbered list"
+          active={editor.isActive("orderedList")}
+          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        >
+          <ListOrdered className="h-4 w-4" />
+        </ToolbarIconButton>
+      </div>
+    </div>
+  );
+}
+
 function GoogleDocsToolbar({
   editor,
   zoom,
@@ -1072,6 +1111,7 @@ export default function BlogRichTextEditor({
   defaultHeight = DEFAULT_EDITOR_HEIGHT,
   minHeight = DEFAULT_MIN_HEIGHT,
   maxHeight = DEFAULT_MAX_HEIGHT,
+  compact = false,
 }: BlogRichTextEditorProps) {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -1266,16 +1306,20 @@ export default function BlogRichTextEditor({
         }}
       />
 
-      <GoogleDocsToolbar
-        editor={editor}
-        zoom={zoom}
-        onZoomChange={setZoom}
-        uploading={uploading}
-        isMaximized={isMaximized}
-        onToggleMaximize={() => setIsMaximized((value) => !value)}
-        onImageClick={() => imageInputRef.current?.click()}
-        onVideoClick={() => videoInputRef.current?.click()}
-      />
+      {compact ? (
+        <MinimalToolbar editor={editor} />
+      ) : (
+        <GoogleDocsToolbar
+          editor={editor}
+          zoom={zoom}
+          onZoomChange={setZoom}
+          uploading={uploading}
+          isMaximized={isMaximized}
+          onToggleMaximize={() => setIsMaximized((value) => !value)}
+          onImageClick={() => imageInputRef.current?.click()}
+          onVideoClick={() => videoInputRef.current?.click()}
+        />
+      )}
 
       {uploadError && (
         <p className="border-b border-danger bg-danger-soft px-3 py-1.5 text-xs text-danger">

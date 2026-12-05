@@ -120,6 +120,7 @@ function ConsultantFieldCard({
         defaultHeight={140}
         minHeight={120}
         maxHeight={480}
+        compact
       />
     </div>
   );
@@ -138,9 +139,6 @@ export default function ConsultantViewForm({
     setFormValues(readValues(initialData));
   }, [initialData]);
 
-  const paired = FIELDS.filter((field) => !field.wide);
-  const wide = FIELDS.filter((field) => field.wide);
-
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="bg-surface rounded-lg border border-line px-6 pt-6 pb-5">
@@ -157,8 +155,8 @@ export default function ConsultantViewForm({
         policies. They cannot edit those records.
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {paired.map((field) => (
+      <div className="grid grid-cols-1 gap-6">
+        {FIELDS.map((field) => (
           <ConsultantFieldCard
             key={field.stateKey}
             label={field.label}
@@ -169,17 +167,6 @@ export default function ConsultantViewForm({
           />
         ))}
       </div>
-
-      {wide.map((field) => (
-        <ConsultantFieldCard
-          key={field.stateKey}
-          label={field.label}
-          placeholder={field.placeholder}
-          hint={field.hint}
-          value={formValues[field.stateKey] || ""}
-          onChange={(value) => setFormValues((prev) => ({ ...prev, [field.stateKey]: value }))}
-        />
-      ))}
 
       <ConsultantCrmPanels pkg={packageRecord ?? null} />
 

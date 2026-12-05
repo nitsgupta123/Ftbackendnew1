@@ -289,9 +289,9 @@ export default function Sidebar({
 
       <aside
         className={`
-          fixed top-0 left-0 h-full w-[264px] bg-surface border-r border-line z-40 overflow-x-hidden
+          fixed top-0 left-0 h-full w-[216px] bg-surface border-r border-line z-40 overflow-x-hidden
           flex flex-col lg:translate-x-0 transition-[width] duration-200
-          ${rail ? "lg:w-[64px]" : "lg:w-[264px]"}
+          ${rail ? "lg:w-[64px]" : "lg:w-[216px]"}
           ${collapsed ? "-translate-x-full" : "translate-x-0"}
         `}
       >

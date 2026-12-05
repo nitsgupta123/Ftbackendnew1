@@ -52,7 +52,7 @@ function formatMarkup(rule: PricingRuleRecord): string {
     if (bands.length === 0) return "Tiered";
     return `${bands.length} band${bands.length === 1 ? "" : "s"}`;
   }
-  if (!rule.default_markup_value) return "â€”";
+  if (!rule.default_markup_value) return "—";
   if (rule.markup_type === "percentage") return `${rule.default_markup_value}%`;
   if (rule.markup_type === "fixed") return rule.default_markup_value;
   return "Tiered";
@@ -61,7 +61,7 @@ function formatMarkup(rule: PricingRuleRecord): string {
 function formatExchangeRate(rule: PricingRuleRecord): string {
   if (rule.exchange_rate_type === "auto") return "Auto";
   if (rule.default_exchange_rate != null) return String(rule.default_exchange_rate);
-  return "â€”";
+  return "—";
 }
 
 function RuleRowActions({
@@ -141,7 +141,7 @@ export default function PricingRulesListTable({
   if (loading) {
     return (
       <div className="p-12 text-center text-sm text-ink-muted">
-        Loading pricing rulesâ€¦
+        Loading pricing rules…
       </div>
     );
   }
@@ -217,7 +217,7 @@ export default function PricingRulesListTable({
                 <TableCell className="px-4 py-3 text-ink-soft text-xs font-mono">
                   {rule.supplier_currency && rule.display_currency
                     ? `${rule.supplier_currency} â†’ ${rule.display_currency}`
-                    : "â€”"}
+                    : "—"}
                 </TableCell>
                 <TableCell className="px-4 py-3 text-ink-soft text-xs">
                   <div className="space-y-0.5">
@@ -233,7 +233,7 @@ export default function PricingRulesListTable({
                 </TableCell>
                 <TableCell className="px-4 py-3 text-ink-soft text-xs">
                   {rule.requires_finance_approval
-                    ? `Below ${rule.finance_approval_threshold ?? "â€”"}%`
+                    ? `Below ${rule.finance_approval_threshold ?? "—"}%`
                     : "Not required"}
                 </TableCell>
                 <TableCell className="px-4 py-3">

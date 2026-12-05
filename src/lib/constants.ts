@@ -80,17 +80,21 @@ export const GUIDE_ITEMS = [
   {
     title: "Pricing Guide",
     description: "Learn how to set competitive pricing with proper margins and seasonal adjustments.",
+    step: 4,
   },
   {
     title: "Image Rules",
     description: "Minimum 1200px width, 16:9 ratio preferred. No watermarks or text overlays.",
+    step: 3,
   },
   {
     title: "Slug Guide",
     description: "URL-friendly package names. Use hyphens, keep it short, include destination keyword.",
+    step: 2,
   },
   {
     title: "SEO Guide",
     description: "Optimize titles, meta descriptions, and alt text for better search visibility.",
+    step: 13,
   },
 ];

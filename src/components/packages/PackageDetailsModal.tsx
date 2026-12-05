@@ -47,7 +47,7 @@ function DetailField({ label, value }: {label: string;value: unknown;}) {
     return (
       <div>
         <dt className="text-xs font-semibold text-ink-muted uppercase tracking-wide">{label}</dt>
-        <dd className="mt-1 text-sm text-ink-subtle">â€”</dd>
+        <dd className="mt-1 text-sm text-ink-subtle">—</dd>
       </div>);
 
   }
@@ -495,8 +495,8 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
               <span className="inline-flex rounded-full bg-surface-muted px-2 py-0.5 font-medium capitalize text-ink">
                 {statusLabel}
               </span>
-              <span>{isWizardPackage(details) ? "Wizard" : "Legacy"} Â· step {details.current_step}/14</span>
-              <span>Updated {formatPackageDateTime(details.updated_at)}{details.updated_by ? ` Â· ${details.updated_by}` : ""}</span>
+              <span>{isWizardPackage(details) ? "Wizard" : "Legacy"} · step {details.current_step}/14</span>
+              <span>Updated {formatPackageDateTime(details.updated_at)}{details.updated_by ? ` · ${details.updated_by}` : ""}</span>
             </div>
 
             <PackageConsultantBrief pkg={details} />

@@ -95,7 +95,7 @@ function TagItem({
 
   if (isEditing) {
     return (
-      <div className="space-y-1">
+      <div className="w-full space-y-1">
         <div className="flex items-center gap-1.5">
           <Input
             ref={inputRef}
@@ -145,11 +145,11 @@ function TagItem({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 bg-surface border border-line rounded-[8px] px-3 py-[8px] transition-all duration-200 hover:border-line-strong">
-      <span className="text-sm text-ink font-medium truncate pr-1">
+    <div className="flex w-full items-center gap-2 rounded-[8px] border border-line bg-surface px-3 py-[7px] transition-all duration-200 hover:border-line-strong">
+      <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
         {label}
       </span>
-      <div className="flex items-center gap-0.5 flex-shrink-0">
+      <div className="flex flex-shrink-0 items-center gap-0.5">
         <button
           type="button"
           onClick={() => setIsEditing(true)}
@@ -174,91 +174,17 @@ function TagItem({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Column 1: Included — always-visible input + "+ Add" button                */
+/*  Shared column card — input + Add in one group, items stacked full width    */
 /* -------------------------------------------------------------------------- */
-function IncludedColumn({
-  items,
-  onAdd,
-  onEdit,
-  onRemove,
-}: {
-  items: string[];
-  onAdd: (value: string) => void;
-  onEdit: (index: number, value: string) => void;
-  onRemove: (index: number) => void;
-}) {
-  const [inputValue, setInputValue] = useState("");
-  const [error, setError] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+const tagAddButtonClass =
+  "h-[44px] shrink-0 px-4 text-sm font-medium btn-blue-1 inline-flex items-center justify-center gap-2 disabled:opacity-50";
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const trimmed = (inputRef.current?.value ?? inputValue).trim();
-    if (!trimmed) {
-      setError(true);
-      inputRef.current?.focus();
-      return;
-    }
-    setError(false);
-    onAdd(trimmed);
-    setInputValue("");
-    if (inputRef.current) {
-      inputRef.current.value = "";
-    }
-  };
+const tagInputGroupClass =
+  "flex items-stretch overflow-hidden rounded-[10px] border border-line bg-surface transition-all duration-200 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 hover:border-line-strong";
 
-  return (
-    <div className="bg-surface rounded-lg border border-line p-6 flex flex-col h-full">
-      <h3 className="text-sm font-bold text-ink mb-4">Included</h3>
+const tagInputClass =
+  "h-[44px] flex-1 rounded-none border-0 bg-transparent px-4 text-sm text-ink placeholder:text-ink-subtle focus-visible:border-0 focus-visible:ring-0";
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <Input
-            ref={inputRef}
-            type="text"
-            placeholder="Enter included item"
-            value={inputValue}
-            onChange={(e) => {
-              setInputValue(e.target.value);
-              if (error) setError(false);
-            }}
-            aria-invalid={error || undefined}
-            className="w-full h-[44px] px-4 text-sm border border-line rounded-[10px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all duration-200 hover:border-line-strong"
-          />
-          {error && (
-            <p className="mt-1.5 text-xs text-danger">Enter an item before adding.</p>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          className="w-fit h-[42px] px-4 text-sm font-medium btn-blue-1 rounded-md inline-flex items-center justify-center gap-2 shadow-sm"
-        >
-          <Plus size={15} aria-hidden />
-          Add
-        </button>
-      </form>
-
-      {items.length > 0 && (
-        <div className="space-y-2.5 mt-4">
-          {items.map((item, idx) => (
-            <TagItem
-              key={`${item}-${idx}`}
-              label={item}
-              onEdit={(value) => onEdit(idx, value)}
-              onRemove={() => onRemove(idx)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Column 2 / 3: Always-visible input + "+ Add" on top (like Included)       */
-/* -------------------------------------------------------------------------- */
 function TagColumnCard({
   title,
   items,
@@ -266,6 +192,7 @@ function TagColumnCard({
   onEdit,
   onRemove,
   placeholder,
+  defaultOpen = false,
 }: {
   title: string;
   items: string[];
@@ -273,10 +200,20 @@ function TagColumnCard({
   onEdit: (index: number, value: string) => void;
   onRemove: (index: number) => void;
   placeholder: string;
+  /** Cards with data start open; empty ones stay collapsed until something is added. */
+  defaultOpen?: boolean;
 }) {
   const [inputValue, setInputValue] = useState("");
   const [error, setError] = useState(false);
+  const [open, setOpen] = useState(defaultOpen || items.length > 0);
+  const prevCount = useRef(items.length);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Open automatically the first time the list gets data (server load or a new item).
+  useEffect(() => {
+    if (prevCount.current === 0 && items.length > 0) setOpen(true);
+    prevCount.current = items.length;
+  }, [items.length]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,47 +233,64 @@ function TagColumnCard({
   };
 
   return (
-    <div className="bg-surface rounded-lg border border-line p-6 flex flex-col h-full">
-      <h3 className="text-sm font-bold text-ink mb-4">{title}</h3>
+    <div className="bg-surface rounded-lg border border-line overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 bg-surface-muted px-5 py-4 text-left"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-bold text-ink">{title}</span>
+          <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink-subtle">
+            {items.length}
+          </span>
+        </span>
+        <Icon
+          name={open ? "ChevronDown" : "ChevronRight"}
+          size={16}
+          className="shrink-0 text-ink-subtle"
+        />
+      </button>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <Input
-            ref={inputRef}
-            type="text"
-            placeholder={placeholder}
-            value={inputValue}
-            onChange={(e) => {
-              setInputValue(e.target.value);
-              if (error) setError(false);
-            }}
-            aria-invalid={error || undefined}
-            className="w-full h-[44px] px-4 text-sm border border-line rounded-[10px] bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all duration-200 hover:border-line-strong"
-          />
-          {error && (
-            <p className="mt-1.5 text-xs text-danger">Enter an item before adding.</p>
+      {open && (
+        <div className="px-5 pb-5 pt-4">
+          <form onSubmit={handleSubmit}>
+            <div className={tagInputGroupClass}>
+              <Input
+                ref={inputRef}
+                type="text"
+                placeholder={placeholder}
+                value={inputValue}
+                onChange={(e) => {
+                  setInputValue(e.target.value);
+                  if (error) setError(false);
+                }}
+                aria-invalid={error || undefined}
+                className={tagInputClass}
+              />
+              <button type="submit" className={tagAddButtonClass}>
+                <Plus size={15} aria-hidden />
+                Add
+              </button>
+            </div>
+            {error && (
+              <p className="mt-1.5 text-xs text-danger">Enter an item before adding.</p>
+            )}
+          </form>
+
+          {items.length > 0 && (
+            <div className="mt-3 flex flex-col gap-2">
+              {items.map((item, idx) => (
+                <TagItem
+                  key={`${item}-${idx}`}
+                  label={item}
+                  onEdit={(value) => onEdit(idx, value)}
+                  onRemove={() => onRemove(idx)}
+                />
+              ))}
+            </div>
           )}
-        </div>
-
-        <button
-          type="submit"
-          className="w-fit h-[42px] px-4 text-sm font-medium btn-blue-2 rounded-md inline-flex items-center justify-center gap-2 shadow-sm"
-        >
-          <Plus size={15} aria-hidden />
-          Add
-        </button>
-      </form>
-
-      {items.length > 0 && (
-        <div className="space-y-2.5 mt-4">
-          {items.map((item, idx) => (
-            <TagItem
-              key={`${item}-${idx}`}
-              label={item}
-              onEdit={(value) => onEdit(idx, value)}
-              onRemove={() => onRemove(idx)}
-            />
-          ))}
         </div>
       )}
     </div>
@@ -400,16 +354,9 @@ export default function InclusionsForm({
   isSaving = false,
 }: InclusionsFormProps) {
   const [included, setIncluded] = useState<string[]>(() => asStringArray(initialData?.included));
-  const [excluded, setExcluded] = useState<string[]>(() =>
-    asStringArray(initialData?.excluded, [
-      "International",
-      "Visa fees",
-      "Travel insura",
-      "City tax or to",
-    ])
-  );
+  const [excluded, setExcluded] = useState<string[]>(() => asStringArray(initialData?.excluded));
   const [optionalAddons, setOptionalAddons] = useState<string[]>(() =>
-    asStringArray(initialData?.optionalAddons, ["Travel insura", "Visa support", "Private guide"])
+    asStringArray(initialData?.optionalAddons)
   );
 
   const [importantInfo, setImportantInfo] = useState(() =>
@@ -449,9 +396,12 @@ export default function InclusionsForm({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <IncludedColumn
+      <div className="grid grid-cols-1 gap-6">
+        <TagColumnCard
+          title="Included"
+          defaultOpen
           items={included}
+          placeholder="Enter included item"
           onAdd={(value) => setIncluded((prev) => [...prev, value])}
           onEdit={(index, value) =>
             setIncluded((prev) => prev.map((item, i) => (i === index ? value : item)))
@@ -521,7 +471,7 @@ export default function InclusionsForm({
         </Button>
 
         <p className="text-xs text-ink-subtle flex-1 text-center">
-          ... Incomplete sections stay as draft.
+          Save as you go. Incomplete sections stay as draft.
         </p>
 
         <Button

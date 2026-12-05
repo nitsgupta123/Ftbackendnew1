@@ -126,14 +126,14 @@ export default function PageListTable({
   onView,
   onPageRemoved,
 }: PageListTableProps) {
-  const resolvePublishedByName = (page: CmsPageRecord) => page.created_by ?? "â€”";
+  const resolvePublishedByName = (page: CmsPageRecord) => page.created_by ?? "—";
   const resolveUpdatedByName = (page: CmsPageRecord) =>
-    page.updated_by ?? page.created_by ?? "â€”";
+    page.updated_by ?? page.created_by ?? "—";
 
   if (loading) {
     return (
       <div className="p-12 text-center text-sm text-ink-muted">
-        Loading pagesâ€¦
+        Loading pages…
       </div>
     );
   }
@@ -193,7 +193,7 @@ export default function PageListTable({
                   <div className="text-xs text-ink-subtle font-mono mt-0.5">{page.slug}</div>
                 </TableCell>
                 <TableCell className="px-4 py-3 text-ink-soft capitalize">
-                  {page.page_type ?? "â€”"}
+                  {page.page_type ?? "—"}
                 </TableCell>
                 <TableCell className="px-4 py-3">
                   {(() => {
@@ -212,13 +212,13 @@ export default function PageListTable({
                   {page.show_in_nav ? (
                     <Icon name="Check" size={16} className="text-success" />
                   ) : (
-                    "â€”"
+                    "—"
                   )}
                 </TableCell>
                 <TableCell className="px-4 py-3 text-ink-soft">{page.display_order}</TableCell>
                 <TableCell className="px-4 py-3 text-ink-soft text-xs">
                   <div className="space-y-0.5">
-                    <p>{page.published_at ? formatPackageDateTime(page.published_at) : "â€”"}</p>
+                    <p>{page.published_at ? formatPackageDateTime(page.published_at) : "—"}</p>
                     <p className="text-[10.5px] text-ink-subtle">By {resolvePublishedByName(page)}</p>
                   </div>
                 </TableCell>
