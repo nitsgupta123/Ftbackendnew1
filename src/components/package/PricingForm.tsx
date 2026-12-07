@@ -505,39 +505,84 @@ function DepartureDateSelect({
   month: string;
   onChange: (value: string) => void;
   onFocus?: () => void;
-  inputRef?: (el: HTMLSelectElement | null) => void;
+  inputRef?: (el: DatePickerHandle | null) => void;
 }) {
   const bounds = monthDateBounds(month);
-  const days = scheduledDays(month);
+  const cells = scheduledDays(month);
   const label = bounds ? formatMonthLabel(month) : "";
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    inputRef?.({ open: () => setOpen(true) });
+    return () => inputRef?.(null);
+    // The parent ref callback only stores this handle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <NativeSelect
-      ref={inputRef}
-      className={tableInputClass}
-      disabled={!bounds}
-      value={days.includes(value) ? value : ""}
-      onFocus={onFocus}
-      onChange={(event) => {
-        const next = event.target.value;
-        if (next && !dateInMonth(next, month)) return;
-        onChange(next);
-      }}
-      title={
-        bounds
-          ? `Scheduled departure dates in ${label}`
-          : "Select a departure month first"
-      }
-    >
-      <option value="">
-        {bounds ? `Select a day in ${label}` : "Select month first"}
-      </option>
-      {days.map((iso) => (
-        <option key={iso} value={iso}>
-          {formatIsoDateLabel(iso)}
-        </option>
-      ))}
-    </NativeSelect>
+    <Popover open={open && Boolean(bounds)} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={!bounds}
+          onFocus={onFocus}
+          className={`${dateInputClass} relative text-left disabled:cursor-not-allowed disabled:opacity-60`}
+          title={
+            bounds
+              ? `Scheduled departure dates in ${label}`
+              : "Select a departure month first"
+          }
+        >
+          <span className={value ? "text-ink" : "text-ink-subtle"}>
+            {value
+              ? formatIsoDateLabel(value)
+              : bounds
+                ? "dd-mm-yyyy"
+                : "Select month first"}
+          </span>
+          <Icon
+            name="Calendar"
+            size={14}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[300px] p-3">
+        <div className="mb-2 text-xs font-medium text-ink">
+          {bounds ? label : "Select a departure month first"}
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-[10.5px] font-medium text-ink-subtle">
+          {WEEKDAY_LABELS.map((weekday) => (
+            <span key={weekday} className="h-7 leading-7">
+              {weekday}
+            </span>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((cell, index) =>
+            cell ? (
+              <button
+                key={cell}
+                type="button"
+                onClick={() => {
+                  onChange(cell);
+                  setOpen(false);
+                }}
+                className={`h-8 rounded-full text-sm transition-colors ${
+                  value === cell
+                    ? "bg-brand text-white"
+                    : "text-ink hover:bg-brand-soft"
+                }`}
+              >
+                {Number(cell.slice(-2))}
+              </button>
+            ) : (
+              <span key={`blank-${index}`} className="h-8" />
+            ),
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
