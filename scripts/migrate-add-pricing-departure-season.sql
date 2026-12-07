@@ -1,12 +1,10 @@
 -- Fixed Departure: each departure month belongs to a season (Low / High / Peak / additional)
 -- Idempotent: safe to run multiple times
 
-USE fayyaz_new;
-
 SET @has_season := (
   SELECT COUNT(*)
   FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = 'fayyaz_new'
+  WHERE TABLE_SCHEMA = DATABASE()
     AND TABLE_NAME = 'package_section_pricing_departure_months'
     AND COLUMN_NAME = 'season'
 );
