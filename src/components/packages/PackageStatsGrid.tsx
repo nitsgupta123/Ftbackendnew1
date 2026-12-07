@@ -20,6 +20,7 @@ type StatItem =
       key: keyof PackageStats;
       label: string;
       filter: PackageStatusFilter;
+      href?: string;
       icon: string;
       iconClass: string;
       iconBg: string;
@@ -67,6 +68,15 @@ const STAT_ITEMS: StatItem[] = [
     iconBg: "bg-info-soft",
   },
   {
+    key: "archived",
+    label: "Archived Packages",
+    filter: "archived",
+    href: "/packages/archived",
+    icon: "Archive",
+    iconClass: "text-ink-soft",
+    iconBg: "bg-surface-muted",
+  },
+  {
     key: "expiring_rates",
     label: "Expired Packages",
     href: "/packages/expiring-rates",
@@ -77,7 +87,7 @@ const STAT_ITEMS: StatItem[] = [
 ];
 
 function getStatHref(item: StatItem): string {
-  return "filter" in item ? packageAllPackagesHref(item.filter) : item.href;
+  return "filter" in item ? item.href ?? packageAllPackagesHref(item.filter) : item.href;
 }
 
 function getPackageDate(pkg: PackageRecord): Date | null {
@@ -151,7 +161,7 @@ function getTrend(item: StatItem, packages: PackageRecord[]) {
 
 export default function PackageStatsGrid({ stats, packages, loading }: PackageStatsGridProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
       {STAT_ITEMS.map((item) => {
         const trend = getTrend(item, packages);
 

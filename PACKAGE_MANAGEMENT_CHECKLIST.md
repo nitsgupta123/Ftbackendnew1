@@ -233,3 +233,51 @@ Called from `updatePackage()` after the JSON update; best effort, never fails a 
 2. Check `SELECT booking_range, disable_date, day_night, is_publish FROM tbl_packages WHERE id = ?`.
 3. Confirm `tbl_itinerary` / `tbl_price` / `tbl_tourhighlights` / `tbl_package_rate_periods` rows match the builder.
 4. Confirm a save still succeeds when the legacy tables are unreachable (warning only).
+## 22. Session change log — checklist sections 3–8 (media, pricing, hotels, step errors, inclusions, policy)
+
+1. **Media & Front-End (section 3)**
+   - `src/lib/image-normalize.ts` (NEW) — `normalizeHighlightImage()` centre-crops and scales every Tour highlight upload into one fixed 4:3 frame (1600 × 1200) with `canvas`, so all highlight cards share dimensions without distortion. Non-raster files (SVG / animated GIF) and unreadable files are returned untouched.
+   - `MediaFrontendForm.tsx` — highlight uploads run through the normaliser, the card preview uses `aspect-[4/3] object-cover`, and a helper line states the frame.
+   - "Why choose this package" already uses `BlogRichTextEditor`, the same toolbar as the itinerary editor — no change needed.
+2. **Pricing & Promotions (section 4)**
+   - `PricingForm.tsx` — blackout panel now explains single-date vs inclusive range and how a stay spanning a blackout is handled (every blackout day is sent as an unavailable date, so online booking is blocked for that range and the consultant quotes manually).
+   - Fixed Departure → Hotel Category Selection explains what the 3-star / 4-star / 5-star options mean and that each category holds its own departure months, dates and prices.
+   - Promotions section explains early website visibility, booking-window-only discounts, automatic deactivation, fallback to normal pricing without unpublishing, and where the promotional landing page comes from.
+   - Hierarchy (Hotel category → Season) and per-season travel periods, pax tiers, child/infant pricing, promotions and per-category blackouts were already implemented and remain unchanged.
+3. **Hotels (section 5)**
+   - Each star category is now its own collapsible box (`hotel-category-<key>`) with the hotel entries still collapsible inside it; empty categories start collapsed and show "no hotels added yet".
+   - Fixed the 4-star auto-open: no hotel row is opened by default, so Save & Continue from Itinerary no longer expands an empty 4-star hotel.
+   - Adding a hotel keeps its category open and scrolls the new card into view.
+   - Hotel disclaimer is now rich text (`BlogRichTextEditor`) with the editable default retained; the admin preview and the consultant brief render it through `sanitizeRichHtml`.
+   - Room types, solo vs single-room supplement separation and frontend room selection were already implemented (frontend rendering is out of this repo).
+4. **General backend (section 6)**
+   - `add-package/page.tsx` keeps the last validation failure with its step number and renders it inside the floating step header ("Fix before continuing" + issue list + "Go to the field that needs fixing", which scrolls/focuses the first `aria-invalid` field). The page no longer jumps to the top.
+5. **Inclusions / Exclusions / Add-ons (section 7)**
+   - Already full-width stacked, individually collapsible, Add button on top, edit/delete kept; item labels now wrap (`whitespace-pre-wrap break-words`) instead of being truncated.
+6. **Booking Policy & Consultant View (section 8)**
+   - `CollapsibleSection.tsx` (NEW) — shared full-width collapsible card with header scroll offset.
+   - `BookingPolicyForm.tsx` — Payment terms, Confirmation rule, Cancellation policy builder, Amendment policy, Exception approval, Refundable components and Non-refundable components are each their own full-width collapsible section, with Expand all / Collapse all.
+   - `ConsultantViewForm.tsx` — every field is its own collapsible section (filled fields start open, empty ones collapsed) with Expand all / Collapse all.
+   - `PackageConsultantBrief.tsx` — `CrmCard` is collapsible and the consultant-view Pricing card (below Internal Supplier Notes) is collapsed by default while staying read-only.
+
+## 23. Fixed Departure pricing model — settled and implemented
+
+Decision (client, this session): seasonality applies to both package types, blackout dates only to General Packages.
+
+- **General Package:** Hotel Category → Season → travel date ranges + pricing, with blackout dates configured separately per hotel category (kept, and the frontend can still redirect those dates to an enquiry).
+- **Fixed Departure Package:** Hotel Category → Season → scheduled departure dates + pricing. No blackout dates (an unsellable date is simply never scheduled) and no per-departure price override.
+
+What changed:
+
+1. `PricingForm.tsx`
+   - `SeasonPricingBoard` now takes `mode="fixed_departure"`. In that mode each season shows a **Scheduled departure dates** editor (month → day → status) and the travel-period editor plus the blackout panel are hidden.
+   - Season pricing (adult tiers, child rows, promotions) is entered once per season; every date listed under that season inherits it.
+   - `SeasonDepartureDates` (new) — add/remove months, add/remove single dates inside the month, per-date status (`active`, `guaranteed`, `limited`, `sold_out`, `cancelled`), running count of scheduled dates.
+   - Additional seasons (Mid, Special, …) are real season cards in fixed mode: "Add season (Mid, Special, …)" plus a rename field; the old `BookingRangesEditor` block is kept for General Packages only.
+   - The whole legacy fixed-departure board (month list + per-date pricing + Duplicate departure) was removed, and the now-unused page state was deleted.
+2. `DepartureMonth.season` (`package-types.ts`) records which season a month of dates belongs to; `hydrateCategories` defaults older drafts to the first standard season.
+3. `package-section-spec.ts` — `package_section_pricing_departure_months` now persists `season`; run `scripts/migrate-add-pricing-departure-season.sql` (idempotent `ALTER TABLE`) before the next save.
+4. `package-step-validation.ts` — fixed departure validates ISO dates + `YYYY-MM`, requires at least one scheduled date, and checks the season tiers for every season that has dates. Blackout validation only runs for General Packages. Legacy drafts that still store per-date pricing are still validated.
+5. `package-readiness.ts` — a fixed departure counts as priced once a date exists (season rates are checked by validation, not readiness).
+6. `PackageConsultantBrief.tsx` — season blocks show "N scheduled departures" for fixed departures, and each month heading is prefixed with its season name; per-date price blocks disappear because dates no longer carry prices.
+

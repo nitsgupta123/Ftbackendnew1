@@ -12,6 +12,7 @@ import type { MediaFrontendData, PackageHighlight, PackageMediaAsset } from "@/l
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { toast } from "sonner";
 import { uploadMediaFile } from "@/lib/media-api";
+import { HIGHLIGHT_IMAGE_ASPECT_LABEL, normalizeHighlightImage } from "@/lib/image-normalize";
 import {
   saveButtonLabel,
   stepPreviousButtonClass,
@@ -304,7 +305,7 @@ function PackageHighlightCard({
           <img
             src={highlight.url}
             alt={highlight.altText || `Highlight ${index + 1}`}
-            className="h-32 w-full object-cover"
+            className="aspect-[4/3] h-auto w-full object-cover"
           />
         </div>
       ) : (
@@ -575,7 +576,10 @@ export default function MediaFrontendForm({
   async function uploadPackageHighlight(index: number, file: File) {
     setHighlightCardUploading(index);
     try {
-      const result = await uploadMediaFile(file);
+      // Every highlight card uses the same frame; the image is centre-cropped,
+      // never stretched, so all four cards line up on the website.
+      const prepared = await normalizeHighlightImage(file);
+      const result = await uploadMediaFile(prepared);
       setPackageHighlights((current) =>
         current.map((item, itemIndex) =>
           itemIndex === index
@@ -707,6 +711,10 @@ export default function MediaFrontendForm({
               Keep about {PACKAGE_HIGHLIGHT_LIMIT} highlights. Each one has its own image,
               alt text, and a separate short description. The website shows these as Tour highlight cards.
               Marketing banners and promotional assets are a different upload, below.
+            </p>
+            <p className="text-xs text-ink-subtle mt-1.5">
+              Uploads are resized automatically to the {HIGHLIGHT_IMAGE_ASPECT_LABEL} highlight
+              frame and centre-cropped, so every card matches without distortion.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

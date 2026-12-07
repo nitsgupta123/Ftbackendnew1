@@ -5,9 +5,9 @@ import { Icon } from "../ui/icons";
 import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { ConsultantCrmPanels } from "@/components/packages/PackageConsultantBrief";
 import { mergeObjectionText } from "@/lib/package-content";
+import CollapsibleSection from "./CollapsibleSection";
 import type { ConsultantViewData, PackageRecord } from "@/lib/package-types";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
 interface ConsultantViewFormProps extends StepFormBaseProps {
@@ -96,23 +96,32 @@ function readValues(data?: ConsultantViewData | null): Record<string, string> {
 }
 
 function ConsultantFieldCard({
+  id,
   label,
   placeholder,
   hint,
   value,
   onChange,
+  open,
+  onToggle,
 }: {
+  id: string;
   label: string;
   placeholder: string;
   hint?: string;
   value: string;
   onChange: (value: string) => void;
+  open: boolean;
+  onToggle: (open: boolean) => void;
 }) {
   return (
-    <div className="bg-surface rounded-lg border border-line p-6">
-      <Label className="block text-sm font-bold text-ink mb-1">{label}</Label>
-      {hint && <p className="mb-3 text-xs text-ink-muted">{hint}</p>}
-      {!hint && <div className="mb-3" />}
+    <CollapsibleSection
+      id={id}
+      title={label}
+      description={hint || placeholder}
+      open={open}
+      onToggle={onToggle}
+    >
       <BlogRichTextEditor
         value={value}
         onChange={onChange}
@@ -122,7 +131,7 @@ function ConsultantFieldCard({
         maxHeight={480}
         compact
       />
-    </div>
+    </CollapsibleSection>
   );
 }
 
@@ -134,6 +143,15 @@ export default function ConsultantViewForm({
   packageRecord,
 }: ConsultantViewFormProps) {
   const [formValues, setFormValues] = useState<Record<string, string>>(() => readValues(initialData));
+  // Each consultant field is its own collapsible section (checklist section 8).
+  // Fields that already have content start open; empty ones stay collapsed.
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
+  const isOpen = (key: string) =>
+    openMap[key] ?? Boolean((formValues[key] ?? "").replace(/<[^>]*>/g, "").trim());
+  const setAllOpen = (open: boolean) =>
+    setOpenMap(Object.fromEntries(FIELDS.map((field) => [field.stateKey, open])));
+  const sectionToggleClass =
+    "h-9 px-3 text-xs font-semibold rounded-lg border border-line bg-surface text-ink hover:bg-surface-muted transition-colors";
 
   useEffect(() => {
     setFormValues(readValues(initialData));
@@ -141,12 +159,23 @@ export default function ConsultantViewForm({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="bg-surface rounded-lg border border-line px-6 pt-6 pb-5">
-        <h2 className="text-lg font-bold text-ink">Consultant View</h2>
-        <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
-          Internal sales notes shown to consultants only. Consultants have read-only
-          access to supplier documents and package details.
-        </p>
+      <div className="bg-surface rounded-lg border border-line px-6 pt-6 pb-5 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-ink">Consultant View</h2>
+          <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
+            Internal sales notes shown to consultants only. Consultants have read-only
+            access to supplier documents and package details. Each field below opens and
+            closes on its own.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setAllOpen(true)} className={sectionToggleClass}>
+            Expand all
+          </button>
+          <button type="button" onClick={() => setAllOpen(false)} className={sectionToggleClass}>
+            Collapse all
+          </button>
+        </div>
       </div>
 
       <div className="rounded-lg border border-brand/30 bg-brand-soft px-5 py-4 text-sm text-brand-ink leading-relaxed">
@@ -155,15 +184,18 @@ export default function ConsultantViewForm({
         policies. They cannot edit those records.
       </div>
 
-      <div className="grid grid-cols-1 gap-6">
+      <div className="space-y-4">
         {FIELDS.map((field) => (
           <ConsultantFieldCard
             key={field.stateKey}
+            id={`consultant-${field.stateKey}`}
             label={field.label}
             placeholder={field.placeholder}
             hint={field.hint}
             value={formValues[field.stateKey] || ""}
             onChange={(value) => setFormValues((prev) => ({ ...prev, [field.stateKey]: value }))}
+            open={isOpen(field.stateKey)}
+            onToggle={(open) => setOpenMap((prev) => ({ ...prev, [field.stateKey]: open }))}
           />
         ))}
       </div>

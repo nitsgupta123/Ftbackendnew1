@@ -44,6 +44,8 @@ interface PackageBasicsFormProps extends StepFormBaseProps {
   onNext: (data: PackageBasicsValues) => void;
   onPrevious: () => void;
   initialData?: PackageBasicsValues;
+  /** ?disable=1 — skips zod validation so any step can continue. */
+  skipValidation?: boolean;
 }
 
 function FieldHelp({ text }: { text: string }) {
@@ -309,6 +311,7 @@ export default function PackageBasicsForm({
   onPrevious,
   initialData,
   isSaving = false,
+  skipValidation = false,
 }: PackageBasicsFormProps) {
   const [categoryOptions, setCategoryOptions] = useState<
     { id: number; name: string }[]
@@ -331,7 +334,7 @@ export default function PackageBasicsForm({
     watch,
     formState: { errors },
   } = useForm<PackageBasicsValues>({
-    resolver: zodResolver(packageBasicsSchema),
+    resolver: skipValidation ? undefined : zodResolver(packageBasicsSchema),
     defaultValues: {
       packageTitle: "",
       slug: "",

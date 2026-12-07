@@ -317,6 +317,7 @@ export const NAV_HREF_MODULE: Record<string, string> = {
   "/packages/all": "packages",
   "/packages/drafts": "packages",
   "/packages/pending-review": "packages",
+  "/packages/archived": "packages",
   "/packages/expiring-rates": "packages",
   "/packages/supplier-quotes": "supplier_quote_tool",
   "/packages/categories": "package_categories",

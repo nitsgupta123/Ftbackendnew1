@@ -5,6 +5,7 @@ import type {
   InclusionsData,
   ItineraryData,
   MediaFrontendData,
+  PackageSectionKey,
   PricingData,
   ReviewPublishData,
   SalesAdsAssetsData,
@@ -276,11 +277,15 @@ function validatePricing(data: PricingData): string[] {
         checkTiers(issues, bookingRange.pricing, rangeLabel);
       });
     } else {
+      const seasonsWithDepartures = new Set<string>();
       asArray(row.departureMonths).forEach((month, monthIndex) => {
         const departureMonth = asRecord(month);
         if (!departureMonth) return;
         const monthValue = text(departureMonth.month);
-        const monthLabel = `Departure month ${monthValue || monthIndex + 1}`;
+        const seasonName = text(departureMonth.season);
+        const monthLabel = seasonName
+          ? `${seasonName} departure month ${monthValue || monthIndex + 1}`
+          : `Departure month ${monthValue || monthIndex + 1}`;
         if (monthValue && !MONTH_RE.test(monthValue)) {
           issues.push(`${monthLabel} must use YYYY-MM.`);
         }
@@ -288,19 +293,34 @@ function validatePricing(data: PricingData): string[] {
         asArray(departureMonth.dates).forEach((departure, dateIndex) => {
           const entry = asRecord(departure);
           if (!entry) return;
-          const entryLabel = `${monthLabel} departure ${dateIndex + 1}`;
           const dateValue = text(entry.date);
           if (!dateValue) return;
           completedSchedules += 1;
+          if (seasonName) seasonsWithDepartures.add(seasonName.toLowerCase());
           if (!isIsoDate(dateValue)) {
-            issues.push(`${entryLabel}: departure date must use YYYY-MM-DD.`);
+            issues.push(`${monthLabel} departure ${dateIndex + 1}: departure date must use YYYY-MM-DD.`);
           }
-          checkTiers(issues, entry.pricing, entryLabel);
+          // Older drafts stored a price block per departure date.
+          if (!seasonName) {
+            checkTiers(issues, entry.pricing, `${monthLabel} departure ${dateIndex + 1}`);
+          }
         });
+      });
+
+      // Fixed departures are priced once per season, so every season that has dates
+      // must carry the adult/child tiers those dates will be sold at.
+      asArray(row.bookingRanges).forEach((range, rangeIndex) => {
+        const bookingRange = asRecord(range);
+        if (!bookingRange) return;
+        const seasonName = text(bookingRange.name) || `Season ${rangeIndex + 1}`;
+        if (!seasonsWithDepartures.has(seasonName.toLowerCase())) return;
+        checkTiers(issues, bookingRange.pricing, `${categoryLabel} ${seasonName}`);
       });
     }
 
-    checkBlackouts(issues, row.blackouts, categoryLabel);
+    if (!fixedDeparture) {
+      checkBlackouts(issues, row.blackouts, categoryLabel);
+    }
   });
 
   if (completedSchedules === 0) {
@@ -584,4 +604,55 @@ export function validatePackageStep(step: number, data: unknown): string[] {
     default:
       return [];
   }
+}
+
+/** Wizard steps that must have content before a package can go live. */
+const PUBLISH_REQUIRED_STEPS: { step: number; label: string }[] = [
+  { step: 1, label: "Supplier Source" },
+  { step: 2, label: "Package Details" },
+  { step: 3, label: "Media & Front-End" },
+  { step: 4, label: "Pricing" },
+  { step: 5, label: "Itinerary" },
+  { step: 6, label: "Hotels" },
+  { step: 7, label: "Inclusions & Exclusions" },
+  { step: 8, label: "Booking Policy" },
+  { step: 11, label: "Frontend FAQs" },
+  { step: 13, label: "SEO" },
+];
+
+const PUBLISH_STEP_FIELDS: Partial<Record<number, PackageSectionKey>> = {
+  1: "supplier_source",
+  2: "package_basics",
+  3: "media_frontend",
+  4: "pricing",
+  5: "itinerary",
+  6: "hotels",
+  7: "inclusions",
+  8: "booking_policy",
+  11: "frontend_faqs",
+  13: "seo",
+};
+
+/**
+ * Problems that stop a package from being published. Unlike per-step gating,
+ * missing or empty sections count as blockers here, so an unfinished package
+ * stays a draft instead of going live.
+ * @param sections Package sections keyed by field name, e.g. `pricing` or `hotels`.
+ * @returns Human-readable problems. Empty when the package can be published.
+ */
+export function collectPublishIssues(sections: Record<string, unknown>): string[] {
+  const issues: string[] = [];
+  for (const { step, label } of PUBLISH_REQUIRED_STEPS) {
+    const field = PUBLISH_STEP_FIELDS[step];
+    const data = field ? sections[field] : undefined;
+    const isEmptyArray = Array.isArray(data) && data.length === 0;
+    if (data === null || data === undefined || isEmptyArray) {
+      issues.push(`${label} has no content yet`);
+      continue;
+    }
+    for (const issue of validatePackageStep(step, data)) {
+      issues.push(`${label}: ${issue}`);
+    }
+  }
+  return issues;
 }

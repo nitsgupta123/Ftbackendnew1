@@ -146,7 +146,7 @@ function TagItem({
 
   return (
     <div className="flex w-full items-center gap-2 rounded-[8px] border border-line bg-surface px-3 py-[7px] transition-all duration-200 hover:border-line-strong">
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+      <span className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm font-medium text-ink">
         {label}
       </span>
       <div className="flex flex-shrink-0 items-center gap-0.5">

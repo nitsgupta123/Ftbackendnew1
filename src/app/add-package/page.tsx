@@ -34,7 +34,7 @@ import {
   updatePackage,
 } from "@/lib/package-api";
 import { applyPackageTemplate } from "@/lib/package-template-api";
-import { validatePackageStep } from "@/lib/package-step-validation";
+import { collectPublishIssues, validatePackageStep } from "@/lib/package-step-validation";
 import { PACKAGE_STEP_FIELDS } from "@/lib/package-types";
 import type {
   PackageRecord,
@@ -159,6 +159,10 @@ export default function AddPackagePage() {
   const [packageData, setPackageData] = useState<PackageRecord | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  // Per-step validation problems, surfaced next to the floating step header so the
+  // user does not have to scroll back to the sidebar banner (checklist section 6).
+  // The step number is stored too, so the panel never shows on a different step.
+  const [stepIssueState, setStepIssueState] = useState<{ step: number; issues: string[] } | null>(null);
   // Bumped whenever an error repeats, so the snackbar fires again for identical messages.
   const [errorNoticeTick, setErrorNoticeTick] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
@@ -406,8 +410,8 @@ export default function AddPackagePage() {
       setSaveError("You do not have permission to view this module.");
       return;
     }
-    // Steps stay locked while an earlier step is still incomplete.
-    if (!options?.force && stepGatingEnabled && step > currentStep) {
+    // Steps stay locked while an earlier step is still incomplete (?disable=1 skips this).
+    if (!options?.force && !stepGatingDisabled && stepGatingEnabled && step > currentStep) {
       const blocking = incompleteSteps.filter((entry) => entry.step < step);
       if (blocking.length > 0) {
         notifyIncompleteSteps(step, blocking);
@@ -437,6 +441,22 @@ export default function AddPackagePage() {
     return () => window.cancelAnimationFrame(frame);
   }, [currentStep]);
 
+  /** Scrolls the step panel to the first field flagged as invalid. */
+  const focusFirstStepIssue = () => {
+    if (typeof window === "undefined") return;
+    window.requestAnimationFrame(() => {
+      const panel = stepPanelRef.current;
+      const target =
+        panel?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+        panel?.querySelector<HTMLElement>("[data-step-issue]") ??
+        panel;
+      if (!target) return;
+      const top = target.getBoundingClientRect().top + window.scrollY - 140;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      if (typeof target.focus === "function") target.focus({ preventScroll: true });
+    });
+  };
+
   const persistPackage = async (
     step: number,
     payload: UpdatePackageInput,
@@ -451,8 +471,8 @@ export default function AddPackagePage() {
     saveDraftOnlyRef.current = false;
     const effectiveNextStep = draftOnly ? undefined : nextStep;
 
-    // Drafts may be saved incomplete; moving forward requires a valid step.
-    if (!draftOnly) {
+    // Drafts may be saved incomplete; moving forward requires a valid step (?disable=1 skips this).
+    if (!draftOnly && !stepGatingDisabled) {
       const sectionField = PACKAGE_STEP_FIELDS[step];
       const sectionData =
         sectionField && typeof payload === "object" && payload !== null
@@ -460,22 +480,49 @@ export default function AddPackagePage() {
           : undefined;
       const issues = validatePackageStep(step, sectionData);
       if (issues.length > 0) {
+        setStepIssueState({ step, issues });
         setSaveError(`Step ${step} needs attention: ${issues.join(" • ")}`);
         setSaveSuccess(null);
-        if (typeof window !== "undefined") {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
+        // Keep the user on the step they were editing; the sticky header shows the
+        // issues and links to the first field that needs fixing.
+        focusFirstStepIssue();
         return false;
       }
+      setStepIssueState(null);
     }
 
     setIsSaving(true);
     setSaveError(null);
     setSaveSuccess(null);
 
+    // Publishing needs every required section, so unfinished work stays a draft.
+    let publishIssues: string[] = [];
+    let payloadForSave = payload;
+    if (payload.status === "published") {
+      const merged: Record<string, unknown> = {
+        ...((packageData ?? {}) as unknown as Record<string, unknown>),
+        ...(payload as unknown as Record<string, unknown>),
+      };
+      publishIssues = collectPublishIssues(merged);
+      if (publishIssues.length > 0) {
+        // Keep the draft honest: no publish timestamp on an unfinished package.
+        payloadForSave = {
+          ...payload,
+          status: "draft",
+          review_publish: payload.review_publish
+            ? {
+                ...payload.review_publish,
+                publishedAt: null,
+                submitAction: "save" as const,
+              }
+            : payload.review_publish,
+        };
+      }
+    }
+
     try {
       const updatePayload: UpdatePackageInput = {
-        ...payload,
+        ...payloadForSave,
         ...(draftOnly ? { status: "draft" } : {}),
         current_step: effectiveNextStep ?? step,
       };
@@ -496,11 +543,21 @@ export default function AddPackagePage() {
         syncPackageIdParam(saved.id);
       }
 
-      setSaveSuccess(
-        draftOnly
-          ? `Draft saved at step ${step}`
-          : `Step ${step} saved to fz.add_package`
-      );
+      if (publishIssues.length > 0) {
+        const preview = publishIssues.slice(0, 3).join(" • ");
+        const more =
+          publishIssues.length > 3 ? ` (+${publishIssues.length - 3} more)` : "";
+        setSaveSuccess(null);
+        setSaveError(
+          `Not published — saved as a draft. ${preview}${more}`
+        );
+      } else {
+        setSaveSuccess(
+          draftOnly
+            ? `Draft saved at step ${step}`
+            : `Step ${step} saved to fz.add_package`
+        );
+      }
 
       // The step is now in the API, so the local snapshot is no longer needed.
       if (step === currentStep) {
@@ -661,6 +718,7 @@ export default function AddPackagePage() {
             onNext={handleSupplierNext}
             onPrevious={handlePrevious}
             isSaving={isSaving}
+            skipValidation={stepGatingDisabled}
           />
         );
       case 2:
@@ -670,6 +728,7 @@ export default function AddPackagePage() {
             onNext={handlePackageBasicsNext}
             onPrevious={handlePrevious}
             isSaving={isSaving}
+            skipValidation={stepGatingDisabled}
           />
         );
       case 3:
@@ -983,6 +1042,29 @@ export default function AddPackagePage() {
                     <Icon name="ChevronRight" size={14} />
                   </button>
                 </div>
+
+                {stepIssueState && stepIssueState.step === currentStep && stepIssueState.issues.length > 0 && (
+                  <div className="w-full rounded-[8px] border border-danger/40 bg-danger-soft px-3 py-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-danger">
+                      Fix before continuing
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-danger">
+                      {stepIssueState.issues.slice(0, 4).map((issue) => (
+                        <li key={issue}>{issue}</li>
+                      ))}
+                      {stepIssueState.issues.length > 4 && (
+                        <li>+{stepIssueState.issues.length - 4} more</li>
+                      )}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={focusFirstStepIssue}
+                      className="mt-1.5 text-xs font-semibold text-danger underline"
+                    >
+                      Go to the field that needs fixing
+                    </button>
+                  </div>
+                )}
               </div>
 
               {activeGuide && activeGuide.step === currentStep && (

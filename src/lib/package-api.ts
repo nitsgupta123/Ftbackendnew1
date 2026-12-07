@@ -2,6 +2,7 @@ import type {
   PackageListSource,
   PackageRecord,
   PackageStats,
+  PackageStatus,
   UpdatePackageInput,
 } from "./package-types";
 import { AUDIT_USER_HEADER } from "./audit-context";
@@ -245,6 +246,32 @@ export async function archivePackageRecord(pkg: PackageRecord) {
     return parseApiResponse<{ package: PackageRecord }>(response);
   }
   return archivePackage(pkg.id);
+}
+
+/**
+ * Status an archived package returns to. Packages that were never published go
+ * back to draft so unfinished work stays in the pipeline instead of going live.
+ */
+export function getRestoreStatus(pkg: PackageRecord): PackageStatus {
+  // Legacy catalogue rows were live products, so they come back published.
+  if (pkg.source === "legacy") return "published";
+  return pkg.review_publish?.publishedAt ? "published" : "draft";
+}
+
+export async function restorePackageRecord(pkg: PackageRecord) {
+  const status = getRestoreStatus(pkg);
+  if (pkg.source === "legacy") {
+    const response = await fetch(
+      apiUrl(`/api/packages/${pkg.package_id}?source=legacy`),
+      {
+        method: "PATCH",
+        headers: requestHeaders(true),
+        body: JSON.stringify({ status }),
+      }
+    );
+    return parseApiResponse<{ package: PackageRecord }>(response);
+  }
+  return updatePackage(pkg.id, { status });
 }
 
 export async function sendSupplierQuoteEmail(

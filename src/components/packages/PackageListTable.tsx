@@ -9,7 +9,9 @@ import {
   deletePackageRecord,
   getPackageEditHref,
   getPackageRecordKey,
+  getRestoreStatus,
   isWizardPackage,
+  restorePackageRecord,
 } from "@/lib/package-api";
 import type { PackageRecord } from "@/lib/package-types";
 import { formatPackageDate, formatPackageTime } from "@/lib/format-date";
@@ -121,7 +123,12 @@ function PackageRowActions({
       return;
     }
     const title = pkg.package_title || "this package";
-    if (!window.confirm(`Archive "${title}"?`)) return;
+    if (
+      !window.confirm(
+        `Archive "${title}"?\n\nIt leaves the website and moves to Archived Packages. You can restore it later.`
+      )
+    )
+      return;
 
     setBusy(true);
     try {
@@ -129,6 +136,32 @@ function PackageRowActions({
       onPackageUpdated?.(updated);
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Failed to archive package");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRestore() {
+    const title = pkg.package_title || "this package";
+    const restoreStatus = getRestoreStatus(pkg);
+    const target = restoreStatus === "published" ? "published" : "draft";
+    if (
+      !window.confirm(
+        `Restore "${title}" as ${target}?\n\n${
+          target === "draft"
+            ? "This package was never published, so it returns to Draft Packages for you to finish."
+            : "It was published before archiving, so it becomes active again."
+        }`
+      )
+    )
+      return;
+
+    setBusy(true);
+    try {
+      const { package: updated } = await restorePackageRecord(pkg);
+      onPackageUpdated?.(updated);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Failed to restore package");
     } finally {
       setBusy(false);
     }
@@ -145,20 +178,33 @@ function PackageRowActions({
         disabled={busy}
         variant="ghost"
         className={actionIconClass}
-        title="Delete">
+        title="Delete permanently">
         
         <Icon name="Trash2" size={16} />
       </Button>
-      <Button
-        type="button"
-        onClick={handleArchive}
-        disabled={busy}
-        variant="ghost"
-        className={actionIconClass}
-        title="Archive">
-        
-        <Icon name="Archive" size={16} />
-      </Button>
+      {pkg.status === "archived" ? (
+        <Button
+          type="button"
+          onClick={handleRestore}
+          disabled={busy}
+          variant="ghost"
+          className={actionIconClass}
+          title="Restore package">
+          
+          <Icon name="RotateCcw" size={16} />
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          onClick={handleArchive}
+          disabled={busy}
+          variant="ghost"
+          className={actionIconClass}
+          title="Archive package">
+          
+          <Icon name="Archive" size={16} />
+        </Button>
+      )}
     </div>);
 
 }

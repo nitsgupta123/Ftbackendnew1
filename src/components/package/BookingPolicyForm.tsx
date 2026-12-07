@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import CollapsibleSection from "./CollapsibleSection";
 interface BookingPolicyFormProps extends StepFormBaseProps {
   onNext: (data: BookingPolicyData) => void;
   onPrevious: () => void;
@@ -46,6 +47,28 @@ export default function BookingPolicyForm({
     to: "Travel date",
     clientCharge: "Non-refundable"
   }]);
+  // Every policy section is independently collapsible (checklist section 8).
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    payment: true,
+    confirmation: true,
+    cancellation: true,
+    amendment: true,
+    exception: true,
+    refundable: true,
+    nonRefundable: true,
+  });
+  const toggleSection = (key: string, open: boolean) =>
+    setOpenSections((prev) => ({ ...prev, [key]: open }));
+  const setAllSections = (open: boolean) =>
+    setOpenSections({
+      payment: open,
+      confirmation: open,
+      cancellation: open,
+      amendment: open,
+      exception: open,
+      refundable: open,
+      nonRefundable: open,
+    });
   // Hydrate from saved data so Save & Continue never wipes an existing policy.
   useEffect(() => {
     if (!initialData) return;
@@ -89,18 +112,36 @@ export default function BookingPolicyForm({
   const inputClass = "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   const selectClass = `${inputClass} cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239CA3AF%27 stroke-width=%272%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E')] bg-[length:12px] bg-[right_16px_center] bg-no-repeat pr-10`;
   const labelClass = "block text-sm font-semibold text-ink mb-2";
+  const sectionToggleClass = "h-9 px-3 text-xs font-semibold rounded-lg border border-line bg-surface text-ink hover:bg-surface-muted transition-colors";
   const rowInputClass = "w-full h-[44px] px-4 text-sm border border-line rounded-full bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
-  return <div className="space-y-6 animate-fade-in">
-      {/* Main card: header, payment, confirmation, cancellation builder */}
-      <div className="bg-surface rounded-lg border border-line p-6 space-y-6">
+  return <div className="space-y-4 animate-fade-in">
+      {/* Header card with expand / collapse all controls */}
+      <div className="bg-surface rounded-lg border border-line px-6 pt-6 pb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-ink">Booking Policy</h2>
           <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
             Use a structured payment and cancellation setup instead of one messy
             text box. Online sales should default to full payment where possible.
+            Each section below opens and closes on its own.
           </p>
         </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setAllSections(true)} className={sectionToggleClass}>
+            Expand all
+          </button>
+          <button type="button" onClick={() => setAllSections(false)} className={sectionToggleClass}>
+            Collapse all
+          </button>
+        </div>
+      </div>
 
+      <CollapsibleSection
+        id="booking-payment-terms"
+        title="Payment terms"
+        summary="Payment mode, deposit amount and balance due"
+        open={openSections.payment}
+        onToggle={open => toggleSection("payment", open)}
+      >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
           <div>
             <Label className={labelClass}>Payment mode</Label>
@@ -124,9 +165,15 @@ export default function BookingPolicyForm({
             
           </div>
         </div>
+      </CollapsibleSection>
 
-        <div>
-          <Label className={labelClass}>Confirmation rule</Label>
+      <CollapsibleSection
+        id="booking-confirmation-rule"
+        title="Confirmation rule"
+        summary="When a booking counts as confirmed"
+        open={openSections.confirmation}
+        onToggle={open => toggleSection("confirmation", open)}
+      >
           <BlogRichTextEditor
             value={confirmationRule}
             onChange={setConfirmationRule}
@@ -136,20 +183,16 @@ export default function BookingPolicyForm({
             maxHeight={420}
             compact
           />
-        </div>
+      </CollapsibleSection>
 
-        {/* Nested cancellation policy builder */}
-        <div className="rounded-lg border border-line p-5 space-y-5">
-          <div>
-            <h3 className="text-base font-bold text-ink">
-              Cancellation policy builder
-            </h3>
-            <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
-              Use this to build a proper cancellation ladder. This can be shown
-              internally or converted into client-facing wording.
-            </p>
-          </div>
-
+      <CollapsibleSection
+        id="booking-cancellation"
+        title="Cancellation policy builder"
+        summary={`${cancellationRows.length} rule${cancellationRows.length === 1 ? "" : "s"} — shown internally or converted into client-facing wording`}
+        open={openSections.cancellation}
+        onToggle={open => toggleSection("cancellation", open)}
+      >
+        <div className="space-y-5">
           <div className="overflow-x-auto pb-1">
             <div className="min-w-[560px]">
               <div className="grid grid-cols-[1fr_1fr_1fr_44px] gap-3 text-sm font-semibold text-ink pb-3">
@@ -190,12 +233,15 @@ export default function BookingPolicyForm({
             Add cancellation rule
           </Button>
         </div>
-      </div>
+      </CollapsibleSection>
 
-      {/* Full-width policy text areas, one per row */}
-      <div className="grid grid-cols-1 gap-6">
-        <div className="bg-surface rounded-lg border border-line p-6">
-          <Label className={labelClass}>Amendment policy</Label>
+      <CollapsibleSection
+        id="booking-amendment-policy"
+        title="Amendment policy"
+        summary="What is allowed, plus any fees, for changes after confirmation"
+        open={openSections.amendment}
+        onToggle={open => toggleSection("amendment", open)}
+      >
           <BlogRichTextEditor
             value={amendmentPolicy}
             onChange={setAmendmentPolicy}
@@ -205,10 +251,15 @@ export default function BookingPolicyForm({
             maxHeight={420}
             compact
           />
-        </div>
+      </CollapsibleSection>
 
-        <div className="bg-surface rounded-lg border border-line p-6">
-          <Label className={labelClass}>Exception approval rules</Label>
+      <CollapsibleSection
+        id="booking-exception-approval"
+        title="Exception approval rules"
+        summary="Who can approve exceptions, refunds, changes and goodwill offers"
+        open={openSections.exception}
+        onToggle={open => toggleSection("exception", open)}
+      >
           <BlogRichTextEditor
             value={exceptionApproval}
             onChange={setExceptionApproval}
@@ -218,10 +269,15 @@ export default function BookingPolicyForm({
             maxHeight={420}
             compact
           />
-        </div>
+      </CollapsibleSection>
 
-        <div className="bg-surface rounded-lg border border-line p-6">
-          <Label className={labelClass}>Refundable components</Label>
+      <CollapsibleSection
+        id="booking-refundable-components"
+        title="Refundable components"
+        summary="Which parts of the package can be refunded"
+        open={openSections.refundable}
+        onToggle={open => toggleSection("refundable", open)}
+      >
           <BlogRichTextEditor
             value={refundableComponents}
             onChange={setRefundableComponents}
@@ -231,10 +287,15 @@ export default function BookingPolicyForm({
             maxHeight={420}
             compact
           />
-        </div>
+      </CollapsibleSection>
 
-        <div className="bg-surface rounded-lg border border-line p-6">
-          <Label className={labelClass}>Non-refundable components</Label>
+      <CollapsibleSection
+        id="booking-non-refundable-components"
+        title="Non-refundable components"
+        summary="Which parts of the package are never refundable"
+        open={openSections.nonRefundable}
+        onToggle={open => toggleSection("nonRefundable", open)}
+      >
           <BlogRichTextEditor
             value={nonRefundableComponents}
             onChange={setNonRefundableComponents}
@@ -244,8 +305,7 @@ export default function BookingPolicyForm({
             maxHeight={420}
             compact
           />
-        </div>
-      </div>
+      </CollapsibleSection>
 
       {/* Footer navigation */}
       <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">

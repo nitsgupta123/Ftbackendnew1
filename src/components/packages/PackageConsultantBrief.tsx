@@ -411,6 +411,12 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                 const applicable = periods.length
                   ? periods
                   : [formatRange(range.fromDate, range.toDate)].filter(Boolean);
+                const scheduled = months
+                  .filter(
+                    (month) =>
+                      text(month.season).toLowerCase() === text(range.name).toLowerCase()
+                  )
+                  .reduce((total, month) => total + (month.dates ?? []).length, 0);
                 return (
                   <div key={range.id || index} className="space-y-2">
                     <div>
@@ -420,7 +426,9 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                       <p className="text-xs text-ink-muted">
                         {applicable.length
                           ? `Applicable travel: ${applicable.join(" · ")}`
-                          : "Dates not set"}
+                          : scheduled
+                            ? `${scheduled} scheduled departure${scheduled === 1 ? "" : "s"}`
+                            : "Dates not set"}
                       </p>
                     </div>
                     {hasPrices && <PriceDetails block={range.pricing} currency={currency} />}
@@ -433,7 +441,10 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
                 if (!dates.length) return null;
                 return (
                   <div key={month.id || month.month} className="space-y-3">
-                    <p className="text-sm font-semibold text-ink">{formatMonth(month.month)}</p>
+                    <p className="text-sm font-semibold text-ink">
+                      {formatMonth(month.month)}
+                      {text(month.season) ? ` · ${month.season}` : ""}
+                    </p>
                     {dates.map((entry) => (
                       <div key={entry.id || entry.date} className="rounded-lg border border-line p-3 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -858,7 +869,10 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
                   <HotelCard key={`ungrouped-${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
                 ))}
               {hasText(hotelSection.disclaimer) && (
-                <p className="text-xs leading-relaxed text-ink-muted">{hotelSection.disclaimer}</p>
+                <div
+                  className="prose prose-sm max-w-none text-xs leading-relaxed text-ink-muted"
+                  dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(hotelSection.disclaimer) }}
+                />
               )}
             </div>
           )}
@@ -1018,18 +1032,34 @@ function CrmCard({
   title,
   hint,
   children,
+  defaultOpen = true,
 }: {
   title: string;
   hint: string;
   children: ReactNode;
+  /** Pricing stays collapsed by default; the rest start open. */
+  defaultOpen?: boolean;
 }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <section className="consultant-crm overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="border-b border-line bg-surface-muted px-4 py-3">
-        <h3 className="text-sm font-bold text-ink">{title}</h3>
-        <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>
-      </div>
-      <div className="p-4">{children}</div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(prev => !prev)}
+        className={`flex w-full items-center justify-between gap-3 bg-surface-muted px-4 py-3 text-left ${open ? "border-b border-line" : ""}`}
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-bold text-ink">{title}</span>
+          <span className="mt-0.5 block text-xs text-ink-muted">{hint}</span>
+        </span>
+        <Icon
+          name={open ? "ChevronDown" : "ChevronRight"}
+          size={16}
+          className="shrink-0 text-ink-subtle"
+        />
+      </button>
+      {open && <div className="p-4">{children}</div>}
     </section>
   );
 }
@@ -1157,7 +1187,8 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
 
       <CrmCard
         title="Pricing"
-        hint="Package pricing and applicable rates. View only."
+        hint="Package pricing and applicable rates. View only. Collapsed by default — open to read the read-only pricing."
+        defaultOpen={false}
       >
         {hasPricing && pricing ? (
           <PricingBrief pricing={pricing} />
@@ -1210,7 +1241,10 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
                     <HotelCard key={`ungrouped-${hotel.hotelName ?? "hotel"}-${index}`} hotel={hotel} />
                   ))}
                 {hasText(hotelSection.disclaimer) && (
-                  <p className="text-xs leading-relaxed text-ink-muted">{hotelSection.disclaimer}</p>
+                  <div
+                    className="prose prose-sm max-w-none text-xs leading-relaxed text-ink-muted"
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(hotelSection.disclaimer) }}
+                  />
                 )}
               </div>
             )}

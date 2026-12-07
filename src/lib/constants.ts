@@ -38,6 +38,7 @@ export const NAV_ITEMS: NavItem[] = [
           { label: "All Packages", href: "/packages/all" },
           { label: "Draft Packages", href: "/packages/drafts" },
           { label: "Pending Reviews", href: "/packages/pending-review" },
+          { label: "Archived Packages", href: "/packages/archived" },
           { label: "Expiring Rates", href: "/packages/expiring-rates" },
         ],
       },

@@ -101,6 +101,7 @@ const FIELD_LABELS: Record<string, string> = {
   toDate: "To date",
   reason: "Reason",
   month: "Month",
+  season: "Season",
   dates: "Departure dates",
   date: "Departure date",
   status: "Status",

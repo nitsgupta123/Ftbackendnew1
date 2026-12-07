@@ -11,6 +11,7 @@ import {
   normalizeHotels,
 } from "@/lib/package-content";
 import type { HotelCategoryKey, HotelEntry, HotelsSection, RoomTypeConfig } from "@/lib/package-types";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { scrollCollapsibleIntoView } from "@/lib/collapsible-scroll";
 import { listActiveRoomTypes } from "@/lib/room-type-api";
 import {
@@ -22,6 +23,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 
@@ -128,9 +130,11 @@ export default function HotelsForm({
   isSaving = false,
 }: HotelsFormProps) {
   const [hotels, setHotels] = useState<HotelFormRow[]>(() => toHotelRows(initialData));
-  const [openHotelId, setOpenHotelId] = useState<string | null>(
-    () => toHotelRows(initialData)[0]?.id ?? null
-  );
+  // No hotel is auto-opened: an empty seeded 4-star row must not expand itself
+  // after Save & Continue from Itinerary.
+  const [openHotelId, setOpenHotelId] = useState<string | null>(null);
+  // Star categories are collapsible boxes; empty categories stay collapsed.
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
   const [disclaimer, setDisclaimer] = useState(
     () => normalizeHotels(initialData).disclaimer || DEFAULT_HOTEL_DISCLAIMER
   );
@@ -147,7 +151,7 @@ export default function HotelsForm({
     setDisclaimer(section.disclaimer || DEFAULT_HOTEL_DISCLAIMER);
     setRoomTypes(section.roomTypes ?? []);
     setOpenHotelId((current) =>
-      current && rows.some((hotel) => hotel.id === current) ? current : rows[0]?.id ?? null
+      current && rows.some((hotel) => hotel.id === current) ? current : null
     );
   }, [initialData]);
 
@@ -247,6 +251,8 @@ export default function HotelsForm({
 
   const addHotel = (category: HotelCategoryKey) => {
     const next = createEmptyHotel(category);
+    // Keep the star category open while the new (still unnamed) hotel is edited.
+    setOpenCategories((prev) => ({ ...prev, [category]: true }));
     pendingScrollId.current = next.id;
     setHotels((prev) => [...prev, next]);
     setOpenHotelId(next.id);
@@ -388,14 +394,42 @@ export default function HotelsForm({
 
           {HOTEL_CATEGORY_OPTIONS.map((group) => {
             const rows = hotels.filter((hotel) => hotel.starCategory === group.key);
+            const hasContent = rows.some(
+              (hotel) => Boolean(hotel.hotelName?.trim() || hotel.city?.trim())
+            );
+            const categoryOpen = openCategories[group.key] ?? hasContent;
             return (
-              <section key={group.key} className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-bold text-ink">{group.label}</h3>
-                  <span className="text-xs text-ink-subtle">
-                    {rows.length} hotel{rows.length === 1 ? "" : "s"}
+              <section
+                key={group.key}
+                id={`hotel-category-${group.key}`}
+                className="rounded-lg border border-line overflow-hidden"
+              >
+                <button
+                  type="button"
+                  aria-expanded={categoryOpen}
+                  onClick={() => {
+                    const next = !categoryOpen;
+                    setOpenCategories((prev) => ({ ...prev, [group.key]: next }));
+                    if (next) scrollCollapsibleIntoView(`hotel-category-${group.key}`);
+                  }}
+                  className="flex w-full items-center justify-between gap-3 bg-surface-muted px-5 py-4 text-left"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-ink">{group.label}</span>
+                    <span className="mt-0.5 block text-xs text-ink-subtle">
+                      {rows.length} hotel{rows.length === 1 ? "" : "s"}
+                      {hasContent ? "" : " · no hotels added yet"}
+                    </span>
                   </span>
-                </div>
+                  <Icon
+                    name={categoryOpen ? "ChevronDown" : "ChevronRight"}
+                    size={16}
+                    className="shrink-0 text-ink-subtle"
+                  />
+                </button>
+
+                {categoryOpen ? (
+                  <div className="space-y-3 p-4">
                 {rows.map((hotel, index) => {
                   const open = openHotelId === hotel.id;
                   return (
@@ -667,20 +701,26 @@ export default function HotelsForm({
                   <Plus size={16} />
                   Add {group.stars}-star hotel
                 </Button>
+                  </div>
+                ) : null}
               </section>
             );
           })}
 
           <div className="rounded-lg border border-line p-5">
             <Label className={labelClass}>Hotel disclaimer</Label>
-            <p className="mb-2 text-xs text-ink-subtle">
-              Shown once beneath the hotel lists on the client-facing website.
+            <p className="mb-3 text-xs text-ink-subtle">
+              Shown once beneath the hotel lists on the client-facing website. The default
+              wording stays editable, and the toolbar adds bold, italics, lists and links.
             </p>
-            <Textarea
-              rows={3}
+            <BlogRichTextEditor
               value={disclaimer}
-              onChange={(event) => setDisclaimer(event.target.value)}
-              className="w-full px-4 py-3 text-sm border border-line rounded-lg bg-surface"
+              onChange={setDisclaimer}
+              placeholder="Hotels are for reference only, not guaranteed, and subject to availability and supplier confirmation."
+              defaultHeight={140}
+              minHeight={120}
+              maxHeight={320}
+              compact
             />
           </div>
         </div>
@@ -730,9 +770,13 @@ export default function HotelsForm({
               ))}
             </div>
           )}
-          <p className="mt-6 text-xs italic leading-relaxed text-ink-muted">
-            {disclaimer.trim() || DEFAULT_HOTEL_DISCLAIMER}
-          </p>
+          <div
+            className="prose prose-sm mt-6 max-w-none text-xs italic leading-relaxed text-ink-muted"
+            // Hotel disclaimer is authored in the rich-text editor and sanitised here.
+            dangerouslySetInnerHTML={{
+              __html: sanitizeRichHtml(disclaimer.trim() || DEFAULT_HOTEL_DISCLAIMER),
+            }}
+          />
         </div>
       </div>
 

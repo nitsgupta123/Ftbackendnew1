@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -15,7 +16,11 @@ import {
 import { PACKAGE_COUNTRIES } from "@/lib/package-destinations";
 import { uploadMediaFile } from "@/lib/media-api";
 import { listSuppliers } from "@/lib/supplier-api";
-import type { SupplierRecord } from "@/lib/supplier-types";
+import {
+  SUPPLIER_SERVICE_GUIDE,
+  getSupplierServiceClassName,
+  type SupplierRecord,
+} from "@/lib/supplier-types";
 import { cn } from "@/lib/utils";
 import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
 import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type StepFormBaseProps } from "./step-form-props";
@@ -35,6 +40,8 @@ interface SupplierFormProps extends StepFormBaseProps {
   onNext: (data: SupplierFormValues) => void;
   onPrevious: () => void;
   initialData?: SupplierFormValues & { supplierEmail?: string };
+  /** ?disable=1 — skips zod validation so any step can continue. */
+  skipValidation?: boolean;
 }
 
 const FIELD_HELP: Record<string, string> = {
@@ -501,6 +508,7 @@ export default function SupplierForm({
   onPrevious,
   initialData,
   isSaving = false,
+  skipValidation = false,
 }: SupplierFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -513,7 +521,7 @@ export default function SupplierForm({
     control,
     formState: { errors },
   } = useForm<SupplierFormValues>({
-    resolver: zodResolver(supplierFormSchema),
+    resolver: skipValidation ? undefined : zodResolver(supplierFormSchema),
     defaultValues: normalizeSupplierFormValues(null),
   });
 
@@ -521,6 +529,16 @@ export default function SupplierForm({
   const quotationFiles = watch("quotationFiles") ?? [];
   const supplierId = watch("supplierId") ?? "";
   const supplierName = watch("supplierName") ?? "";
+  const internalNotes = watch("internalSupplierNotes") ?? "";
+
+  // Picking a supplier copies its "Services offered" tags into the internal notes,
+  // so surface what Bespoke / Luxury / Private actually mean.
+  const notedServices = useMemo(() => {
+    const haystack = ` ${internalNotes.toLowerCase().replace(/<[^>]*>/g, " ")} `;
+    return SUPPLIER_SERVICE_GUIDE.filter((entry) =>
+      entry.terms.some((term) => new RegExp(`[^a-z0-9]${term}[^a-z0-9]`).test(haystack))
+    );
+  }, [internalNotes]);
 
   useEffect(() => {
     reset(normalizeSupplierFormValues(initialData ?? null));
@@ -683,6 +701,19 @@ export default function SupplierForm({
                   {...register("supplierName")}
                 />
                 {errors.supplierName && <p className={errorClass}>{errors.supplierName.message}</p>}
+                {supplierName.trim() && !supplierId ? (
+                  <p className="mt-1.5 flex items-start gap-1.5 rounded-[6px] border border-warning/30 bg-warning-soft px-2.5 py-1.5 text-xs text-warning">
+                    <Icon name="AlertTriangle" size={13} className="mt-0.5 shrink-0" />
+                    <span>
+                      &ldquo;{supplierName.trim()}&rdquo; is not linked to the supplier directory, so
+                      the team cannot reuse its contacts or service tags.{" "}
+                      <Link href="/suppliers" className="font-semibold underline">
+                        Add it to the supplier directory
+                      </Link>
+                      .
+                    </span>
+                  </p>
+                ) : null}
               </div>
 
               <div className="md:col-span-2">
@@ -857,6 +888,45 @@ export default function SupplierForm({
                   minHeight={140}
                   maxHeight={600}
                 />
+                <div className="mt-2 rounded-[6px] border border-line bg-surface-muted/60 px-3 py-2">
+                  <p className="text-xs text-ink-subtle">
+                    <span className="font-semibold text-ink-soft">Bespoke, Luxury, Private</span>{" "}
+                    (and SIC) are <span className="font-medium">Services offered</span> tags stored on
+                    the supplier&apos;s directory record. Selecting a supplier copies them here.
+                    They are internal labels only — they do not change pricing, availability, or
+                    anything clients see on the website.{" "}
+                    <Link
+                      href="/suppliers"
+                      className="font-semibold text-brand underline"
+                    >
+                      {supplierId ? "Open the supplier record" : "Open the supplier directory"}
+                    </Link>
+                  </p>
+                  {notedServices.length > 0 ? (
+                    <ul className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <li className="text-[11px] font-medium text-ink-subtle">In these notes:</li>
+                      {notedServices.map((entry) => (
+                        <li key={entry.value}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span
+                                className={cn(
+                                  "cursor-help rounded px-2 py-0.5 text-[11px] font-semibold",
+                                  getSupplierServiceClassName(entry.value)
+                                )}
+                              >
+                                {entry.label}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-[260px] text-xs leading-relaxed">
+                              {entry.description}
+                            </TooltipContent>
+                          </Tooltip>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
               </div>
             </div>
           </form>

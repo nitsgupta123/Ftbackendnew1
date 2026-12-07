@@ -64,6 +64,7 @@ import {
   Moon,
   Monitor,
   PanelLeft,
+  RotateCcw,
 } from "lucide-react";
 import { LucideIcon } from "lucide-react";
 
@@ -132,6 +133,7 @@ const iconMap: Record<string, LucideIcon> = {
   Moon,
   Monitor,
   PanelLeft,
+  RotateCcw,
 };
 
 interface IconProps {

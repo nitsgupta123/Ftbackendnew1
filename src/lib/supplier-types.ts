@@ -329,6 +329,51 @@ export const SUPPLIER_SERVICE_OPTIONS: readonly SupplierServiceOption[] = [
 
 export type SupplierServiceValue = (typeof SUPPLIER_SERVICE_OPTIONS)[number]["value"];
 
+/**
+ * What the Pricing / Ops tags shown under "Internal supplier notes" actually mean.
+ *
+ * Source: the tag comes from the supplier's directory record (Suppliers → Services
+ * offered). Picking a supplier copies those tags into the package's internal notes.
+ * Function: internal segmentation only — it never changes package pricing,
+ * availability, or what a client sees on the website.
+ */
+export const SUPPLIER_SERVICE_GUIDE: readonly {
+  value: SupplierServiceValue;
+  label: string;
+  /** Lowercase words that indicate the tag is present in internal notes. */
+  terms: string[];
+  description: string;
+}[] = [
+  {
+    value: "Bespoked",
+    label: "Bespoke",
+    terms: ["bespoke", "bespoked"],
+    description:
+      "Tailor-made work: the supplier builds the itinerary or service around a specific client request instead of selling an off-the-shelf package.",
+  },
+  {
+    value: "Luxury",
+    label: "Luxury",
+    terms: ["luxury"],
+    description:
+      "Premium positioning (usually 4–5 star, high-touch service). Expect higher net rates and stricter cancellation terms.",
+  },
+  {
+    value: "Private",
+    label: "Private",
+    terms: ["private"],
+    description:
+      "Exclusive use: private transfers, private guide, private vehicle. Nothing is shared with other travellers, so it costs more than SIC.",
+  },
+  {
+    value: "SIC",
+    label: "SIC (shared)",
+    terms: ["sic"],
+    description:
+      "Sit-in-coach / shared service. Cheaper alternative to a Private option and the usual reason a supplier quote is much lower.",
+  },
+];
+
 const CUSTOM_SERVICES_STORAGE_KEY = "ftadmin.supplier.customServices";
 
 export type CustomSupplierService = {

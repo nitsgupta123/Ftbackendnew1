@@ -316,7 +316,11 @@ const PRICING_CATEGORIES: CollectionSpec = {
       table: "package_section_pricing_departure_months",
       path: ["departureMonths"],
       indexColumn: "month_index",
-      fields: [f("month_id", "id"), f("month", "month")],
+      fields: [
+        f("month_id", "id"),
+        f("month", "month"),
+        f("season", "season"),
+      ],
       collections: [
         {
           table: "package_section_pricing_departure_dates",

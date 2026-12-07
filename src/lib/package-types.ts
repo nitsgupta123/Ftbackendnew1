@@ -189,6 +189,7 @@ export interface DepartureDateEntry {
   id: string;
   date: string;
   status: DepartureStatus;
+  /** @deprecated Fixed departures now use the pricing of the season they belong to. */
   pricing: PricingDetailsBlock;
 }
 
@@ -196,6 +197,8 @@ export interface DepartureMonth {
   id: string;
   /** YYYY-MM */
   month: string;
+  /** Season (Low / High / Peak / additional) these dates are sold under (fixed departure). */
+  season?: string;
   dates: DepartureDateEntry[];
 }
 

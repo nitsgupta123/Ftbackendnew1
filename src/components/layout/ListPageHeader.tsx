@@ -45,7 +45,7 @@ export default function ListPageHeader({
       {back && (
         <Link
           href={back.href}
-          className="mb-2 inline-flex w-fit items-center gap-1 text-[11.5px] font-medium text-ink-muted transition-colors hover:text-ink"
+          className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-[12.5px] font-medium text-ink-soft shadow-sm transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
         >
           <Icon name="ArrowLeft" size={14} />
           <span>{back.label}</span>

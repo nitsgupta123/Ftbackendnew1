@@ -207,9 +207,7 @@ export function getPricingReadiness(
         filled(range.toDate)
     );
     const departureReady = (category.departureMonths ?? []).some((month) =>
-      (month.dates ?? []).some(
-        (entry) => blockHasRates(entry.pricing) || filled(entry.date)
-      )
+      (month.dates ?? []).some((entry) => filled(entry.date))
     );
     return rangeReady || departureReady;
   });

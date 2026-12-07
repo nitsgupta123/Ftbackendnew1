@@ -37,6 +37,15 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface PricingFormProps extends StepFormBaseProps {
   onNext: (data: PricingData) => void;
@@ -66,8 +75,14 @@ const CHILD_TYPES: ChildPriceType[] = [
 
 const CHILD_TYPE_LABELS: Record<ChildPriceType, string> = {
   child_with_bed: "Child With Bed",
-  child_without_bed: "Child No Bed",
+  child_without_bed: "Child Without Bed",
   infant: "Infant",
+};
+
+const CHILD_TYPE_ADD_LABELS: Record<ChildPriceType, string> = {
+  child_with_bed: "Add Child With Bed Price",
+  child_without_bed: "Add Child Without Bed Price",
+  infant: "Add Infant Price",
 };
 
 const addButtonClass =
@@ -84,8 +99,6 @@ const inputClass =
 const labelClass = "block text-sm font-medium text-ink-soft mb-1.5";
 const sectionCardClass =
   "bg-surface rounded-lg border border-line p-6";
-const nestedCardClass =
-  "bg-surface-muted rounded-lg border border-line p-4";
 const dateInputClass = `${tableInputClass} pr-9 [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`;
 
 function uid(prefix = "id") {
@@ -316,30 +329,14 @@ function createAdultTiers(): PricingAdultTier[] {
   }));
 }
 
-function createChildRows(): PricingChildRow[] {
-  return CHILD_TYPES.map((type) => ({
+function createChildRow(type: ChildPriceType): PricingChildRow {
+  return {
     id: uid("child"),
     type,
     netPrice: "",
     margin: "",
     retailPrice: "",
-  }));
-}
-
-function ensureChildRows(rows: PricingChildRow[] | undefined): PricingChildRow[] {
-  const existing = rows ?? [];
-  return CHILD_TYPES.map((type) => {
-    const found = existing.find((row) => row.type === type);
-    return (
-      found ?? {
-        id: uid("child"),
-        type,
-        netPrice: "",
-        margin: "",
-        retailPrice: "",
-      }
-    );
-  });
+  };
 }
 
 function ensurePromotion(row: PricingPromotion): PricingPromotion {
@@ -355,7 +352,7 @@ function ensurePromotion(row: PricingPromotion): PricingPromotion {
 function ensurePricing(pricing: PricingDetailsBlock | undefined): PricingDetailsBlock {
   return {
     adultTiers: pricing?.adultTiers?.length ? pricing.adultTiers : createAdultTiers(),
-    childRows: ensureChildRows(pricing?.childRows),
+    childRows: pricing?.childRows ?? [],
     promotions: (pricing?.promotions ?? []).map(ensurePromotion),
   };
 }
@@ -363,7 +360,7 @@ function ensurePricing(pricing: PricingDetailsBlock | undefined): PricingDetails
 function createPricingDetails(): PricingDetailsBlock {
   return {
     adultTiers: createAdultTiers(),
-    childRows: createChildRows(),
+    childRows: [],
     promotions: [],
   };
 }
@@ -567,7 +564,14 @@ function hydrateCategories(initial?: PricingData | null): HotelCategoryPricing[]
             }))
           : createHotelCategory(key).bookingRanges,
         departureMonths: existing.departureMonths?.length
-          ? existing.departureMonths
+          ? existing.departureMonths.map((month) => ({
+              ...month,
+              season: month.season ?? STANDARD_SEASON_NAMES[0],
+              dates: (month.dates ?? []).map((date) => ({
+                ...date,
+                pricing: ensurePricing(date.pricing),
+              })),
+            }))
           : createHotelCategory(key).departureMonths,
       };
     });
@@ -616,7 +620,7 @@ function AdultPricingTable({
             <span>Net Price</span>
             <span>Margin</span>
             <span>Retail Price</span>
-            <span>Actions</span>
+            <span aria-hidden="true" />
           </div>
           <div className="divide-y divide-gray-50">
             {rows.map((row) => (
@@ -652,15 +656,7 @@ function AdultPricingTable({
                   onChange={(e) => update(row.id, "retailPrice", e.target.value)}
                   placeholder="0.00"
                 />
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    className={iconBtnClass}
-                    title="Edit row"
-                    onClick={() => undefined}
-                  >
-                    <Icon name="Pencil" size={14} />
-                  </button>
+                <div className="flex items-center justify-center">
                   <button
                     type="button"
                     className={iconBtnClass}
@@ -690,59 +686,137 @@ function ChildPricingSection({
   rows: PricingChildRow[];
   onChange: (rows: PricingChildRow[]) => void;
 }) {
-  const ordered = ensureChildRows(rows);
+  const ordered = CHILD_TYPES.map((type) => rows.find((row) => row.type === type)).filter(
+    (row): row is PricingChildRow => Boolean(row),
+  );
+  const availableTypes = CHILD_TYPES.filter(
+    (type) => !rows.some((row) => row.type === type),
+  );
 
-  const update = (type: ChildPriceType, field: keyof PricingChildRow, value: string) => {
-    onChange(
-      ordered.map((row) => (row.type === type ? { ...row, [field]: value } : row)),
-    );
-  };
+  const add = (type: ChildPriceType) => onChange([...rows, createChildRow(type)]);
+
+  const remove = (id: string) => onChange(rows.filter((row) => row.id !== id));
+
+  const update = (id: string, field: keyof PricingChildRow, value: string) =>
+    onChange(rows.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+
+  const addChildButtonClass =
+    "inline-flex h-10 items-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-muted";
 
   return (
-    <div className="overflow-x-auto -mx-2 sm:mx-0">
-      <div className="min-w-[640px] px-2 sm:px-0">
-        <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-3 text-xs font-semibold text-ink uppercase tracking-wide pb-3 border-b border-line">
-          <span>Type</span>
-          <span>Net Price</span>
-          <span>Margin</span>
-          <span>Retail Price</span>
-        </div>
-        <div className="divide-y divide-gray-50">
-          {ordered.map((row) => (
-            <div
-              key={row.type}
-              className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-3 py-2.5 items-center"
-            >
-              <span className="text-sm font-medium text-ink">
-                {CHILD_TYPE_LABELS[row.type]}
-              </span>
-              <Input
-                type="text"
-                className={tableInputClass}
-                value={row.netPrice}
-                onChange={(e) => update(row.type, "netPrice", e.target.value)}
-                placeholder="0.00"
-              />
-              <Input
-                type="text"
-                className={tableInputClass}
-                value={row.margin}
-                onChange={(e) => update(row.type, "margin", e.target.value)}
-                placeholder="0%"
-              />
-              <Input
-                type="text"
-                className={tableInputClass}
-                value={row.retailPrice}
-                onChange={(e) => update(row.type, "retailPrice", e.target.value)}
-                placeholder="0.00"
-              />
+    <div>
+      <p className="text-sm text-ink-subtle">
+        Hidden by default. Add pricing only when it applies to this season.
+      </p>
+
+      {ordered.length > 0 && (
+        <div className="mt-4 overflow-x-auto -mx-2 sm:mx-0">
+          <div className="min-w-[720px] px-2 sm:px-0">
+            <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr_44px] gap-3 text-xs font-semibold text-ink uppercase tracking-wide pb-3 border-b border-line">
+              <span>Type</span>
+              <span>Net Price</span>
+              <span>Margin</span>
+              <span>Retail Price</span>
+              <span aria-hidden="true" />
             </div>
+            <div className="divide-y divide-gray-50">
+              {ordered.map((row) => (
+                <div
+                  key={row.id}
+                  className="grid grid-cols-[1.3fr_1fr_1fr_1fr_44px] gap-3 py-2.5 items-center"
+                >
+                  <span className="text-sm font-medium text-ink">
+                    {CHILD_TYPE_LABELS[row.type]}
+                  </span>
+                  <Input
+                    type="text"
+                    className={tableInputClass}
+                    value={row.netPrice}
+                    onChange={(e) => update(row.id, "netPrice", e.target.value)}
+                    placeholder="0.00"
+                  />
+                  <Input
+                    type="text"
+                    className={tableInputClass}
+                    value={row.margin}
+                    onChange={(e) => update(row.id, "margin", e.target.value)}
+                    placeholder="0%"
+                  />
+                  <Input
+                    type="text"
+                    className={tableInputClass}
+                    value={row.retailPrice}
+                    onChange={(e) => update(row.id, "retailPrice", e.target.value)}
+                    placeholder="0.00"
+                  />
+                  <div className="flex items-center justify-center">
+                    <button
+                      type="button"
+                      className={iconBtnClass}
+                      title={`Remove ${CHILD_TYPE_LABELS[row.type]} pricing`}
+                      onClick={() => remove(row.id)}
+                    >
+                      <Icon name="Trash2" size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {availableTypes.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {availableTypes.map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => add(type)}
+              className={addChildButtonClass}
+            >
+              <Icon name="Plus" size={14} />
+              {CHILD_TYPE_ADD_LABELS[type]}
+            </button>
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
+}
+
+function createPromotion(): PricingPromotion {
+  return {
+    id: uid("promo"),
+    title: "",
+    bookingFrom: "",
+    bookingTo: "",
+    travelFrom: "",
+    travelTo: "",
+    discountType: "percentage",
+    value: "",
+    active: true,
+  };
+}
+
+function promotionDiscountLabel(promo: PricingPromotion) {
+  const value = promo.value.trim();
+  if (!value) return "No discount set";
+  return promo.discountType === "percentage" ? `${value}% off` : `${value} off`;
+}
+
+function dateWindowLabel(from: string, to: string) {
+  if (!from && !to) return "Any date";
+  const start = from ? formatIsoDateLabel(from) : "Any";
+  const end = to ? formatIsoDateLabel(to) : "Any";
+  return `${start} – ${end}`;
+}
+
+function promotionWindowSummary(promo: PricingPromotion) {
+  return `Book ${dateWindowLabel(promo.bookingFrom, promo.bookingTo)} · Travel ${dateWindowLabel(
+    promo.travelFrom,
+    promo.travelTo,
+  )}`;
 }
 
 function PromotionsSection({
@@ -752,169 +826,300 @@ function PromotionsSection({
   rows: PricingPromotion[];
   onChange: (rows: PricingPromotion[]) => void;
 }) {
-  const add = () => {
-    onChange([
-      ...rows,
-      {
-        id: uid("promo"),
-        title: "",
-        bookingFrom: "",
-        bookingTo: "",
-        travelFrom: "",
-        travelTo: "",
-        discountType: "percentage",
-        value: "",
-        active: true,
-      },
-    ]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [draft, setDraft] = useState<PricingPromotion>(createPromotion);
+
+  const openCreate = () => {
+    setDraft(createPromotion());
+    setModalOpen(true);
   };
 
-  const update = <K extends keyof PricingPromotion>(
-    id: string,
-    field: K,
-    value: PricingPromotion[K],
-  ) => {
-    onChange(rows.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+  const openEdit = (row: PricingPromotion) => {
+    setDraft({ ...row });
+    setModalOpen(true);
   };
 
-  const remove = (id: string) => {
-    onChange(rows.filter((row) => row.id !== id));
+  const closeModal = () => setModalOpen(false);
+
+  const saveDraft = () => {
+    const exists = rows.some((row) => row.id === draft.id);
+    onChange(
+      exists
+        ? rows.map((row) => (row.id === draft.id ? draft : row))
+        : [...rows, draft],
+    );
+    setModalOpen(false);
   };
+
+  const remove = (id: string) => onChange(rows.filter((row) => row.id !== id));
+
+  const toggleActive = (id: string) =>
+    onChange(rows.map((row) => (row.id === id ? { ...row, active: !row.active } : row)));
+
+  const discountTypeLabel = (type: PricingPromotion["discountType"]) =>
+    type === "percentage" ? "Percentage" : "Fixed Amount";
+
+  const valueLabel = (row: PricingPromotion) => {
+    const value = row.value.trim();
+    if (!value) return "—";
+    return row.discountType === "percentage" ? `${value}%` : value;
+  };
+
+  const promoGrid = "grid grid-cols-[1.4fr_1fr_1fr_1fr_0.7fr_0.9fr_104px] gap-3";
 
   return (
     <div>
+      <div className="overflow-x-auto -mx-2 sm:mx-0">
+        <div className="min-w-[860px] px-2 sm:px-0">
+          <div
+            className={`${promoGrid} text-xs font-semibold text-ink uppercase tracking-wide pb-3 border-b border-line`}
+          >
+            <span>Promotion Title</span>
+            <span>Valid From</span>
+            <span>Valid To</span>
+            <span>Discount Type</span>
+            <span>Value</span>
+            <span>Status</span>
+            <span aria-hidden="true" />
+          </div>
+          <div className="divide-y divide-gray-50">
+            {rows.map((row) => (
+              <div key={row.id} className={`${promoGrid} py-2.5 items-center`}>
+                <span
+                  className="truncate text-sm font-medium text-ink"
+                  title={`${promotionDiscountLabel(row)} · ${promotionWindowSummary(row)}`}
+                >
+                  {row.title || "Untitled promotion"}
+                </span>
+                <span className="text-sm text-ink-soft">
+                  {row.bookingFrom ? formatIsoDateLabel(row.bookingFrom) : "—"}
+                </span>
+                <span className="text-sm text-ink-soft">
+                  {row.bookingTo ? formatIsoDateLabel(row.bookingTo) : "—"}
+                </span>
+                <span className="text-sm text-ink-soft">
+                  {discountTypeLabel(row.discountType)}
+                </span>
+                <span className="text-sm text-ink-soft">{valueLabel(row)}</span>
+                <span>
+                  <span
+                    className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      row.active
+                        ? "bg-success-soft text-success border border-success/30"
+                        : "bg-surface-muted text-ink-muted border border-line"
+                    }`}
+                  >
+                    {row.active ? "Active" : "Inactive"}
+                  </span>
+                </span>
+                <div className="flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    className={iconBtnClass}
+                    title="Edit promotion"
+                    onClick={() => openEdit(row)}
+                  >
+                    <Icon name="Pencil" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={iconBtnClass}
+                    title={row.active ? "Deactivate" : "Activate"}
+                    onClick={() => toggleActive(row.id)}
+                  >
+                    <Icon name="Power" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={iconBtnClass}
+                    title="Delete promotion"
+                    onClick={() => remove(row.id)}
+                  >
+                    <Icon name="Trash2" size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {rows.length === 0 && (
-        <p className="text-sm text-ink-subtle py-4">
-          No promotions yet. Add a promotional price when needed.
+        <p className="pt-3 text-sm text-ink-subtle">
+          No promotions yet. Use Add Promotion to create promotional pricing.
         </p>
       )}
-      <div className="space-y-4">
-        {rows.map((row) => (
-          <div
-            key={row.id}
-            className="rounded-lg border border-line bg-surface p-4 space-y-4"
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1.1fr_0.8fr_auto_auto] gap-3 items-end">
-              <div>
-                <Label className={labelClass}>Promotion title</Label>
-                <Input
-                  type="text"
-                  className={tableInputClass}
-                  value={row.title}
-                  onChange={(e) => update(row.id, "title", e.target.value)}
-                  placeholder="Promotion title"
-                />
-              </div>
-              <div>
-                <Label className={labelClass}>Discount type</Label>
-                <NativeSelect
-                  className={tableInputClass}
-                  value={row.discountType}
-                  onChange={(e) =>
-                    update(row.id, "discountType", e.target.value as DiscountType)
-                  }
-                >
-                  <option value="percentage">Percentage</option>
-                  <option value="fixed">Fixed Amount</option>
-                </NativeSelect>
-              </div>
-              <div>
-                <Label className={labelClass}>Value</Label>
-                <Input
-                  type="text"
-                  className={tableInputClass}
-                  value={row.value}
-                  onChange={(e) => update(row.id, "value", e.target.value)}
-                  placeholder={row.discountType === "percentage" ? "10%" : "100"}
-                />
-              </div>
-              <span
-                className={`inline-flex h-10 items-center justify-center px-2 py-1 text-xs font-semibold rounded-full ${
-                  row.active
-                    ? "bg-success-soft text-success border border-success/30"
-                    : "bg-surface-muted text-ink-muted border border-line"
-                }`}
-              >
-                {row.active ? "Active" : "Inactive"}
-              </span>
-              <div className="flex items-center gap-1.5 pb-1">
-                <button
-                  type="button"
-                  className={iconBtnClass}
-                  title={row.active ? "Deactivate" : "Activate"}
-                  onClick={() => update(row.id, "active", !row.active)}
-                >
-                  <Icon name="Power" size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={iconBtnClass}
-                  title="Delete"
-                  onClick={() => remove(row.id)}
-                >
-                  <Icon name="Trash2" size={14} />
-                </button>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-[10px] border border-line bg-surface-muted p-3">
-                <p className="text-sm font-semibold text-ink">Booking window</p>
-                <p className="text-xs text-ink-subtle mt-0.5 mb-3">
-                  Dates the customer must book for this offer to apply.
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className={labelClass}>Valid From</Label>
-                    <DateInput
-                      className={inputClass}
-                      value={row.bookingFrom}
-                      onChange={(value) => update(row.id, "bookingFrom", value)}
-                    />
-                  </div>
-                  <div>
-                    <Label className={labelClass}>Valid To</Label>
-                    <DateInput
-                      className={inputClass}
-                      value={row.bookingTo}
-                      onChange={(value) => update(row.id, "bookingTo", value)}
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="rounded-[10px] border border-line bg-surface-muted p-3">
-                <p className="text-sm font-semibold text-ink">Travel window</p>
-                <p className="text-xs text-ink-subtle mt-0.5 mb-3">
-                  Travel dates this offer applies to.
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className={labelClass}>From date</Label>
-                    <DateInput
-                      className={inputClass}
-                      value={row.travelFrom}
-                      onChange={(value) => update(row.id, "travelFrom", value)}
-                    />
-                  </div>
-                  <div>
-                    <Label className={labelClass}>To date</Label>
-                    <DateInput
-                      className={inputClass}
-                      value={row.travelTo}
-                      onChange={(value) => update(row.id, "travelTo", value)}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <Button type="button" onClick={add} className={addButtonGoldClass}>
+      <p className="pt-3 text-xs text-ink-subtle">
+        Discount types: Percentage · Fixed Amount. Use Edit, Activate / Deactivate, or
+        Delete on any row.
+      </p>
+
+      <Button type="button" onClick={openCreate} className={addButtonGoldClass}>
         <Icon name="Plus" size={14} />
         Add Promotion
       </Button>
+
+      <PromotionModal
+        open={modalOpen}
+        value={draft}
+        onChange={setDraft}
+        onClose={closeModal}
+        onSave={saveDraft}
+      />
     </div>
+  );
+}
+
+function PromotionModal({
+  open,
+  value,
+  onChange,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  value: PricingPromotion;
+  onChange: (promotion: PricingPromotion) => void;
+  onClose: () => void;
+  onSave: () => void;
+}) {
+  const update = <K extends keyof PricingPromotion>(field: K, next: PricingPromotion[K]) =>
+    onChange({ ...value, [field]: next });
+
+  const canSave =
+    value.title.trim().length > 0 &&
+    value.value.trim().length > 0 &&
+    Number.isFinite(Number(value.value)) &&
+    Number(value.value) > 0;
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Promotion</DialogTitle>
+          <DialogDescription>
+            Add a promotional discount to this pricing table. Active promotions apply to the
+            retail price during the booking and travel windows.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <Label className={labelClass}>Promotion title</Label>
+            <Input
+              type="text"
+              className={tableInputClass}
+              value={value.title}
+              onChange={(event) => update("title", event.target.value)}
+              placeholder="e.g. Early Bird"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className={labelClass}>Discount type</Label>
+              <NativeSelect
+                className={tableInputClass}
+                value={value.discountType}
+                onChange={(event) =>
+                  update("discountType", event.target.value as DiscountType)
+                }
+              >
+                <option value="percentage">Percentage</option>
+                <option value="fixed">Fixed Amount</option>
+              </NativeSelect>
+            </div>
+            <div>
+              <Label className={labelClass}>
+                {value.discountType === "percentage" ? "Discount (%)" : "Discount amount"}
+              </Label>
+              <Input
+                type="text"
+                className={tableInputClass}
+                value={value.value}
+                onChange={(event) => update("value", event.target.value)}
+                placeholder={value.discountType === "percentage" ? "10" : "100"}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-[10px] border border-line bg-surface-muted p-3">
+            <p className="text-sm font-semibold text-ink">Booking window</p>
+            <p className="text-xs text-ink-subtle mt-0.5 mb-3">
+              Dates the customer must book for this offer to apply.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className={labelClass}>Valid From</Label>
+                <DateInput
+                  className={inputClass}
+                  value={value.bookingFrom}
+                  onChange={(next) => update("bookingFrom", next)}
+                />
+              </div>
+              <div>
+                <Label className={labelClass}>Valid To</Label>
+                <DateInput
+                  className={inputClass}
+                  value={value.bookingTo}
+                  onChange={(next) => update("bookingTo", next)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[10px] border border-line bg-surface-muted p-3">
+            <p className="text-sm font-semibold text-ink">Travel window</p>
+            <p className="text-xs text-ink-subtle mt-0.5 mb-3">
+              Travel dates this offer applies to.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className={labelClass}>From date</Label>
+                <DateInput
+                  className={inputClass}
+                  value={value.travelFrom}
+                  onChange={(next) => update("travelFrom", next)}
+                />
+              </div>
+              <div>
+                <Label className={labelClass}>To date</Label>
+                <DateInput
+                  className={inputClass}
+                  value={value.travelTo}
+                  onChange={(next) => update("travelTo", next)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 cursor-pointer">
+            <Checkbox
+              checked={value.active}
+              onCheckedChange={(checked) => update("active", checked === true)}
+            />
+            <span className="text-sm text-ink-soft">Active</span>
+          </label>
+        </div>
+
+        <DialogFooter showCloseButton>
+          <Button
+            type="button"
+            onClick={onSave}
+            disabled={!canSave}
+            className={addButtonDarkClass}
+          >
+            Save promotion
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -952,7 +1157,15 @@ function PricingDetailsEditor({
       {afterPax}
 
       <div>
-        <h4 className="text-sm font-semibold text-ink mb-3">Promotions</h4>
+        <h4 className="text-sm font-semibold text-ink mb-1">Promotions</h4>
+        <p className="mb-3 max-w-3xl text-xs leading-relaxed text-ink-subtle">
+          A promotion shows on the website as soon as it is saved and active, but the discount
+          only applies while the booking window is open and the travel date is inside the travel
+          window. When the booking window closes the promotion stops applying on its own and the
+          package falls back to its normal price — the package is never unpublished for this.
+          Promotions are managed centrally under Promotions as well, and their landing page is
+          the website landing page those packages are assigned to.
+        </p>
         <div className="bg-surface rounded-lg border border-line p-4">
           <PromotionsSection
             rows={pricing.promotions}
@@ -1256,28 +1469,232 @@ function upsertSeasonRange(
   });
 }
 
-function categoryPriceLabel(range: BookingRange): string {
-  const pricing = ensurePricing(range.pricing);
-  const priced = pricing.adultTiers.some(
-    (tier) => (tier.netPrice ?? "").trim() || (tier.retailPrice ?? "").trim()
-  );
-  if (!priced) return "Add adult, child, and infant prices";
-  return "Prices added";
-}
-
 function seasonAnchor(seasonName: string) {
   return seasonName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Fixed departure: scheduled dates live inside their season                 */
+/* -------------------------------------------------------------------------- */
+
+function departureSeason(month: DepartureMonth): string {
+  return (month.season ?? STANDARD_SEASON_NAMES[0]).trim();
+}
+
+function readSeasonMonths(months: DepartureMonth[], seasonName: string): DepartureMonth[] {
+  const key = seasonName.trim().toLowerCase();
+  return months
+    .filter((month) => departureSeason(month).toLowerCase() === key)
+    .map((month) => ({ ...month, season: seasonName }));
+}
+
+function writeSeasonMonths(
+  months: DepartureMonth[],
+  seasonName: string,
+  next: DepartureMonth[]
+): DepartureMonth[] {
+  const key = seasonName.trim().toLowerCase();
+  const others = months.filter((month) => departureSeason(month).toLowerCase() !== key);
+  return [...others, ...next.map((month) => ({ ...month, season: seasonName }))];
+}
+
+function countSeasonDepartures(months: DepartureMonth[]): number {
+  return months.reduce(
+    (total, month) => total + month.dates.filter((date) => Boolean(date.date)).length,
+    0
+  );
+}
+
+/**
+ * Scheduled departure dates for one season.
+ * Month → days in that month → one row per departure. No prices here: every date
+ * uses the pricing configured for its season (the pricing block sits right below).
+ */
+
+function SeasonDepartureDates({
+  months,
+  onChange,
+  seasonName,
+  categoryLabel,
+}: {
+  months: DepartureMonth[];
+  onChange: (next: DepartureMonth[]) => void;
+  seasonName: string;
+  categoryLabel: string;
+}) {
+  const updateMonth = (monthId: string, updater: (month: DepartureMonth) => DepartureMonth) =>
+    onChange(months.map((month) => (month.id === monthId ? updater(month) : month)));
+
+  const removeMonth = (monthId: string) =>
+    onChange(months.filter((month) => month.id !== monthId));
+
+  const updateDate = (
+    monthId: string,
+    dateId: string,
+    updater: (date: DepartureDateEntry) => DepartureDateEntry
+  ) =>
+    updateMonth(monthId, (month) => ({
+      ...month,
+      dates: month.dates.map((date) => (date.id === dateId ? updater(date) : date)),
+    }));
+
+  const removeDate = (monthId: string, dateId: string) =>
+    updateMonth(monthId, (month) => ({
+      ...month,
+      dates:
+        month.dates.length > 1
+          ? month.dates.filter((date) => date.id !== dateId)
+          : [createDepartureDate()],
+    }));
+
+  const total = countSeasonDepartures(months);
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <h4 className="text-sm font-semibold text-ink">Scheduled departure dates</h4>
+        <p className="mt-0.5 text-xs text-ink-muted">
+          Only these {categoryLabel} dates can be booked, and each one uses the {seasonName}{" "}
+          pricing below. Pick a month, then choose the day of every departure.
+        </p>
+      </div>
+
+      {months.length === 0 ? (
+        <p className="rounded-[10px] border border-dashed border-line bg-surface px-3 py-3 text-xs text-ink-muted">
+          No {seasonName} departures yet. Add a month, then pick the day of each departure.
+        </p>
+      ) : null}
+
+      {months.map((month) => (
+        <div key={month.id} className="rounded-[10px] border border-line bg-surface p-3">
+          <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="w-full sm:max-w-[220px]">
+              <Label className={labelClass}>Month</Label>
+              <MonthYearInput
+                value={month.month}
+                onChange={(nextMonth) =>
+                  updateMonth(month.id, (current) => ({
+                    ...current,
+                    month: nextMonth,
+                    dates: current.dates.map((date) =>
+                      date.date && nextMonth && !dateInMonth(date.date, nextMonth)
+                        ? { ...date, date: "" }
+                        : date
+                    ),
+                  }))
+                }
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-ink-muted">
+                {month.dates.filter((date) => date.date).length} scheduled
+              </span>
+              <button
+                type="button"
+                className={iconBtnClass}
+                title="Remove month"
+                onClick={() => removeMonth(month.id)}
+              >
+                <Icon name="Trash2" size={14} />
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {month.dates.map((departure, index) => (
+              <div
+                key={departure.id}
+                className="grid grid-cols-1 gap-2 sm:grid-cols-[1.3fr_1.2fr_40px] sm:items-end"
+              >
+                <div>
+                  <Label className={labelClass}>Departure {index + 1}</Label>
+                  <DepartureDateSelect
+                    value={departure.date}
+                    month={month.month}
+                    onChange={(value) =>
+                      updateDate(month.id, departure.id, (date) => ({ ...date, date: value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label className={labelClass}>Status</Label>
+                  <NativeSelect
+                    className={tableInputClass}
+                    value={departure.status}
+                    onChange={(event) =>
+                      updateDate(month.id, departure.id, (date) => ({
+                        ...date,
+                        status: event.target.value as DepartureStatus,
+                      }))
+                    }
+                  >
+                    {DEPARTURE_STATUSES.map((status) => (
+                      <option key={status.value} value={status.value}>
+                        {status.label}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+                <button
+                  type="button"
+                  className={iconBtnClass}
+                  title="Remove departure date"
+                  onClick={() => removeDate(month.id, departure.id)}
+                >
+                  <Icon name="Trash2" size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <Button
+            type="button"
+            className={`${addButtonOutlineClass} mt-3`}
+            onClick={() =>
+              updateMonth(month.id, (current) => ({
+                ...current,
+                dates: [...current.dates, createDepartureDate()],
+              }))
+            }
+          >
+            <Icon name="Plus" size={14} />
+            Add date to {formatMonthLabel(month.month) || "this month"}
+          </Button>
+        </div>
+      ))}
+
+      <Button
+        type="button"
+        className={addButtonOutlineClass}
+        onClick={() => onChange([...months, createDepartureMonth()])}
+      >
+        <Icon name="Plus" size={14} />
+        Add month
+      </Button>
+
+      <p className="text-xs text-ink-muted">
+        {total
+          ? `${total} departure date${total === 1 ? "" : "s"} in ${seasonName}.`
+          : `No dates selected for ${seasonName} yet.`}{" "}
+        Unavailable dates are simply left out — fixed departures do not use blackout dates.
+      </p>
+    </div>
+  );
 }
 
 function SeasonPricingBoard({
   categories,
   onChange,
+  mode = "general",
 }: {
   categories: HotelCategoryPricing[];
   onChange: (categories: HotelCategoryPricing[]) => void;
+  /** `fixed_departure` swaps travel periods + blackouts for scheduled departure dates. */
+  mode?: "general" | "fixed_departure";
 }) {
-  const [openSeason, setOpenSeason] = useState<string>(STANDARD_SEASON_NAMES[0]);
+  const isFixed = mode === "fixed_departure";
   const [openCategory, setOpenCategory] = useState<HotelCategoryKey | "">("3star");
+  const [openSeason, setOpenSeason] = useState<string>("");
   const [openBlackouts, setOpenBlackouts] = useState<HotelCategoryKey | "">("");
   const [openExtra, setOpenExtra] = useState(false);
 
@@ -1290,303 +1707,433 @@ function SeasonPricingBoard({
     );
   };
 
-  const sharedPeriods = (seasonName: string) =>
-    readTravelPeriods(seasonRange("3star", seasonName));
+  const updateSeason = (
+    categoryKey: HotelCategoryKey,
+    seasonName: string,
+    updater: (range: BookingRange) => BookingRange
+  ) => onChange(upsertSeasonRange(categories, seasonName, categoryKey, updater));
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">
-        Open a season to set its travel periods. Each hotel category collapses, so you can price 3-star, 4-star, and 5-star without leaving the season. Blackout dates are set once per hotel category and apply to every season.
+        {isFixed
+          ? "Open a hotel category to configure its seasons. Inside each season add the scheduled departure dates and set adult and child pricing once — every date in that season follows it, so there is no per-date pricing to repeat."
+          : "Open a hotel category to configure its seasons, travel periods, adult pricing, child pricing and promotions. Blackout dates apply to the selected hotel category across all its seasons."}
       </p>
 
-      <div className="rounded-lg border border-line bg-surface">
-        <div className="border-b border-line px-4 py-3">
-          <h4 className="text-sm font-semibold text-ink">Blackout dates by hotel category</h4>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Stored once per category, so every season shares the same blocked dates.
-          </p>
-        </div>
-        <div className="space-y-2 p-4">
-          {HOTEL_CATEGORIES.map((tab) => {
-            const category = categories.find((item) => item.category === tab.key);
-            const rows = category?.blackouts ?? [];
-            const open = openBlackouts === tab.key;
-            return (
-              <div
-                key={tab.key}
-                id={`pricing-blackouts-${tab.key}`}
-                className="overflow-hidden rounded-[10px] border border-line"
-              >
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  onClick={() => {
-                    const next = open ? "" : tab.key;
-                    setOpenBlackouts(next);
-                    if (next) scrollCollapsibleIntoView(`pricing-blackouts-${next}`);
-                  }}
-                  className="flex w-full items-center justify-between gap-3 bg-surface-muted px-4 py-3 text-left"
-                >
-                  <span className="text-sm font-semibold text-ink">{tab.label}</span>
-                  <span className="flex items-center gap-2 text-xs text-ink-muted">
-                    {rows.length
-                      ? `${rows.length} blackout${rows.length === 1 ? "" : "s"}`
-                      : "None"}
-                    <Icon
-                      name={open ? "ChevronDown" : "ChevronRight"}
-                      size={16}
-                      className="text-ink-subtle"
-                    />
-                  </span>
-                </button>
-                {open ? (
-                  <div className="border-t border-line bg-surface p-4">
-                    <BlackoutDatesSection
-                      rows={rows}
-                      onChange={(blackouts) =>
-                        onChange(
-                          categories.some((item) => item.category === tab.key)
-                            ? categories.map((item) =>
-                                item.category === tab.key ? { ...item, blackouts } : item
-                              )
-                            : [...categories, { ...createHotelCategory(tab.key), blackouts }]
-                        )
-                      }
-                    />
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {STANDARD_SEASON_NAMES.map((seasonName) => {
-        const open = openSeason === seasonName;
-        const periods = sharedPeriods(seasonName);
-        const periodLabel = periods
-          .filter((period) => period.fromDate || period.toDate)
-          .map((period) => `${formatDisplayDate(period.fromDate)} – ${formatDisplayDate(period.toDate)}`)
-          .join(" · ");
+      {HOTEL_CATEGORIES.map((tab) => {
+        const categoryOpen = openCategory === tab.key;
+        const current = categories.find((item) => item.category === tab.key);
+        const extras = (current?.bookingRanges ?? []).filter(
+          (range) => !isStandardSeason(range.name)
+        );
+        const blackouts = current?.blackouts ?? [];
+        const seasonNames = isFixed
+          ? [...STANDARD_SEASON_NAMES, ...extras.map((range) => range.name)]
+          : STANDARD_SEASON_NAMES;
         return (
           <div
-            key={seasonName}
-            id={`pricing-season-${seasonAnchor(seasonName)}`}
-            className="rounded-lg border border-line bg-surface-muted"
+            key={tab.key}
+            id={`pricing-category-${tab.key}`}
+            className="overflow-hidden rounded-lg border border-line bg-surface"
           >
             <button
               type="button"
-              aria-expanded={open}
+              aria-expanded={categoryOpen}
               onClick={() => {
-                const next = open ? "" : seasonName;
-                setOpenSeason(next);
-                if (next) scrollCollapsibleIntoView(`pricing-season-${seasonAnchor(next)}`);
+                const next = categoryOpen ? "" : tab.key;
+                setOpenCategory(next);
+                setOpenSeason("");
+                setOpenBlackouts("");
+                setOpenExtra(false);
+                if (next) scrollCollapsibleIntoView(`pricing-category-${next}`);
               }}
-              className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
+              className="flex w-full items-center justify-between gap-3 bg-surface-muted px-4 py-4 text-left"
             >
               <span>
-                <span className="block text-sm font-semibold text-ink">{seasonName}</span>
+                <span className="block text-sm font-semibold text-ink">{tab.label}</span>
                 <span className="mt-0.5 block text-xs text-ink-muted">
-                  {periodLabel || "Add one or more travel periods, then price each hotel category."}
+                  {isFixed
+                    ? "Seasonal pricing and scheduled departure dates"
+                    : "Seasonal pricing and blackout dates"}
                 </span>
               </span>
-              <Icon name={open ? "ChevronDown" : "ChevronRight"} size={16} className="text-ink-subtle" />
+              <Icon
+                name={categoryOpen ? "ChevronDown" : "ChevronRight"}
+                size={16}
+                className="text-ink-subtle"
+              />
             </button>
-            {open ? (
-              <div className="space-y-5 border-t border-line px-4 py-4">
-                <div className="space-y-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-ink">Travel periods</h4>
-                    <p className="mt-0.5 text-xs text-ink-muted">
-                      These dates apply to every hotel category in {seasonName}.
-                    </p>
-                  </div>
-                  {periods.map((period, index) => (
+
+            {categoryOpen ? (
+              <div className="space-y-3 border-t border-line px-4 py-4">
+                {seasonNames.map((seasonName) => {
+                  const range = seasonRange(tab.key, seasonName);
+                  const seasonOpen = openSeason === seasonName;
+                  const periods = readTravelPeriods(range);
+                  const seasonMonths = isFixed
+                    ? readSeasonMonths(current?.departureMonths ?? [], seasonName)
+                    : [];
+                  const departureCount = countSeasonDepartures(seasonMonths);
+                  const periodLabel = periods
+                    .filter((period) => period.fromDate || period.toDate)
+                    .map(
+                      (period) =>
+                        `${formatDisplayDate(period.fromDate)} – ${formatDisplayDate(period.toDate)}`
+                    )
+                    .join(" · ");
+                  return (
                     <div
-                      key={period.id}
-                      className="rounded-[10px] border border-line bg-surface p-3"
+                      key={isFixed ? range.id : seasonName}
+                      id={`pricing-season-${tab.key}-${seasonAnchor(seasonName)}`}
+                      className="overflow-hidden rounded-lg border border-line bg-surface-muted"
                     >
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                        Travel period {index + 1}
-                      </p>
-                      <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
-                        <div>
-                          <Label className={labelClass}>From date</Label>
-                          <DateInput
-                            value={period.fromDate}
-                            onChange={(value) => {
-                              const next = periods.map((item) =>
-                                item.id === period.id ? { ...item, fromDate: value } : item
-                              );
-                              onChange(
-                                upsertSeasonRange(categories, seasonName, null, (range) =>
-                                  withTravelPeriods(range, next)
-                                )
-                              );
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <Label className={labelClass}>To date</Label>
-                          <DateInput
-                            value={period.toDate}
-                            onChange={(value) => {
-                              const next = periods.map((item) =>
-                                item.id === period.id ? { ...item, toDate: value } : item
-                              );
-                              onChange(
-                                upsertSeasonRange(categories, seasonName, null, (range) =>
-                                  withTravelPeriods(range, next)
-                                )
-                              );
-                            }}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          className={`${iconBtnClass} mb-1.5`}
-                          title="Remove travel period"
-                          disabled={periods.length <= 1}
-                          onClick={() => {
-                            const next = periods.filter((item) => item.id !== period.id);
-                            onChange(
-                              upsertSeasonRange(categories, seasonName, null, (range) =>
-                                withTravelPeriods(range, next.length ? next : periods)
-                              )
+                      <button
+                        type="button"
+                        aria-expanded={seasonOpen}
+                        onClick={() => {
+                          const next = seasonOpen ? "" : seasonName;
+                          setOpenSeason(next);
+                          if (next) {
+                            scrollCollapsibleIntoView(
+                              `pricing-season-${tab.key}-${seasonAnchor(next)}`
                             );
-                          }}
-                        >
-                          <Icon name="Trash2" size={14} />
-                        </button>
-                      </div>
+                          }
+                        }}
+                        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                      >
+                        <span>
+                          <span className="block text-sm font-semibold text-ink">
+                            {seasonName}
+                          </span>
+                          <span className="mt-0.5 block text-xs text-ink-muted">
+                            {isFixed
+                              ? departureCount
+                                ? `${departureCount} departure date${departureCount === 1 ? "" : "s"} · pricing for ${tab.label}`
+                                : "No departure dates yet"
+                              : periodLabel || "Travel periods, pricing and promotions"}
+                          </span>
+                        </span>
+                        <Icon
+                          name={seasonOpen ? "ChevronDown" : "ChevronRight"}
+                          size={16}
+                          className="text-ink-subtle"
+                        />
+                      </button>
+
+                      {seasonOpen ? (
+                        <div className="space-y-5 border-t border-line px-4 py-4">
+                          {isFixed ? (
+                            <div className="space-y-4">
+                              {isStandardSeason(seasonName) ? null : (
+                                <div className="sm:max-w-[280px]">
+                                  <Label className={labelClass}>Season name</Label>
+                                  <Input
+                                    value={range.name}
+                                    onChange={(event) => {
+                                      const nextName = event.target.value;
+                                      setOpenSeason(nextName);
+                                      onChange(
+                                        categories.map((item) =>
+                                          item.category === tab.key
+                                            ? {
+                                                ...item,
+                                                bookingRanges: item.bookingRanges.map((entry) =>
+                                                  entry.id === range.id
+                                                    ? { ...entry, name: nextName }
+                                                    : entry
+                                                ),
+                                                departureMonths: (
+                                                  item.departureMonths ?? []
+                                                ).map((month) =>
+                                                  departureSeason(month).toLowerCase() ===
+                                                  seasonName.trim().toLowerCase()
+                                                    ? { ...month, season: nextName }
+                                                    : month
+                                                ),
+                                              }
+                                            : item
+                                        )
+                                      );
+                                    }}
+                                  />
+                                </div>
+                              )}
+                              <SeasonDepartureDates
+                                months={seasonMonths}
+                                seasonName={seasonName}
+                                categoryLabel={tab.label}
+                                onChange={(next) =>
+                                  onChange(
+                                    categories.map((item) =>
+                                      item.category === tab.key
+                                        ? {
+                                            ...item,
+                                            departureMonths: writeSeasonMonths(
+                                              item.departureMonths ?? [],
+                                              seasonName,
+                                              next
+                                            ),
+                                          }
+                                        : item
+                                    )
+                                  )
+                                }
+                              />
+                            </div>
+                          ) : (
+                          <div className="space-y-3">
+                            <div>
+                              <h4 className="text-sm font-semibold text-ink">Travel periods</h4>
+                              <p className="mt-0.5 text-xs text-ink-muted">
+                                Applicable to {tab.label} – {seasonName} only.
+                              </p>
+                            </div>
+                            {periods.map((period, index) => (
+                              <div
+                                key={period.id}
+                                className="rounded-[10px] border border-line bg-surface p-3"
+                              >
+                                <div className="mb-2 flex items-center justify-between gap-3">
+                                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                                    Travel period {index + 1}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    className={iconBtnClass}
+                                    title="Remove travel period"
+                                    disabled={periods.length <= 1}
+                                    onClick={() => {
+                                      const next = periods.filter(
+                                        (item) => item.id !== period.id
+                                      );
+                                      updateSeason(tab.key, seasonName, (currentRange) =>
+                                        withTravelPeriods(
+                                          currentRange,
+                                          next.length ? next : periods
+                                        )
+                                      );
+                                    }}
+                                  >
+                                    <Icon name="Trash2" size={14} />
+                                  </button>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                  <div>
+                                    <Label className={labelClass}>From date</Label>
+                                    <DateInput
+                                      value={period.fromDate}
+                                      onChange={(value) => {
+                                        const next = periods.map((item) =>
+                                          item.id === period.id ? { ...item, fromDate: value } : item
+                                        );
+                                        updateSeason(tab.key, seasonName, (currentRange) =>
+                                          withTravelPeriods(currentRange, next)
+                                        );
+                                      }}
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label className={labelClass}>To date</Label>
+                                    <DateInput
+                                      value={period.toDate}
+                                      onChange={(value) => {
+                                        const next = periods.map((item) =>
+                                          item.id === period.id ? { ...item, toDate: value } : item
+                                        );
+                                        updateSeason(tab.key, seasonName, (currentRange) =>
+                                          withTravelPeriods(currentRange, next)
+                                        );
+                                      }}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                            <Button
+                              type="button"
+                              className={addButtonOutlineClass}
+                              onClick={() => {
+                                const next = [
+                                  ...periods,
+                                  { id: uid("period"), fromDate: "", toDate: "" },
+                                ];
+                                updateSeason(tab.key, seasonName, (currentRange) =>
+                                  withTravelPeriods(currentRange, next)
+                                );
+                              }}
+                            >
+                              <Icon name="Plus" size={14} />
+                              Add travel period
+                            </Button>
+                          </div>
+                          )}
+
+                          <PricingDetailsEditor
+                            pricing={ensurePricing(range.pricing)}
+                            onChange={(pricing) =>
+                              updateSeason(tab.key, seasonName, (currentRange) => ({
+                                ...currentRange,
+                                pricing,
+                              }))
+                            }
+                          />
+                        </div>
+                      ) : null}
                     </div>
-                  ))}
+                  );
+                })}
+
+                {isFixed ? (
                   <Button
                     type="button"
                     className={addButtonOutlineClass}
                     onClick={() => {
-                      const next = [...periods, { id: uid("period"), fromDate: "", toDate: "" }];
-                      onChange(
-                        upsertSeasonRange(categories, seasonName, null, (range) =>
-                          withTravelPeriods(range, next)
-                        )
-                      );
-                    }}
-                  >
-                    <Icon name="Plus" size={14} />
-                    Add travel period
-                  </Button>
-                </div>
-
-                <div className="space-y-3">
-                  <h4 className="text-sm font-semibold text-ink">Hotel categories</h4>
-                  {HOTEL_CATEGORIES.map((tab) => {
-                    const range = seasonRange(tab.key, seasonName);
-                    const categoryOpen = openCategory === tab.key;
-                    return (
-                      <div
-                        key={tab.key}
-                        id={`pricing-category-${seasonAnchor(seasonName)}-${tab.key}`}
-                        className="overflow-hidden rounded-lg border border-line bg-surface"
-                      >
-                        <button
-                          type="button"
-                          aria-expanded={categoryOpen}
-                          onClick={() => {
-                            const next = categoryOpen ? "" : tab.key;
-                            setOpenCategory(next);
-                            if (next) {
-                              scrollCollapsibleIntoView(
-                                `pricing-category-${seasonAnchor(seasonName)}-${next}`
-                              );
-                            }
-                          }}
-                          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-                        >
-                          <span>
-                            <span className="block text-sm font-semibold text-ink">
-                              {tab.label}
-                            </span>
-                            <span className="mt-0.5 block text-xs text-ink-muted">
-                              {categoryPriceLabel(range)}
-                            </span>
-                          </span>
-                          <Icon
-                            name={categoryOpen ? "ChevronDown" : "ChevronRight"}
-                            size={16}
-                            className="text-ink-subtle"
-                          />
-                        </button>
-                        {categoryOpen ? (
-                          <div className="space-y-4 border-t border-line px-4 py-4">
-                            <PricingDetailsEditor
-                              pricing={ensurePricing(range.pricing)}
-                              onChange={(pricing) =>
-                                onChange(
-                                  upsertSeasonRange(categories, seasonName, tab.key, (current) => ({
-                                    ...withTravelPeriods(current, periods),
-                                    pricing,
-                                  }))
-                                )
-                              }
-                            />
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
-
-      <div id="pricing-additional-seasons" className="rounded-lg border border-dashed border-line">
-        <button
-          type="button"
-          onClick={() => {
-            const next = !openExtra;
-            setOpenExtra(next);
-            if (next) scrollCollapsibleIntoView("pricing-additional-seasons");
-          }}
-          className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-ink"
-        >
-          Additional seasons
-          <Icon name={openExtra ? "ChevronDown" : "ChevronRight"} size={16} className="text-ink-subtle" />
-        </button>
-        {openExtra ? (
-          <div className="space-y-6 border-t border-line px-4 py-4">
-            {HOTEL_CATEGORIES.map((tab) => {
-              const category = categories.find((item) => item.category === tab.key);
-              const extras = (category?.bookingRanges ?? []).filter((range) => !isStandardSeason(range.name));
-              return (
-                <div key={tab.key}>
-                  <h4 className="mb-3 text-sm font-semibold text-ink">{tab.label}</h4>
-                  <BookingRangesEditor
-                    ranges={extras}
-                    onChange={(nextExtras) =>
+                      const taken = [...STANDARD_SEASON_NAMES, ...extras.map((range) => range.name)];
+                      let nextName = `Season ${extras.length + 1}`;
+                      let counter = extras.length + 1;
+                      while (taken.some((name) => name.trim().toLowerCase() === nextName.toLowerCase())) {
+                        counter += 1;
+                        nextName = `Season ${counter}`;
+                      }
                       onChange(
                         categories.map((item) =>
                           item.category === tab.key
                             ? {
                                 ...item,
                                 bookingRanges: [
-                                  ...item.bookingRanges.filter((range) => isStandardSeason(range.name)),
-                                  ...nextExtras,
+                                  ...item.bookingRanges,
+                                  createBookingRange(nextName),
                                 ],
                               }
                             : item
                         )
-                      )
-                    }
-                  />
+                      );
+                      setOpenSeason(nextName);
+                    }}
+                  >
+                    <Icon name="Plus" size={14} />
+                    Add season (Mid, Special, …)
+                  </Button>
+                ) : (
+                <div
+                  id={`pricing-additional-seasons-${tab.key}`}
+                  className="rounded-lg border border-dashed border-line"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !openExtra;
+                      setOpenExtra(next);
+                      if (next) {
+                        scrollCollapsibleIntoView(`pricing-additional-seasons-${tab.key}`);
+                      }
+                    }}
+                    className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-ink"
+                  >
+                    Additional seasons
+                    <Icon
+                      name={openExtra ? "ChevronDown" : "ChevronRight"}
+                      size={16}
+                      className="text-ink-subtle"
+                    />
+                  </button>
+                  {openExtra ? (
+                    <div className="border-t border-line px-4 py-4">
+                      <BookingRangesEditor
+                        ranges={extras}
+                        onChange={(nextExtras) =>
+                          onChange(
+                            categories.map((item) =>
+                              item.category === tab.key
+                                ? {
+                                    ...item,
+                                    bookingRanges: [
+                                      ...item.bookingRanges.filter((range) =>
+                                        isStandardSeason(range.name)
+                                      ),
+                                      ...nextExtras,
+                                    ],
+                                  }
+                                : item
+                            )
+                          )
+                        }
+                      />
+                    </div>
+                  ) : null}
                 </div>
-              );
-            })}
+                )}
+
+                {!isFixed ? (
+                  <div
+                    id={`pricing-blackouts-${tab.key}`}
+                    className="overflow-hidden rounded-lg border border-line"
+                  >
+                  <button
+                    type="button"
+                    aria-expanded={openBlackouts === tab.key}
+                    onClick={() => {
+                      const next = openBlackouts === tab.key ? "" : tab.key;
+                      setOpenBlackouts(next);
+                      if (next) scrollCollapsibleIntoView(`pricing-blackouts-${next}`);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 bg-surface-muted px-4 py-3 text-left"
+                  >
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">
+                        Blackout dates
+                      </span>
+                      <span className="mt-0.5 block text-xs text-ink-muted">
+                        Applies to all seasons under {tab.label}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-2 text-xs text-ink-muted">
+                      {blackouts.length
+                        ? `${blackouts.length} blackout${blackouts.length === 1 ? "" : "s"}`
+                        : "None"}
+                      <Icon
+                        name={openBlackouts === tab.key ? "ChevronDown" : "ChevronRight"}
+                        size={16}
+                        className="text-ink-subtle"
+                      />
+                    </span>
+                  </button>
+                  {openBlackouts === tab.key ? (
+                    <div className="border-t border-line bg-surface p-4">
+                      <p className="mb-3 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs leading-relaxed text-amber-950">
+                        Blackouts apply to every season under {tab.label}. A single date blocks
+                        that one day; a from–to range blocks every day inside it. Each blocked
+                        day is sent to the website as an unavailable date, so a stay that spans a
+                        blackout cannot be booked online for that range — the consultant quotes
+                        it manually instead.
+                      </p>
+                      <BlackoutDatesSection
+                        rows={blackouts}
+                        onChange={(nextBlackouts) =>
+                          onChange(
+                            categories.some((item) => item.category === tab.key)
+                              ? categories.map((item) =>
+                                  item.category === tab.key
+                                    ? { ...item, blackouts: nextBlackouts }
+                                    : item
+                                )
+                              : [
+                                  ...categories,
+                                  { ...createHotelCategory(tab.key), blackouts: nextBlackouts },
+                                ]
+                          )
+                        }
+                      />
+                    </div>
+                  ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -1607,43 +2154,6 @@ export default function PricingForm({
   const [hotelCategories, setHotelCategories] = useState<HotelCategoryPricing[]>(
     () => hydrateCategories(initialData),
   );
-  const [activeCategory, setActiveCategory] = useState<HotelCategoryKey>("3star");
-  const [activeMonthId, setActiveMonthId] = useState<string | null>(null);
-  const [activeDepartureId, setActiveDepartureId] = useState<string | null>(null);
-  const departureDateRefs = useRef<Record<string, HTMLSelectElement | null>>({});
-
-  const category = hotelCategories.find((item) => item.category === activeCategory)!;
-
-  const selectedMonth =
-    category.departureMonths.find((month) => month.id === activeMonthId) ??
-    category.departureMonths[0] ??
-    null;
-
-  const selectedDeparture =
-    selectedMonth?.dates.find((date) => date.id === activeDepartureId) ??
-    selectedMonth?.dates[0] ??
-    null;
-
-  const editDepartureDate = (departureId: string) => {
-    if (!monthDateBounds(selectedMonth?.month ?? "")) return;
-    setActiveDepartureId(departureId);
-    const select = departureDateRefs.current[departureId];
-    select?.focus();
-    try {
-      select?.showPicker?.();
-    } catch {
-      // Some browsers only open the list from a click on the select.
-    }
-  };
-
-  const updateCategory = (
-    categoryKey: HotelCategoryKey,
-    updater: (current: HotelCategoryPricing) => HotelCategoryPricing,
-  ) => {
-    setHotelCategories((prev) =>
-      prev.map((item) => (item.category === categoryKey ? updater(item) : item)),
-    );
-  };
 
   const handleSave = () => {
     onNext({
@@ -1660,10 +2170,11 @@ export default function PricingForm({
           <Icon name="Info" size={16} className="text-ink-subtle" />
         </div>
         <p className="text-sm text-ink-subtle leading-relaxed max-w-3xl">
-          Low Season, High Season, and Peak Season each collapse. Inside a season,
-          add the travel periods, then open 3-star, 4-star, or 5-star to set that category’s prices.
-          Blackout dates are set once per hotel category. Fixed Departure also lists the dates
-          customers can book.
+          Each hotel category (3-star, 4-star, 5-star) has its own Low, High and Peak
+          seasons, and you can add more seasons (for example Mid or Special) per category.
+          A General Package prices travel date ranges per season and keeps blackout dates
+          per hotel category. A Fixed Departure Package prices each season once and lists
+          the scheduled departure dates under it — no blackout dates, no per-date pricing.
         </p>
       </div>
 
@@ -1719,347 +2230,30 @@ export default function PricingForm({
         </div>
       </div>
 
-      <div className={sectionCardClass}>
-        <h3 className="text-base font-semibold text-ink mb-4">
-          Pricing entries
-        </h3>
-        <SeasonPricingBoard categories={hotelCategories} onChange={setHotelCategories} />
-
-        {pricingType === "fixed_departure" ? (
-          <div className="space-y-6 mt-6">
-            <p className="text-sm text-ink-muted">
-              Add the scheduled departure dates for this package. The customer can only book one of these dates. Adult, child, and infant prices stay on the seasons above.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {HOTEL_CATEGORIES.map((tab) => {
-                const active = activeCategory === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => {
-                      setActiveCategory(tab.key);
-                      setActiveMonthId(null);
-                      setActiveDepartureId(null);
-                    }}
-                    className={`h-10 px-5 rounded-[10px] text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-navy text-white"
-                        : "bg-surface text-ink border border-line hover:bg-surface-muted"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div>
-              <h4 className="text-sm font-semibold text-ink mb-3">
-                Departure months
-              </h4>
-              <div className={nestedCardClass}>
-                <div className="space-y-2 mb-3">
-                  {category.departureMonths.map((month) => {
-                    const selected = selectedMonth?.id === month.id;
-                    return (
-                      <div
-                        key={month.id}
-                        className={`flex flex-col sm:flex-row sm:items-center gap-3 rounded-[10px] border px-3 py-3 ${
-                          selected
-                            ? "border-brand bg-brand-soft"
-                            : "border-line bg-surface"
-                        }`}
-                      >
-                        <div className="flex-1">
-                          <Label className={labelClass}>Month</Label>
-                          <MonthYearInput
-                            value={month.month}
-                            onFocus={() => {
-                              setActiveMonthId(month.id);
-                              setActiveDepartureId(null);
-                            }}
-                            onChange={(nextMonth) => {
-                              setActiveMonthId(month.id);
-                              updateCategory(activeCategory, (current) => ({
-                                ...current,
-                                departureMonths: current.departureMonths.map((item) =>
-                                  item.id === month.id
-                                    ? {
-                                        ...item,
-                                        month: nextMonth,
-                                        dates: item.dates.map((date) =>
-                                          date.date &&
-                                          nextMonth &&
-                                          !dateInMonth(date.date, nextMonth)
-                                            ? { ...date, date: "" }
-                                            : date,
-                                        ),
-                                      }
-                                    : item,
-                                ),
-                              }));
-                            }}
-                          />
-                        </div>
-                        <div className="flex items-center gap-2 sm:pt-6">
-                          <span className="text-sm text-ink-muted min-w-[110px]">
-                            {formatMonthLabel(month.month)}
-                          </span>
-                          <button
-                            type="button"
-                            className={iconBtnClass}
-                            title="Edit dates"
-                            onClick={() => {
-                              setActiveMonthId(month.id);
-                              setActiveDepartureId(null);
-                            }}
-                          >
-                            <Icon name="Pencil" size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className={iconBtnClass}
-                            title="Delete month"
-                            onClick={() => {
-                              updateCategory(activeCategory, (current) => ({
-                                ...current,
-                                departureMonths: current.departureMonths.filter(
-                                  (item) => item.id !== month.id,
-                                ),
-                              }));
-                              if (activeMonthId === month.id) {
-                                setActiveMonthId(null);
-                                setActiveDepartureId(null);
-                              }
-                            }}
-                          >
-                            <Icon name="Trash2" size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <Button
-                  type="button"
-                  className={addButtonDarkClass}
-                  onClick={() =>
-                    updateCategory(activeCategory, (current) => {
-                      const next = createDepartureMonth();
-                      setActiveMonthId(next.id);
-                      setActiveDepartureId(next.dates[0]?.id ?? null);
-                      return {
-                        ...current,
-                        departureMonths: [...current.departureMonths, next],
-                      };
-                    })
-                  }
-                >
-                  <Icon name="Plus" size={14} />
-                  Add Month
-                </Button>
-              </div>
-            </div>
-
-            {selectedMonth ? (
-              <div className="space-y-6">
-                <div>
-                  <h4 className="text-sm font-semibold text-ink mb-1">
-                    Departure dates · {formatMonthLabel(selectedMonth.month)}
-                  </h4>
-                  <p className="text-xs text-ink-subtle mb-3">
-                    {monthDateBounds(selectedMonth.month)
-                      ? `Only days in ${formatMonthLabel(selectedMonth.month)} can be scheduled. The customer picks from this list.`
-                      : "Choose the month and year above, then add the scheduled departure dates."}
-                  </p>
-                  <div className={nestedCardClass}>
-                    <div className="overflow-x-auto -mx-2 sm:mx-0">
-                      <div className="min-w-[640px] px-2 sm:px-0">
-                        <div className="grid grid-cols-[1.2fr_1.4fr_120px] gap-3 text-xs font-semibold text-ink uppercase tracking-wide pb-3 border-b border-line">
-                          <span>Departure Date</span>
-                          <span>Status</span>
-                          <span>Actions</span>
-                        </div>
-                        <div className="divide-y divide-gray-50">
-                          {selectedMonth.dates.map((dep) => {
-                            const selected = selectedDeparture?.id === dep.id;
-                            return (
-                              <div
-                                key={dep.id}
-                                className={`grid grid-cols-[1.2fr_1.4fr_120px] gap-3 py-2.5 items-center ${
-                                  selected ? "bg-brand-soft/80" : ""
-                                }`}
-                              >
-                                <DepartureDateSelect
-                                  value={dep.date}
-                                  month={selectedMonth.month}
-                                  inputRef={(el) => {
-                                    departureDateRefs.current[dep.id] = el;
-                                  }}
-                                  onFocus={() => setActiveDepartureId(dep.id)}
-                                  onChange={(value) => {
-                                    if (!dateInMonth(value, selectedMonth.month)) return;
-                                    updateCategory(activeCategory, (current) => ({
-                                      ...current,
-                                      departureMonths: current.departureMonths.map(
-                                        (month) =>
-                                          month.id === selectedMonth.id
-                                            ? {
-                                                ...month,
-                                                dates: month.dates.map((item) =>
-                                                  item.id === dep.id
-                                                    ? {
-                                                        ...item,
-                                                        date: value,
-                                                      }
-                                                    : item,
-                                                ),
-                                              }
-                                            : month,
-                                      ),
-                                    }));
-                                  }}
-                                />
-                                <NativeSelect
-                                  className={tableInputClass}
-                                  value={dep.status}
-                                  onFocus={() => setActiveDepartureId(dep.id)}
-                                  onChange={(e) =>
-                                    updateCategory(activeCategory, (current) => ({
-                                      ...current,
-                                      departureMonths: current.departureMonths.map(
-                                        (month) =>
-                                          month.id === selectedMonth.id
-                                            ? {
-                                                ...month,
-                                                dates: month.dates.map((item) =>
-                                                  item.id === dep.id
-                                                    ? {
-                                                        ...item,
-                                                        status: e.target
-                                                          .value as DepartureStatus,
-                                                      }
-                                                    : item,
-                                                ),
-                                              }
-                                            : month,
-                                      ),
-                                    }))
-                                  }
-                                >
-                                  {DEPARTURE_STATUSES.map((status) => (
-                                    <option key={status.value} value={status.value}>
-                                      {status.label}
-                                    </option>
-                                  ))}
-                                </NativeSelect>
-                                <div className="flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    className={iconBtnClass}
-                                    title={
-                                      monthDateBounds(selectedMonth.month)
-                                        ? "Edit date"
-                                        : "Select a departure month first"
-                                    }
-                                    disabled={!monthDateBounds(selectedMonth.month)}
-                                    onClick={() => editDepartureDate(dep.id)}
-                                  >
-                                    <Icon name="Pencil" size={14} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className={iconBtnClass}
-                                    title="Delete"
-                                    onClick={() => {
-                                      updateCategory(activeCategory, (current) => ({
-                                        ...current,
-                                        departureMonths: current.departureMonths.map(
-                                          (month) =>
-                                            month.id === selectedMonth.id
-                                              ? {
-                                                  ...month,
-                                                  dates: month.dates.filter(
-                                                    (item) => item.id !== dep.id,
-                                                  ),
-                                                }
-                                              : month,
-                                        ),
-                                      }));
-                                      if (activeDepartureId === dep.id) {
-                                        setActiveDepartureId(null);
-                                      }
-                                    }}
-                                  >
-                                    <Icon name="Trash2" size={14} />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        className={addButtonDarkClass}
-                        onClick={() => {
-                          const next = createDepartureDate();
-                          updateCategory(activeCategory, (current) => ({
-                            ...current,
-                            departureMonths: current.departureMonths.map((month) =>
-                              month.id === selectedMonth.id
-                                ? { ...month, dates: [...month.dates, next] }
-                                : month,
-                            ),
-                          }));
-                          setActiveDepartureId(next.id);
-                        }}
-                      >
-                        <Icon name="Plus" size={14} />
-                        Add Departure Date
-                      </Button>
-                      <Button
-                        type="button"
-                        className={addButtonOutlineClass}
-                        disabled={!selectedDeparture}
-                        onClick={() => {
-                          if (!selectedDeparture) return;
-                          const duplicate: DepartureDateEntry = {
-                            ...selectedDeparture,
-                            id: uid("dep"),
-                            pricing: clonePricing(selectedDeparture.pricing),
-                          };
-                          updateCategory(activeCategory, (current) => ({
-                            ...current,
-                            departureMonths: current.departureMonths.map((month) =>
-                              month.id === selectedMonth.id
-                                ? {
-                                    ...month,
-                                    dates: [...month.dates, duplicate],
-                                  }
-                                : month,
-                            ),
-                          }));
-                          setActiveDepartureId(duplicate.id);
-                        }}
-                      >
-                        <Icon name="Copy" size={14} />
-                        Duplicate Departure Date
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-ink-subtle">
-                Add a departure month to manage dates.
-              </p>
-            )}
-          </div>
-        ) : null}
-      </div>
+      {pricingType === "fixed_departure" ? (
+        <div className={sectionCardClass}>
+          <h3 className="text-base font-semibold text-ink mb-1">
+            Fixed departure pricing
+          </h3>
+          <p className="mb-5 max-w-3xl text-sm leading-relaxed text-ink-subtle">
+            Hotel category → season → scheduled departure dates. Enter the price once per
+            season and add the departure dates that belong to it; every date under a
+            season follows the pricing of that season, so there is no per-date pricing to
+            repeat. Blackout dates are not used here — a date that cannot be sold is
+            simply not scheduled.
+          </p>
+          <SeasonPricingBoard
+            categories={hotelCategories}
+            onChange={setHotelCategories}
+            mode="fixed_departure"
+          />
+        </div>
+      ) : (
+        <div className={sectionCardClass}>
+          <h3 className="text-base font-semibold text-ink mb-4">Pricing entries</h3>
+          <SeasonPricingBoard categories={hotelCategories} onChange={setHotelCategories} />
+        </div>
+      )}
 
       <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button

@@ -242,6 +242,10 @@ export default function PackageModulePage({
           {error}
         </div>}
 
+      {config.slug === "archived" && <div className="mb-4 rounded-lg border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
+          Archived packages are hidden from the website but kept for reference. Use <span className="font-medium text-ink">Restore</span> on a row to bring one back — packages that were never published return as drafts, previously published packages go live again. <span className="font-medium text-ink">Delete</span> removes a package permanently.
+        </div>}
+
       {config.endpoint === "guide" && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {GUIDE_ITEMS.map(item => <div key={item.title} className="bg-surface rounded-xl border border-line p-5">
           
@@ -264,9 +268,13 @@ export default function PackageModulePage({
           {(config.endpoint === "list" && !loading && listPackagesForTable.length > 0) && <p className="mb-3 text-xs text-ink-subtle">
               Showing {pagedPackages.length} of {listPackagesForTable.length} packages
             </p>}
-          <PackageListTable packages={pagedPackages} loading={loading} showSupplier fullActions={config.endpoint === "tbl-list"} onPackageRemoved={removed => {
+          <PackageListTable packages={pagedPackages} loading={loading} showSupplier fullActions={config.endpoint === "tbl-list" || config.status === "archived"} onPackageRemoved={removed => {
           setPackages(prev => prev.filter(pkg => !isSamePackageRecord(pkg, removed)));
-        }} onPackageUpdated={updated => setPackages(prev => prev.map(pkg => isSamePackageRecord(pkg, updated) ? updated : pkg))} emptyMessage={config.endpoint === "tbl-list" && search.trim() ? `No packages match "${search.trim()}".` : config.endpoint === "tbl-list" && statusFilter !== "all" ? `No ${PACKAGE_STATUS_FILTER_OPTIONS.find(o => o.value === statusFilter)?.label.toLowerCase() ?? statusFilter} packages found.` : `No packages found for ${config.title.toLowerCase()}.`} />
+        }} onPackageUpdated={updated => setPackages(prev => {
+          const next = prev.map(pkg => isSamePackageRecord(pkg, updated) ? updated : pkg);
+          // Status pages only list their own status, so a restored row leaves the list.
+          return config.status ? next.filter(pkg => pkg.status === config.status) : next;
+        })} emptyMessage={config.endpoint === "tbl-list" && search.trim() ? `No packages match "${search.trim()}".` : config.endpoint === "tbl-list" && statusFilter !== "all" ? `No ${PACKAGE_STATUS_FILTER_OPTIONS.find(o => o.value === statusFilter)?.label.toLowerCase() ?? statusFilter} packages found.` : `No packages found for ${config.title.toLowerCase()}.`} />
           {totalPages > 1 && <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-muted px-4 py-3">
               <span className="text-sm text-ink-muted">
                 Page {page} of {totalPages}
