@@ -320,7 +320,7 @@ function MonthYearInput({
 }
 
 function createAdultTiers(): PricingAdultTier[] {
-  return [1, 2, 3, 4].map((n) => ({
+  return [1, 2].map((n) => ({
     id: uid(`pax-${n}`),
     pax: `${n} Pax`,
     netPrice: "",
@@ -595,6 +595,7 @@ function AdultPricingTable({
   };
 
   const remove = (id: string) => {
+    if (rows.length <= 1) return;
     onChange(rows.filter((row) => row.id !== id));
   };
 
@@ -661,6 +662,7 @@ function AdultPricingTable({
                     type="button"
                     className={iconBtnClass}
                     title="Delete row"
+                    disabled={rows.length <= 1}
                     onClick={() => remove(row.id)}
                   >
                     <Icon name="Trash2" size={14} />
@@ -819,6 +821,88 @@ function promotionWindowSummary(promo: PricingPromotion) {
   )}`;
 }
 
+/** Today + offset in the `YYYY-MM-DD` shape the date fields store. */
+function isoDay(offsetDays: number) {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + offsetDays);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+/** Last day of the month `offsetMonths` away from today. */
+function isoMonthEnd(offsetMonths: number) {
+  const today = new Date();
+  const date = new Date(today.getFullYear(), today.getMonth() + offsetMonths + 1, 0);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+interface WindowPreset {
+  label: string;
+  from: string;
+  to: string;
+}
+
+function bookingWindowPresets(): WindowPreset[] {
+  return [
+    { label: "Any dates", from: "", to: "" },
+    { label: "Next 7 days", from: isoDay(0), to: isoDay(7) },
+    { label: "Next 30 days", from: isoDay(0), to: isoDay(30) },
+    { label: "Rest of month", from: isoDay(0), to: isoMonthEnd(0) },
+  ];
+}
+
+function travelWindowPresets(): WindowPreset[] {
+  return [
+    { label: "Any dates", from: "", to: "" },
+    { label: "Next 3 months", from: isoDay(0), to: isoMonthEnd(2) },
+    { label: "Next 6 months", from: isoDay(0), to: isoMonthEnd(5) },
+    { label: "Rest of year", from: isoDay(0), to: `${new Date().getFullYear()}-12-31` },
+  ];
+}
+
+interface PromotionErrors {
+  title?: string;
+  value?: string;
+  bookingWindow?: string;
+  travelWindow?: string;
+}
+
+function promotionErrors(promo: PricingPromotion): PromotionErrors {
+  const errors: PromotionErrors = {};
+  if (!promo.title.trim()) {
+    errors.title = "Give this offer a name, e.g. Early Bird.";
+  }
+
+  const raw = promo.value.trim();
+  if (!raw) {
+    errors.value =
+      promo.discountType === "percentage"
+        ? "Enter a percentage, e.g. 10."
+        : "Enter an amount, e.g. 100.";
+  } else if (!Number.isFinite(Number(raw)) || Number(raw) <= 0) {
+    errors.value = "Use a number greater than zero.";
+  } else if (promo.discountType === "percentage" && Number(raw) > 100) {
+    errors.value = "A percentage discount cannot exceed 100.";
+  }
+
+  if (promo.bookingFrom && promo.bookingTo && promo.bookingFrom > promo.bookingTo) {
+    errors.bookingWindow = "The booking end date falls before the start date.";
+  }
+  if (promo.travelFrom && promo.travelTo && promo.travelFrom > promo.travelTo) {
+    errors.travelWindow = "The travel end date falls before the start date.";
+  }
+
+  return errors;
+}
+
 function PromotionsSection({
   rows,
   onChange,
@@ -962,6 +1046,7 @@ function PromotionsSection({
 
       <PromotionModal
         open={modalOpen}
+        isEditing={rows.some((row) => row.id === draft.id)}
         value={draft}
         onChange={setDraft}
         onClose={closeModal}
@@ -973,12 +1058,14 @@ function PromotionsSection({
 
 function PromotionModal({
   open,
+  isEditing,
   value,
   onChange,
   onClose,
   onSave,
 }: {
   open: boolean;
+  isEditing: boolean;
   value: PricingPromotion;
   onChange: (promotion: PricingPromotion) => void;
   onClose: () => void;
@@ -987,27 +1074,107 @@ function PromotionModal({
   const update = <K extends keyof PricingPromotion>(field: K, next: PricingPromotion[K]) =>
     onChange({ ...value, [field]: next });
 
-  const canSave =
-    value.title.trim().length > 0 &&
-    value.value.trim().length > 0 &&
-    Number.isFinite(Number(value.value)) &&
-    Number(value.value) > 0;
+  const [touched, setTouched] = useState({ title: false, value: false });
+  const markTouched = (field: "title" | "value") =>
+    setTouched((current) => (current[field] ? current : { ...current, [field]: true }));
+
+  const errors = promotionErrors(value);
+  const canSave = Object.keys(errors).length === 0;
+  const isPercentage = value.discountType === "percentage";
+  const discountPresets = isPercentage ? ["5", "10", "15", "20", "25"] : ["50", "100", "200", "500"];
+  const bookingPresets = bookingWindowPresets();
+  const travelPresets = travelWindowPresets();
+
+  /** Only digits and a single decimal point survive typing or paste. */
+  const setValue = (raw: string) => {
+    const cleaned = raw.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
+    update("value", cleaned);
+  };
+
+  const presetChip = (label: string, selected: boolean, onClick: () => void) => (
+    <button
+      key={label}
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+        selected
+          ? "border-brand bg-brand/10 text-brand"
+          : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"
+      }`}
+    >
+      {label}
+    </button>
+  );
+
+  const fieldError = (message?: string) =>
+    message ? (
+      <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-danger">
+        <Icon name="AlertCircle" size={11} />
+        {message}
+      </p>
+    ) : null;
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (next) return;
+        setTouched({ title: false, value: false });
+        onClose();
       }}
     >
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Promotion</DialogTitle>
-          <DialogDescription>
-            Add a promotional discount to this pricing table. Active promotions apply to the
-            retail price during the booking and travel windows.
-          </DialogDescription>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader className="gap-1">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+              <Icon name="Megaphone" size={16} />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle>{isEditing ? "Edit promotion" : "New promotion"}</DialogTitle>
+              <DialogDescription>
+                The discount applies to the retail price only while the booking window and
+                the travel window both match. Leave a window empty to always apply.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
+
+        <div className="rounded-[12px] border border-brand/25 bg-brand/5 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-brand">
+                Website preview
+              </p>
+              <p className="mt-1 truncate text-base font-semibold text-ink">
+                {value.title.trim() || "Untitled promotion"}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <span className="rounded-full border border-brand/30 bg-surface px-2.5 py-1 text-[11px] font-bold text-brand">
+                {promotionDiscountLabel(value)}
+              </span>
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${
+                  value.active
+                    ? "border-success/30 bg-success-soft text-success"
+                    : "border-line bg-surface-muted text-ink-muted"
+                }`}
+              >
+                {value.active ? "Active" : "Inactive"}
+              </span>
+            </div>
+          </div>
+          <div className="mt-3 space-y-1 text-xs text-ink-soft">
+            <p className="flex items-center gap-1.5">
+              <Icon name="Calendar" size={12} className="text-ink-subtle" />
+              Book {dateWindowLabel(value.bookingFrom, value.bookingTo)}
+            </p>
+            <p className="flex items-center gap-1.5">
+              <Icon name="Globe" size={12} className="text-ink-subtle" />
+              Travel {dateWindowLabel(value.travelFrom, value.travelTo)}
+            </p>
+          </div>
+        </div>
 
         <div className="space-y-4">
           <div>
@@ -1017,40 +1184,87 @@ function PromotionModal({
               className={tableInputClass}
               value={value.title}
               onChange={(event) => update("title", event.target.value)}
+              onBlur={() => markTouched("title")}
               placeholder="e.g. Early Bird"
             />
+            {fieldError(touched.title ? errors.title : undefined)}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label className={labelClass}>Discount type</Label>
-              <NativeSelect
-                className={tableInputClass}
-                value={value.discountType}
-                onChange={(event) =>
-                  update("discountType", event.target.value as DiscountType)
-                }
-              >
-                <option value="percentage">Percentage</option>
-                <option value="fixed">Fixed Amount</option>
-              </NativeSelect>
+          <div className="rounded-[10px] border border-line bg-surface-muted p-3">
+            <p className="mb-2 text-sm font-semibold text-ink">Discount</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label className={labelClass}>Discount type</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { key: "percentage" as DiscountType, label: "Percentage", icon: "Percent" },
+                      { key: "fixed" as DiscountType, label: "Fixed amount", icon: "DollarSign" },
+                    ] satisfies { key: DiscountType; label: string; icon: string }[]
+                  ).map((option) => {
+                    const selected = value.discountType === option.key;
+                    return (
+                      <button
+                        key={option.key}
+                        type="button"
+                        onClick={() => update("discountType", option.key)}
+                        className={`flex h-[40px] items-center justify-center gap-1.5 rounded-[8px] border text-xs font-semibold transition-colors ${
+                          selected
+                            ? "border-brand bg-brand/10 text-brand"
+                            : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"
+                        }`}
+                      >
+                        <Icon name={option.icon} size={13} />
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <Label className={labelClass}>
+                  {isPercentage ? "Discount (%)" : "Discount amount"}
+                </Label>
+                <div className="relative">
+                  <Input
+                    type="text"
+                    inputMode="decimal"
+                    className={`${tableInputClass} pr-10`}
+                    value={value.value}
+                    onChange={(event) => setValue(event.target.value)}
+                    onBlur={() => markTouched("value")}
+                    placeholder={isPercentage ? "10" : "100"}
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-subtle">
+                    {isPercentage ? "%" : "off"}
+                  </span>
+                </div>
+                {fieldError(touched.value ? errors.value : undefined)}
+              </div>
             </div>
-            <div>
-              <Label className={labelClass}>
-                {value.discountType === "percentage" ? "Discount (%)" : "Discount amount"}
-              </Label>
-              <Input
-                type="text"
-                className={tableInputClass}
-                value={value.value}
-                onChange={(event) => update("value", event.target.value)}
-                placeholder={value.discountType === "percentage" ? "10" : "100"}
-              />
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-ink-subtle">
+                Quick fill
+              </span>
+              {discountPresets.map((preset) =>
+                presetChip(preset, value.value === preset, () => update("value", preset)),
+              )}
             </div>
           </div>
 
           <div className="rounded-[10px] border border-line bg-surface-muted p-3">
-            <p className="text-sm font-semibold text-ink">Booking window</p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-ink">Booking window</p>
+              <div className="flex flex-wrap gap-1.5">
+                {bookingPresets.map((preset) =>
+                  presetChip(
+                    preset.label,
+                    value.bookingFrom === preset.from && value.bookingTo === preset.to,
+                    () => onChange({ ...value, bookingFrom: preset.from, bookingTo: preset.to }),
+                  ),
+                )}
+              </div>
+            </div>
             <p className="text-xs text-ink-subtle mt-0.5 mb-3">
               Dates the customer must book for this offer to apply.
             </p>
@@ -1072,10 +1286,22 @@ function PromotionModal({
                 />
               </div>
             </div>
+            {fieldError(errors.bookingWindow)}
           </div>
 
           <div className="rounded-[10px] border border-line bg-surface-muted p-3">
-            <p className="text-sm font-semibold text-ink">Travel window</p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-ink">Travel window</p>
+              <div className="flex flex-wrap gap-1.5">
+                {travelPresets.map((preset) =>
+                  presetChip(
+                    preset.label,
+                    value.travelFrom === preset.from && value.travelTo === preset.to,
+                    () => onChange({ ...value, travelFrom: preset.from, travelTo: preset.to }),
+                  ),
+                )}
+              </div>
+            </div>
             <p className="text-xs text-ink-subtle mt-0.5 mb-3">
               Travel dates this offer applies to.
             </p>
@@ -1097,18 +1323,28 @@ function PromotionModal({
                 />
               </div>
             </div>
+            {fieldError(errors.travelWindow)}
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-line bg-surface p-3">
             <Checkbox
+              className="mt-0.5"
               checked={value.active}
               onCheckedChange={(checked) => update("active", checked === true)}
             />
-            <span className="text-sm text-ink-soft">Active</span>
+            <span>
+              <span className="block text-sm font-medium text-ink">Active</span>
+              <span className="block text-xs text-ink-subtle">
+                Inactive promotions stay saved but are never shown on the website.
+              </span>
+            </span>
           </label>
         </div>
 
         <DialogFooter showCloseButton>
+          <span className="mr-auto hidden text-[11px] text-ink-subtle sm:block">
+            {canSave ? "Ready to save." : "Finish the highlighted fields to save."}
+          </span>
           <Button
             type="button"
             onClick={onSave}
