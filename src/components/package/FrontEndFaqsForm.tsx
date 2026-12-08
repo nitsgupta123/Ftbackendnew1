@@ -22,17 +22,40 @@ interface FaqItem {
   answer: string;
 }
 const VISIBILITY_OPTIONS = ["Show on front-end", "Hide from front-end"];
+
+const createEmptyFaq = (): FaqItem => ({
+  id: String(Date.now()),
+  question: "",
+  visibility: VISIBILITY_OPTIONS[0],
+  answer: "",
+});
+
+/** Saved FAQs come from the API — hydrate the editor from them so Previous shows the saved data. */
+function toFaqRows(items?: FaqItemData[] | null): FaqItem[] {
+  const rows = (items ?? []).map((item, index) => ({
+    id: item.id ? String(item.id) : String(index + 1),
+    question: item.question ?? "",
+    visibility: item.visibility?.trim() || VISIBILITY_OPTIONS[0],
+    answer: item.answer ?? "",
+  }));
+  return rows.length > 0 ? rows : [createEmptyFaq()];
+}
+
 export default function FrontEndFaqsForm({
+  initialData,
   onNext,
   onPrevious,
   isSaving = false
 }: FrontEndFaqsFormProps) {
-  const [faqs, setFaqs] = useState<FaqItem[]>([{
-    id: "1",
-    question: "Is this package suitable for f",
-    visibility: "Show on front-end",
-    answer: ""
-  }]);
+  const [faqs, setFaqs] = useState<FaqItem[]>(() => toFaqRows(initialData));
+  // Re-sync when the package reloads (e.g. after Save & Continue then Previous)
+  // without calling setState inside an effect.
+  const faqSyncKey = JSON.stringify(initialData ?? null);
+  const [appliedFaqKey, setAppliedFaqKey] = useState(faqSyncKey);
+  if (appliedFaqKey !== faqSyncKey) {
+    setAppliedFaqKey(faqSyncKey);
+    setFaqs(toFaqRows(initialData));
+  }
   const inputClass = "w-full h-[48px] px-4 text-sm border border-line rounded-lg bg-surface text-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
   const selectClass = `${inputClass} cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239CA3AF%27 stroke-width=%272%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E')] bg-[length:12px] bg-[right_16px_center] bg-no-repeat pr-10`;
   const labelClass = "block text-sm font-semibold text-ink mb-2";
