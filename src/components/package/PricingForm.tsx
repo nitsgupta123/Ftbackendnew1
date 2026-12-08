@@ -2435,6 +2435,15 @@ export default function PricingForm({
   const [hotelCategories, setHotelCategories] = useState<HotelCategoryPricing[]>(
     () => hydrateCategories(initialData),
   );
+  // Re-sync when the saved pricing reloads (e.g. after Save & Continue then
+  // Previous) without calling setState inside an effect.
+  const pricingSyncKey = JSON.stringify(initialData ?? null);
+  const [appliedPricingKey, setAppliedPricingKey] = useState(pricingSyncKey);
+  if (appliedPricingKey !== pricingSyncKey) {
+    setAppliedPricingKey(pricingSyncKey);
+    setPricingType(initialData?.pricingType ?? "general");
+    setHotelCategories(hydrateCategories(initialData));
+  }
 
   const handleSave = () => {
     onNext({

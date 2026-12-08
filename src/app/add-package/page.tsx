@@ -188,6 +188,9 @@ export default function AddPackagePage() {
   const saveDraftOnlyRef = useRef(false);
   const stepPanelRef = useRef<HTMLDivElement>(null);
   const skipInitialStepScroll = useRef(true);
+  // Guards the "reload the saved sections before showing a step" fetch, so a slow
+  // response can never overwrite newer data (or a save that already landed).
+  const refreshTicketRef = useRef(0);
 
   const breadcrumbs = [
     { label: "Dashboard", href: "/" },
@@ -405,7 +408,25 @@ export default function AddPackagePage() {
     setSaveSuccess(null);
   };
 
-  const goToStep = (step: number, options?: { force?: boolean }) => {
+  /**
+   * Re-reads the package right before a step is shown, so Previous always paints
+   * what is actually stored in MySQL (a step form initialises from `packageData`,
+   * and a stale snapshot used to leave earlier steps blank after a save).
+   */
+  const refreshSavedPackage = async (id: number) => {
+    const ticket = refreshTicketRef.current + 1;
+    refreshTicketRef.current = ticket;
+    try {
+      const result = await getPackage(id);
+      // A save or a newer navigation already replaced the state.
+      if (ticket !== refreshTicketRef.current) return;
+      if (result.package) setPackageData(result.package);
+    } catch {
+      // A failed refresh must never block navigation: the step keeps what it has.
+    }
+  };
+
+  const goToStep = (step: number, options?: { force?: boolean; skipRefresh?: boolean }) => {
     if (!canAccessStep(step)) {
       setSaveError("You do not have permission to view this module.");
       return;
@@ -420,6 +441,10 @@ export default function AddPackagePage() {
     }
     if (step !== currentStep) {
       autosave.flush();
+      // Pull the saved sections again so every step shows its stored values.
+      if (packageId && !options?.skipRefresh && !isSaving) {
+        void refreshSavedPackage(packageId);
+      }
     }
     setCurrentStep(step);
     const params = new URLSearchParams(window.location.search);
@@ -494,6 +519,8 @@ export default function AddPackagePage() {
     setIsSaving(true);
     setSaveError(null);
     setSaveSuccess(null);
+    // Any reload still in flight is now out of date — its response must not win.
+    refreshTicketRef.current += 1;
 
     // Publishing needs every required section, so unfinished work stays a draft.
     let publishIssues: string[] = [];
@@ -573,7 +600,7 @@ export default function AddPackagePage() {
       }
 
       if (effectiveNextStep) {
-        goToStep(effectiveNextStep, { force: true });
+        goToStep(effectiveNextStep, { force: true, skipRefresh: true });
       }
       return true;
     } catch (error) {

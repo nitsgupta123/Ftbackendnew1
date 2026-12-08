@@ -131,6 +131,22 @@ export default function SalesAdsAssetsForm({
     initialData?.salesCardGeneratedAt ?? ""
   );
   const [showConsultantPreview, setShowConsultantPreview] = useState(false);
+  // Re-sync when the saved section reloads (e.g. after Save & Continue then
+  // Previous) without calling setState inside an effect.
+  const salesSyncKey = JSON.stringify(initialData ?? null);
+  const [appliedSalesKey, setAppliedSalesKey] = useState(salesSyncKey);
+  if (appliedSalesKey !== salesSyncKey) {
+    setAppliedSalesKey(salesSyncKey);
+    setGoogleAdHeadlines(initialData?.googleAdHeadlines ?? "");
+    setSocialAdCaptions(initialData?.socialAdCaptions ?? "");
+    setConsultantShareMessage(initialData?.consultantShareMessage ?? "");
+    setWhatsappLink(initialData?.whatsappLink ?? "https://wa.me/6594314389?text=");
+    setSalesCardTitle(initialData?.salesCardTitle ?? "");
+    setSalesCardPrice(initialData?.salesCardPrice ?? "");
+    setSalesCardCta(initialData?.salesCardCta ?? "");
+    setSalesCardImage(initialData?.salesCardImage ?? null);
+    setSalesCardGeneratedAt(initialData?.salesCardGeneratedAt ?? "");
+  }
 
   const labelClass = "block text-sm font-bold text-ink mb-2";
   const textareaClass =
