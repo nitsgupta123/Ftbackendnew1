@@ -1,3 +1,4 @@
+import { parseDurationDays } from "./itinerary-days";
 import type {
   InclusionsData,
   ItineraryData,
@@ -325,9 +326,26 @@ function isBasicsComplete(basics: PackageBasicsValues | null | undefined): boole
   );
 }
 
-function isItineraryComplete(itinerary: ItineraryData | null | undefined): boolean {
+function isItineraryComplete(
+  itinerary: ItineraryData | null | undefined,
+  packageDays?: number | null
+): boolean {
   const days = asList(itinerary, ["days", "itinerary"]);
-  return days.some((day) => valueHasDetails(day));
+  if (!days.length) return false;
+  // Every day must carry its mandatory detail (the day title) ...
+  const everyDayFilled = days.every((day) => {
+    if (!day || typeof day !== "object") return false;
+    const row = day as Record<string, unknown>;
+    return filled(row.title as string | undefined) || filled(row.description as string | undefined);
+  });
+  if (!everyDayFilled) return false;
+  // ... and a 6-day package needs all 6 itinerary days before it counts as complete.
+  const expected =
+    typeof packageDays === "number" && Number.isFinite(packageDays)
+      ? Math.trunc(packageDays)
+      : 0;
+  if (expected > 0 && days.length < expected) return false;
+  return true;
 }
 
 function isHotelsComplete(hotels: PackageRecord["hotels"] | undefined): boolean {
@@ -466,7 +484,10 @@ export function getPackageReadiness(
   const supplierContactsComplete = isSupplierContactsComplete(pkg?.supplier_source);
   const supplierSectionComplete = isSupplierSectionComplete(pkg?.supplier_source);
   const basicsComplete = isBasicsComplete(pkg?.package_basics);
-  const itineraryComplete = isItineraryComplete(pkg?.itinerary);
+  const itineraryComplete = isItineraryComplete(
+    pkg?.itinerary,
+    parseDurationDays(pkg?.package_basics?.days)
+  );
   const hotelsComplete = isHotelsComplete(pkg?.hotels);
   const inclusionsComplete = isInclusionsComplete(pkg?.inclusions);
   const bookingComplete = isBookingPolicyComplete(pkg);

@@ -334,15 +334,32 @@ function validatePricing(data: PricingData): string[] {
   return issues;
 }
 
-function validateItinerary(data: ItineraryData): string[] {
+function validateItinerary(data: ItineraryData, packageDays?: number | null): string[] {
   const issues: string[] = [];
   const record = asRecord(data);
   if (!record) return issues;
 
   const days = asArray(record.days);
+  const expectedDays =
+    typeof packageDays === "number" && Number.isFinite(packageDays)
+      ? Math.trunc(packageDays)
+      : 0;
+
   if (days.length === 0) {
     issues.push("Itinerary needs at least one day.");
     return issues;
+  }
+
+  // Completion is measured against the package duration entered in Package Basics:
+  // a 6-day package is only complete once all 6 days exist.
+  if (expectedDays > 0 && days.length < expectedDays) {
+    issues.push(
+      `Itinerary is incomplete: ${days.length} of ${expectedDays} days added (Package Basics says ${expectedDays} days).`
+    );
+  } else if (expectedDays > 0 && days.length > expectedDays) {
+    issues.push(
+      `Itinerary has ${days.length} days but Package Basics says ${expectedDays} days. Remove the extra days or update the duration.`
+    );
   }
 
   days.forEach((day, index) => {
@@ -353,6 +370,9 @@ function validateItinerary(data: ItineraryData): string[] {
 
     if (dayNumber !== null && dayNumber !== index + 1) {
       issues.push(`${label}: day numbers must run in order starting at 1.`);
+    }
+    if (!hasValue(row.title)) {
+      issues.push(`${label}: day title is required.`);
     }
     if (hasValue(row.imageUrl) && !hasValue(row.imageAlt)) {
       issues.push(`${label}: alt text is required when a day image is set.`);
@@ -573,9 +593,15 @@ function validateReviewPublish(data: ReviewPublishData): string[] {
  *
  * @param step Step number (1-14) from the package wizard.
  * @param data The section payload being saved, for example `payload.pricing`.
+ * @param context Optional package-wide facts used by cross-step checks, such as
+ *   the duration entered in Package Basics.
  * @returns Human-readable problems. Empty when the step is valid.
  */
-export function validatePackageStep(step: number, data: unknown): string[] {
+export function validatePackageStep(
+  step: number,
+  data: unknown,
+  context?: { packageDays?: number | null }
+): string[] {
   if (data === null || data === undefined) return [];
 
   switch (step) {
@@ -584,7 +610,8 @@ export function validatePackageStep(step: number, data: unknown): string[] {
     case 4:
       return validatePricing(data as PricingData);
     case 5:
-      return validateItinerary(data as ItineraryData);
+      return validateItinerary(data as ItineraryData, context?.packageDays);
+
     case 6:
       return validateHotels(data as HotelsSection);
     case 7:
@@ -642,6 +669,9 @@ const PUBLISH_STEP_FIELDS: Partial<Record<number, PackageSectionKey>> = {
  */
 export function collectPublishIssues(sections: Record<string, unknown>): string[] {
   const issues: string[] = [];
+  // Itinerary completeness is measured against the duration in Package Basics.
+  const basics = asRecord(sections.package_basics);
+  const packageDays = basics ? toNumber(basics.days) : null;
   for (const { step, label } of PUBLISH_REQUIRED_STEPS) {
     const field = PUBLISH_STEP_FIELDS[step];
     const data = field ? sections[field] : undefined;
@@ -650,7 +680,7 @@ export function collectPublishIssues(sections: Record<string, unknown>): string[
       issues.push(`${label} has no content yet`);
       continue;
     }
-    for (const issue of validatePackageStep(step, data)) {
+    for (const issue of validatePackageStep(step, data, { packageDays })) {
       issues.push(`${label}: ${issue}`);
     }
   }

@@ -20,6 +20,8 @@ import ConsultantViewForm from "@/components/package/ConsultantViewForm";
 import SupplierQuoteTool from "@/components/package/SupplierQuoteTool";
 import FrontEndFaqsForm from "@/components/package/FrontEndFaqsForm";
 import SalesAdsAssetsForm from "@/components/package/SalesAdsAssetsForm";
+import { Skeleton } from "@/components/ui/skeleton";
+import { parseDurationDays } from "@/lib/itinerary-days";
 import SeoForm from "@/components/package/SeoForm";
 import ReviewPublishForm from "@/components/package/ReviewPublishForm";
 import PackageAuditCard from "@/components/package/PackageAuditCard";
@@ -167,6 +169,9 @@ export default function AddPackagePage() {
   const [errorNoticeTick, setErrorNoticeTick] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // True when a step form must not mount yet: a form that initialises from
+  // `undefined` would overwrite the saved section with empty values on first save.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
   const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -215,6 +220,7 @@ export default function AddPackagePage() {
 
       queueMicrotask(() => {
         setIsLoading(true);
+        setLoadFailed(false);
         getPackage(id)
           .then((result) => {
             if (result.package) {
@@ -225,6 +231,7 @@ export default function AddPackagePage() {
           })
           .catch((error) => {
             loadedPackageIdRef.current = null;
+            setLoadFailed(true);
             setSaveError(error instanceof Error ? error.message : "Failed to load package");
           })
           .finally(() => setIsLoading(false));
@@ -316,7 +323,7 @@ export default function AddPackagePage() {
     return can(key, "edit");
   };
 
-  /** Blocking issues for one saved step; a section that was never saved counts as incomplete. */
+  /** Per-step validation hints; a section that was never saved counts as incomplete. */
   const stepIssues = (step: number): string[] => {
     const field = PACKAGE_STEP_FIELDS[step];
     if (!field) return [];
@@ -324,45 +331,38 @@ export default function AddPackagePage() {
     if (section === null || section === undefined) {
       return ["This step has not been saved yet"];
     }
-    return validatePackageStep(step, section);
+    // Itinerary completeness depends on the duration set in Package Basics.
+    return validatePackageStep(step, section, {
+      packageDays: parseDurationDays(packageData?.package_basics?.days),
+    });
   };
 
   const incompleteSteps = Array.from({ length: 14 }, (_, index) => index + 1)
     .map((step) => ({ step, title: stepTitle(step), issues: stepIssues(step) }))
     .filter((entry) => entry.issues.length > 0);
 
-  const firstIncompleteStep = incompleteSteps[0]?.step ?? 15;
-
-  // Read-only users may browse every step they can view; editors must fill steps in order.
-  const stepGatingEnabled = canEditStep(currentStep);
-
-  // ?disable=1 turns the "fill the steps in order" rule off for QA walkthroughs.
+  // ?disable=1 turns the per-step validation hints off for QA walkthroughs.
   const stepGatingDisabled = searchParams.get("disable") === "1";
 
-  const isStepUnlocked = (step: number) =>
-    stepGatingDisabled ||
-    !stepGatingEnabled ||
-    step <= currentStep ||
-    step <= firstIncompleteStep;
-
-  /** Red snackbar for the blocker plus warning snackbars for the remaining gaps. */
+  /**
+   * Draft-friendly navigation: steps never lock. Incomplete earlier steps are
+   * reported as warnings, and publishing stays blocked until they are complete.
+   */
   const notifyIncompleteSteps = (
     target: number,
     blocking: typeof incompleteSteps
   ) => {
-    const [lead, ...rest] = blocking;
-    if (!lead) return;
-    setSaveError(
-      `Step ${target} is locked until step ${lead.step} (${lead.title}) is complete: ${lead.issues.join(" • ")}`
-    );
-    // Force the snackbar to fire again when the same step is clicked twice.
-    setErrorNoticeTick((tick) => tick + 1);
-    rest.slice(0, 3).forEach((entry) => {
-      toast.warning(`Step ${entry.step} — ${entry.title} is incomplete`, {
-        id: `package-warning-${entry.step}`,
-        description: entry.issues.slice(0, 3).join(" • "),
-        duration: 6000,
-      });
+    const preview = blocking
+      .slice(0, 3)
+      .map((entry) => `Step ${entry.step} — ${entry.title}`)
+      .join(" • ");
+    const more = blocking.length > 3 ? ` (+${blocking.length - 3} more)` : "";
+    setSaveError(null);
+    toast.warning(`Step ${target} is open. Still incomplete: ${preview}${more}`, {
+      id: "package-step-warning",
+      description:
+        "Your saved information is kept. Publish stays blocked until these steps are complete.",
+      duration: 6000,
     });
   };
 
@@ -410,12 +410,12 @@ export default function AddPackagePage() {
       setSaveError("You do not have permission to view this module.");
       return;
     }
-    // Steps stay locked while an earlier step is still incomplete (?disable=1 skips this).
-    if (!options?.force && !stepGatingDisabled && stepGatingEnabled && step > currentStep) {
+    // Steps never lock: drafts can move freely and incomplete earlier steps are
+    // surfaced as warnings (?disable=1 silences the hints). Publishing stays blocked.
+    if (!options?.force && !stepGatingDisabled && step > currentStep) {
       const blocking = incompleteSteps.filter((entry) => entry.step < step);
       if (blocking.length > 0) {
         notifyIncompleteSteps(step, blocking);
-        return;
       }
     }
     if (step !== currentStep) {
@@ -471,24 +471,24 @@ export default function AddPackagePage() {
     saveDraftOnlyRef.current = false;
     const effectiveNextStep = draftOnly ? undefined : nextStep;
 
-    // Drafts may be saved incomplete; moving forward requires a valid step (?disable=1 skips this).
-    if (!draftOnly && !stepGatingDisabled) {
+    // Saving and completing are separate concerns: Save & Continue always persists the
+    // data (drafts are allowed to be incomplete) and only flags what is still missing.
+    // Publishing, not navigation, is what stays blocked until everything is complete.
+    let stepWarnings: string[] = [];
+    if (!draftOnly) {
       const sectionField = PACKAGE_STEP_FIELDS[step];
       const sectionData =
         sectionField && typeof payload === "object" && payload !== null
           ? (payload as unknown as Record<string, unknown>)[sectionField]
           : undefined;
-      const issues = validatePackageStep(step, sectionData);
-      if (issues.length > 0) {
-        setStepIssueState({ step, issues });
-        setSaveError(`Step ${step} needs attention: ${issues.join(" • ")}`);
-        setSaveSuccess(null);
-        // Keep the user on the step they were editing; the sticky header shows the
-        // issues and links to the first field that needs fixing.
-        focusFirstStepIssue();
-        return false;
-      }
-      setStepIssueState(null);
+      stepWarnings = stepGatingDisabled
+        ? []
+        : validatePackageStep(step, sectionData, {
+            packageDays: parseDurationDays(packageData?.package_basics?.days),
+          });
+      setStepIssueState(
+        stepWarnings.length > 0 ? { step, issues: stepWarnings } : null
+      );
     }
 
     setIsSaving(true);
@@ -551,6 +551,14 @@ export default function AddPackagePage() {
         setSaveError(
           `Not published — saved as a draft. ${preview}${more}`
         );
+      } else if (stepWarnings.length > 0) {
+        // The data is saved; the step is simply not complete yet.
+        const preview = stepWarnings.slice(0, 3).join(" • ");
+        const more =
+          stepWarnings.length > 3 ? ` (+${stepWarnings.length - 3} more)` : "";
+        setSaveSuccess(
+          `Step ${step} saved as a draft — still incomplete: ${preview}${more}`
+        );
       } else {
         setSaveSuccess(
           draftOnly
@@ -570,6 +578,8 @@ export default function AddPackagePage() {
       return true;
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Failed to save package");
+      // Force the snackbar to fire again when the same failure repeats.
+      setErrorNoticeTick((tick) => tick + 1);
       return false;
     } finally {
       setIsSaving(false);
@@ -709,7 +719,36 @@ export default function AddPackagePage() {
     }
   };
 
+  // A package opened by ?id= must finish loading before any step form mounts,
+  // otherwise the form starts empty and the first save wipes the stored section
+  // (the "pricing and FAQs reset on Save & Continue" report).
+  const urlPackageId = Number(searchParams.get("id"));
+  const awaitingPackageLoad =
+    Number.isInteger(urlPackageId) &&
+    urlPackageId > 0 &&
+    packageData === null &&
+    !loadFailed;
+
   const renderStepForm = () => {
+    if (awaitingPackageLoad) {
+      return (
+        <div
+          className="space-y-4 rounded-[20px] border border-line bg-surface p-6"
+          aria-busy="true"
+          aria-live="polite"
+        >
+          <span className="sr-only">Loading package details…</span>
+          <Skeleton className="h-7 w-1/3" />
+          <Skeleton className="h-4 w-2/3" />
+          <div className="space-y-3 pt-2">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-10 w-1/2" />
+          </div>
+        </div>
+      );
+    }
     switch (currentStep) {
       case 1:
         return (
@@ -945,7 +984,7 @@ export default function AddPackagePage() {
                     <Stepper
                       currentStep={currentStep}
                       onStepClick={handleStepClick}
-                      canAccessStep={(step) => canAccessStep(step) && isStepUnlocked(step)}
+                      canAccessStep={(step) => canAccessStep(step)}
                     />
                   </div>
                 </div>
@@ -966,10 +1005,6 @@ export default function AddPackagePage() {
                     <PackageAuditCard packageData={packageData} />
                     <GuideCard
                       onGuideClick={(step, title, description) => {
-                        if (!isStepUnlocked(step)) {
-                          goToStep(step);
-                          return;
-                        }
                         setActiveGuide({ step, title, description });
                         handleStepClick(step);
                       }}
@@ -983,7 +1018,10 @@ export default function AddPackagePage() {
               ref={stepPanelRef}
               className={`package-step-panel min-w-0 flex-1 [overflow-anchor:none]${currentStep === 1 ? " is-first-step" : ""}`}
             >
-              <div className="sticky top-0 z-20 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface/95 px-3 py-2 shadow-sm backdrop-blur">
+              <div
+                data-package-sticky
+                className="sticky top-0 z-20 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface/95 px-3 py-2 shadow-sm backdrop-blur"
+              >
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
                     Step {currentStep} of 14 · {phaseForStep(currentStep).label}
@@ -1044,11 +1082,11 @@ export default function AddPackagePage() {
                 </div>
 
                 {stepIssueState && stepIssueState.step === currentStep && stepIssueState.issues.length > 0 && (
-                  <div className="w-full rounded-[8px] border border-danger/40 bg-danger-soft px-3 py-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-danger">
-                      Fix before continuing
+                  <div className="w-full rounded-[8px] border border-warning/40 bg-warning-soft px-3 py-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-warning">
+                      Saved as a draft — this step is not complete
                     </p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-danger">
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-ink-soft">
                       {stepIssueState.issues.slice(0, 4).map((issue) => (
                         <li key={issue}>{issue}</li>
                       ))}
@@ -1059,7 +1097,7 @@ export default function AddPackagePage() {
                     <button
                       type="button"
                       onClick={focusFirstStepIssue}
-                      className="mt-1.5 text-xs font-semibold text-danger underline"
+                      className="mt-1.5 text-xs font-semibold text-brand underline"
                     >
                       Go to the field that needs fixing
                     </button>

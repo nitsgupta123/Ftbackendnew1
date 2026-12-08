@@ -27,7 +27,6 @@ import { saveButtonLabel, stepPreviousButtonClass, stepSaveButtonClass, type Ste
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Tooltip,
@@ -51,8 +50,8 @@ const FIELD_HELP: Record<string, string> = {
   supplierPackageName: "The supplier’s own product name for this itinerary or rate.",
   supplierCountry: "Country where the supplier is based or primarily operates.",
   contactPerson: "Primary contact for quotes, confirmations, and follow-ups.",
-  supplierEmails: "Add one or more emails for sales, operations, or general enquiries.",
-  supplierWhatsapp: "WhatsApp number for quick supplier communication (include country code).",
+  supplierEmails: "Add one or more emails for sales, operations, or general enquiries. You can paste several at once, separated by commas.",
+  supplierWhatsapp: "Direct contact number for the supplier contact (include the country code), e.g. +27 82 123 4567.",
   quotationUpload: "Upload the supplier quotation, brochure, or rate sheet. This file is attached automatically when sending a supplier quote email.",
   internalSupplierNotes:
     "This field is for important supplier details such as private/SIC options, responsiveness, and booking arrangements. It is visible to consultants internally, but not on the client-facing website.",
@@ -360,9 +359,8 @@ function SupplierDirectoryPicker({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     const timer = window.setTimeout(() => {
+      setLoading(true);
       listSuppliers({ search: search.trim() || undefined, limit: 20 })
         .then((result) => {
           if (cancelled) return;
@@ -390,7 +388,12 @@ function SupplierDirectoryPicker({
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) setSearch("");
+          if (next) {
+            setLoading(true);
+            setError(null);
+            return;
+          }
+          setSearch("");
         }}
       >
         <PopoverTrigger asChild>
@@ -512,6 +515,8 @@ export default function SupplierForm({
 }: SupplierFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  // Comma-separated entry: "a@x.com, b@y.com" becomes one email row each.
+  const [bulkEmails, setBulkEmails] = useState("");
   const {
     register,
     handleSubmit,
@@ -550,6 +555,26 @@ export default function SupplierForm({
 
   const addEmail = () => {
     setValue("supplierEmails", [...emails, ""], { shouldDirty: true, shouldValidate: true });
+  };
+
+  /**
+   * Takes a comma / semicolon / whitespace separated list of addresses and turns it
+   * into individual email rows, de-duplicated and ignoring addresses already entered.
+   */
+  const commitBulkEmails = (raw: string) => {
+    const parsed = raw
+      .split(/[,;\s]+/)
+      .map((email) => email.trim())
+      .filter(Boolean);
+    if (parsed.length === 0) {
+      setBulkEmails("");
+      return;
+    }
+    const merged = Array.from(
+      new Set([...emails.map((email) => (email ?? "").trim()), ...parsed].filter(Boolean))
+    );
+    setValue("supplierEmails", merged, { shouldDirty: true, shouldValidate: true });
+    setBulkEmails("");
   };
 
   const removeEmail = (index: number) => {
@@ -652,8 +677,6 @@ export default function SupplierForm({
 
   const inputClass =
     "w-full h-[42px] px-4 text-sm border border-line-strong rounded-[6px] bg-surface text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors";
-  const textareaClass =
-    "w-full min-h-[100px] px-4 py-3 text-sm border border-line-strong rounded-[6px] bg-surface text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-colors resize-y";
   const errorClass = "text-xs text-red-500 mt-1";
 
   return (
@@ -805,16 +828,57 @@ export default function SupplierForm({
                   <Icon name="Plus" size={14} />
                   Add email
                 </Button>
+
+                <div className="mt-3">
+                  <Label
+                    htmlFor="supplierEmailsBulk"
+                    className="mb-1.5 block text-xs font-semibold text-ink-soft"
+                  >
+                    Paste multiple emails at once
+                  </Label>
+                  <div className="flex items-start gap-2">
+                    <Input
+                      id="supplierEmailsBulk"
+                      type="text"
+                      value={bulkEmails}
+                      onChange={(event) => setBulkEmails(event.target.value)}
+                      onBlur={() => commitBulkEmails(bulkEmails)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === ",") {
+                          event.preventDefault();
+                          commitBulkEmails(bulkEmails);
+                        }
+                      }}
+                      placeholder="sales@company.com, operations@company.com"
+                      autoComplete="off"
+                      className={inputClass}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => commitBulkEmails(bulkEmails)}
+                      disabled={!bulkEmails.trim()}
+                      className="h-[42px] shrink-0 border-line-strong px-3 text-sm text-ink-soft hover:bg-surface-muted"
+                    >
+                      Add
+                    </Button>
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-subtle">
+                    Enter or paste several addresses separated by commas — each one becomes its own
+                    email entry above.
+                  </p>
+                </div>
               </div>
 
               <div>
                 <FieldLabel htmlFor="supplierWhatsapp" helpKey="supplierWhatsapp">
-                  Supplier WhatsApp
+                  Contact number
                 </FieldLabel>
                 <Input
                   id="supplierWhatsapp"
-                  type="text"
-                  placeholder="+65 9123 4567"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="+27 82 123 4567"
                   className={inputClass}
                   {...register("supplierWhatsapp")}
                 />
