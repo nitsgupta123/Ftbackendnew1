@@ -222,6 +222,12 @@ function walkCollection(
   });
 }
 
+/** Register a collection and every nested collection so all tables get written. */
+function addCollectionTables(spec: CollectionSpec, tables: Set<string>): void {
+  tables.add(spec.table);
+  for (const child of spec.collections ?? []) addCollectionTables(child, tables);
+}
+
 /** Turn the incoming step payloads into column values and child rows. */
 export function flattenSections(input: object): SectionWrite {
   const source = input as Record<string, unknown>;
@@ -239,7 +245,7 @@ export function flattenSections(input: object): SectionWrite {
     }
 
     for (const collection of spec.collections ?? []) {
-      tables.add(collection.table);
+      addCollectionTables(collection, tables);
       walkCollection(collection, value, {}, rows);
     }
   }

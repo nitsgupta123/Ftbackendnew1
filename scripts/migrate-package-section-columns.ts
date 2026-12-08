@@ -17,6 +17,7 @@ import {
   TEMPLATE_INCLUDED_STEPS,
   sqlType,
   type OwnerType,
+  type TableSpec,
 } from "../src/lib/package-section-spec";
 import { flattenSections } from "../src/lib/package-section-store";
 
@@ -87,8 +88,31 @@ async function addOwnerColumns(conn: Conn, db: string, table: string): Promise<n
   return added;
 }
 
-async function createChildTables(conn: Conn): Promise<number> {
+/** Child tables keep their rows, but new spec columns must still be added. */
+async function syncChildColumns(conn: Conn, spec: TableSpec): Promise<number> {
+  const [rows] = await conn.query<mysql.RowDataPacket[]>(
+    `SELECT COLUMN_NAME AS column_name FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?`,
+    [spec.table]
+  );
+  const existing = new Set(rows.map((row) => String(row.column_name).toLowerCase()));
+  let added = 0;
+
+  const add = async (column: string, ddl: string) => {
+    if (existing.has(column.toLowerCase())) return;
+    await conn.query(`ALTER TABLE ${spec.table} ADD COLUMN ${column} ${ddl}`);
+    added += 1;
+  };
+
+  for (const column of spec.indexColumns) await add(column, "INT UNSIGNED NULL");
+  for (const column of Object.keys(spec.constants)) await add(column, "VARCHAR(40) NULL");
+  for (const field of spec.columns) await add(field.column, sqlType(field.type));
+  return added;
+}
+
+async function createChildTables(conn: Conn): Promise<{ created: number; columnsAdded: number }> {
   let created = 0;
+  let columnsAdded = 0;
   for (const spec of SECTION_TABLES) {
     const [exists] = await conn.query<mysql.RowDataPacket[]>(
       `SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1`,
@@ -118,8 +142,9 @@ async function createChildTables(conn: Conn): Promise<number> {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
     );
     if (!exists.length) created += 1;
+    columnsAdded += await syncChildColumns(conn, spec);
   }
-  return created;
+  return { created, columnsAdded };
 }
 
 async function backfillOwner(conn: Conn, db: string, table: string, ownerType: OwnerType) {
@@ -346,8 +371,10 @@ async function main() {
   const conn = await mysql.createConnection(settings);
 
   try {
-    const created = await createChildTables(conn);
-    console.log(`package_section_* tables ready (${created} created).`);
+    const { created, columnsAdded } = await createChildTables(conn);
+    console.log(
+      `package_section_* tables ready (${created} created, ${columnsAdded} child columns added).`
+    );
 
     for (const table of OWNER_TABLES) {
       if (!(await tableExists(conn, db, table))) {
