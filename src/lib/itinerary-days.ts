@@ -73,7 +73,10 @@ export function presentItineraryDay(day: ItineraryDay): ItineraryDay {
     description: description.trim() || undefined,
     highlights: appendPlain(day.highlights, day.activitiesIncluded).trim() || undefined,
     dietaryNotes: appendPlain(day.dietaryNotes, day.halalFoodNote).trim() || undefined,
-    internalNotes: day.internalNotes?.trim() || undefined,
+    // Editor-only markup (e.g. `<p><br></p>`) is not a note.
+    internalNotes: isEmptyRichText(day.internalNotes ?? "")
+      ? undefined
+      : day.internalNotes?.trim() || undefined,
     imageAlt: day.imageAlt?.trim() || undefined,
     imageUrl: day.imageUrl?.trim() || null,
   };

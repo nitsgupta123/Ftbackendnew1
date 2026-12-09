@@ -100,8 +100,15 @@ function text(value?: string | null): string {
   return value?.trim() ?? "";
 }
 
+/** Markup with no words (e.g. `<p><br></p>` from the editor) counts as an empty note. */
+function plainText(value?: string | null): string {
+  const raw = text(value);
+  if (!raw) return "";
+  return raw.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+}
+
 function hasText(value?: string | null): boolean {
-  return Boolean(text(value));
+  return Boolean(plainText(value));
 }
 
 function isHtml(value: string): boolean {
@@ -228,10 +235,19 @@ function Note({ label, value }: { label: string; value?: string | null }) {
 
 function InternalNote({ label, value }: { label: string; value?: string | null }) {
   if (!hasText(value)) return null;
+  const raw = text(value);
   return (
     <div className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2">
       <p className="text-[10.5px] font-semibold uppercase tracking-wide text-amber-800">{label}</p>
-      <p className="mt-1 text-sm text-amber-950 whitespace-pre-wrap">{text(value)}</p>
+      {isHtml(raw) ? (
+        // Consultant notes are authored in the rich-text editor, so render the HTML.
+        <div
+          className="blog-editor-content blog-content-preview mt-1 text-sm text-amber-950 break-words"
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(raw) }}
+        />
+      ) : (
+        <p className="mt-1 text-sm text-amber-950 whitespace-pre-wrap break-words">{raw}</p>
+      )}
     </div>
   );
 }
@@ -607,7 +623,9 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
             <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
               Hotel Internal Notes (shown to clients)
             </p>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{text(hotel.internalNotes)}</p>
+            <div className="mt-1">
+              <RichCopy value={hotel.internalNotes} />
+            </div>
           </div>
         ) : null
       ) : (

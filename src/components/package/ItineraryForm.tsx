@@ -73,11 +73,14 @@ function DayImageUpload({
   altText,
   onChange,
   onAltChange,
+  onRemove,
 }: {
   value: string | null | undefined;
   altText: string;
   onChange: (url: string | null) => void;
   onAltChange: (altText: string) => void;
+  /** Clears the image and its alt text in one state update. */
+  onRemove: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -138,8 +141,9 @@ function DayImageUpload({
                 disabled={uploading}
                 onClick={() => {
                   setError(null);
-                  onChange(null);
-                  onAltChange("");
+                  // One update: two separate patches would restore the removed URL
+                  // because both are derived from the same stale day object.
+                  onRemove();
                 }}
                 className="px-4 py-2 text-xs font-semibold text-danger bg-surface border border-danger rounded-[8px] hover:bg-danger-soft transition-colors"
               >
@@ -293,6 +297,7 @@ function DayCard({ day, isOpen, onToggle, onChange }: DayCardProps) {
             altText={day.imageAlt ?? ""}
             onChange={(imageUrl) => update({ imageUrl })}
             onAltChange={(imageAlt) => update({ imageAlt })}
+            onRemove={() => update({ imageUrl: null, imageAlt: "" })}
           />
 
           <div>

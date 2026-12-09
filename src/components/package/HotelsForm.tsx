@@ -90,7 +90,9 @@ function createEmptyHotel(category: HotelCategoryKey, id?: string): HotelFormRow
 function toHotelRows(data?: HotelsSection | HotelEntry[] | null): HotelFormRow[] {
   const section = normalizeHotels(data);
   const roomTypes = section.roomTypes ?? [];
-  if (!section.entries.length) return [createEmptyHotel("4star", "hotel-1")];
+  // No hotel is seeded: an empty section must show "no hotels added yet", not a
+  // phantom 4-star row. The Add button creates rows on demand.
+  if (!section.entries.length) return [];
   return section.entries.map((hotel, index) => {
     const category = inferStarCategory(hotel) || "4star";
     const matchedRoomType =
@@ -259,15 +261,11 @@ export default function HotelsForm({
   };
 
   const deleteHotel = (id: string) => {
-    setHotels((prev) => {
-      if (prev.length <= 1) return prev;
-      return prev.filter((hotel) => hotel.id !== id);
-    });
-    setOpenHotelId((current) => {
-      if (current !== id) return current;
-      const remaining = hotels.filter((hotel) => hotel.id !== id);
-      return remaining[0]?.id ?? null;
-    });
+    const remaining = hotels.filter((hotel) => hotel.id !== id);
+    setHotels(remaining);
+    setOpenHotelId((current) =>
+      current === id ? (remaining[0]?.id ?? null) : current
+    );
   };
 
   const clientGroups = HOTEL_CATEGORY_OPTIONS.map((group) => ({
@@ -397,7 +395,12 @@ export default function HotelsForm({
             const hasContent = rows.some(
               (hotel) => Boolean(hotel.hotelName?.trim() || hotel.city?.trim())
             );
-            const categoryOpen = openCategories[group.key] ?? hasContent;
+            // Count only hotels that were actually filled in: an empty row that was
+            // just added must not read as "1 hotel".
+            const filledCount = rows.filter((hotel) =>
+              Boolean(hotel.hotelName?.trim() || hotel.city?.trim())
+            ).length;
+            const categoryOpen = openCategories[group.key] ?? (hasContent || rows.length === 0);
             return (
               <section
                 key={group.key}
@@ -417,8 +420,11 @@ export default function HotelsForm({
                   <span className="min-w-0">
                     <span className="block text-sm font-bold text-ink">{group.label}</span>
                     <span className="mt-0.5 block text-xs text-ink-subtle">
-                      {rows.length} hotel{rows.length === 1 ? "" : "s"}
+                      {filledCount} hotel{filledCount === 1 ? "" : "s"}
                       {hasContent ? "" : " · no hotels added yet"}
+                      {rows.length > filledCount
+                        ? ` · ${rows.length - filledCount} unfinished`
+                        : ""}
                     </span>
                   </span>
                   <Icon
@@ -472,17 +478,16 @@ export default function HotelsForm({
                       {open ? (
                         <div className="space-y-5 p-5">
                           <div className="flex justify-end">
-                            {hotels.length > 1 ? (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => deleteHotel(hotel.id)}
-                                className="h-[36px] w-[36px] shrink-0 border-line-strong text-ink-muted hover:text-danger hover:border-danger/30"
-                                aria-label={`Delete ${hotel.hotelName || "hotel"}`}
-                              >
-                                <Icon name="Trash2" size={16} />
-                              </Button>
-                            ) : null}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => deleteHotel(hotel.id)}
+                              className="h-[36px] w-[36px] shrink-0 border-line-strong text-ink-muted hover:text-danger hover:border-danger/30"
+                              aria-label={`Delete ${hotel.hotelName || "hotel"}`}
+                              title="Delete this hotel"
+                            >
+                              <Icon name="Trash2" size={16} />
+                            </Button>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
                             <div>
@@ -792,7 +797,19 @@ export default function HotelsForm({
           type="button"
           onClick={() =>
             onNext({
-              entries: hotels.map(({ id: _id, ...hotel }) => hotel),
+              entries: hotels
+                // Empty rows the user added but never filled in are not saved.
+                .filter(
+                  (hotel) =>
+                    Boolean(
+                      hotel.hotelName?.trim() ||
+                      hotel.city?.trim() ||
+                      hotel.roomType?.trim() ||
+                      hotel.address?.trim() ||
+                      hotel.internalNotes?.trim()
+                    )
+                )
+                .map(({ id: _id, ...hotel }) => hotel),
               roomTypes: roomTypes
                 .map((roomType) => ({
                   ...roomType,
