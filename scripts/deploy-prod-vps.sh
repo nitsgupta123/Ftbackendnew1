@@ -42,7 +42,9 @@ services:
       API_PORT: "4000"
       API_HOST: "0.0.0.0"
       DB_HOST: "127.0.0.1"
-      DB_NAME: "fayyaz_new"
+      # DB_NAME intentionally not overridden here: .env.production is the single
+      # source of truth (fz). A hardcoded value here shadowed env_file and broke
+      # the API with "Unknown database".
       API_URL: "http://127.0.0.1:4000"
       PORT: "4010"
       HOSTNAME: "0.0.0.0"
