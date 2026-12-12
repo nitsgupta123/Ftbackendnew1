@@ -56,6 +56,33 @@ export async function listSuppliers(
   return parseApiResponse<ListSuppliersResult>(response);
 }
 
+/**
+ * Fetch every supplier matching the filters, walking pages internally because the
+ * API caps a single page at 100 rows. Used by dropdowns/pickers that must list the
+ * whole directory instead of a first page.
+ */
+export async function listAllSuppliers(
+  params: Omit<ListSuppliersParams, "page" | "limit"> = {}
+): Promise<SupplierRecord[]> {
+  const pageSize = 100;
+  const first = await listSuppliers({ ...params, page: 1, limit: pageSize });
+  const suppliers = [...(first.suppliers ?? [])];
+  const totalPages = first.totalPages ?? 1;
+
+  if (totalPages > 1) {
+    const remaining = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_unused, index) =>
+        listSuppliers({ ...params, page: index + 2, limit: pageSize })
+      )
+    );
+    for (const result of remaining) {
+      suppliers.push(...(result.suppliers ?? []));
+    }
+  }
+
+  return suppliers;
+}
+
 export async function getSuppliersStats(): Promise<SuppliersStats> {
   const response = await fetch(apiUrl("/api/suppliers/stats"), {
     cache: "no-store",

@@ -15,7 +15,7 @@ import {
 } from "@/lib/validation";
 import { PACKAGE_COUNTRIES } from "@/lib/package-destinations";
 import { uploadMediaFile } from "@/lib/media-api";
-import { listSuppliers } from "@/lib/supplier-api";
+import { listAllSuppliers } from "@/lib/supplier-api";
 import {
   SUPPLIER_SERVICE_GUIDE,
   getSupplierServiceClassName,
@@ -361,10 +361,10 @@ function SupplierDirectoryPicker({
     let cancelled = false;
     const timer = window.setTimeout(() => {
       setLoading(true);
-      listSuppliers({ search: search.trim() || undefined, limit: 20 })
-        .then((result) => {
+      listAllSuppliers({ search: search.trim() || undefined })
+        .then((suppliers) => {
           if (cancelled) return;
-          setOptions(result.suppliers ?? []);
+          setOptions(suppliers);
         })
         .catch((err: unknown) => {
           if (cancelled) return;
@@ -454,35 +454,37 @@ function SupplierDirectoryPicker({
             ) : options.length === 0 ? (
               <p className="px-2 py-3 text-xs text-ink-subtle">No suppliers found.</p>
             ) : (
-              options.map((supplier) => {
-                const selected = String(supplier.id) === supplierId;
-                return (
-                  <button
-                    key={supplier.id}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    onClick={() => {
-                      onSelect(supplier);
-                      setOpen(false);
-                      setSearch("");
-                    }}
-                    className={cn(
-                      "flex w-full flex-col gap-0.5 rounded-[6px] px-2.5 py-2 text-left text-sm transition-colors",
-                      selected
-                        ? "bg-surface-muted font-medium text-ink"
-                        : "text-ink-soft hover:bg-surface-muted"
-                    )}
-                  >
-                    <span className="truncate">{supplier.company_name}</span>
-                    <span className="truncate text-xs text-ink-subtle">
-                      {[supplier.country, supplier.contact_person, supplier.email_address]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </button>
-                );
-              })
+              <>
+                {options.map((supplier) => {
+                  const selected = String(supplier.id) === supplierId;
+                  return (
+                    <button
+                      key={supplier.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        onSelect(supplier);
+                        setOpen(false);
+                        setSearch("");
+                      }}
+                      className={cn(
+                        "flex w-full flex-col gap-0.5 rounded-[6px] px-2.5 py-2 text-left text-sm transition-colors",
+                        selected
+                          ? "bg-surface-muted font-medium text-ink"
+                          : "text-ink-soft hover:bg-surface-muted"
+                      )}
+                    >
+                      <span className="truncate">{supplier.company_name}</span>
+                      <span className="truncate text-xs text-ink-subtle">
+                        {[supplier.country, supplier.contact_person, supplier.email_address]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </>
             )}
           </div>
         </PopoverContent>
