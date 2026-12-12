@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "../ui/icons";
 import { STEPS } from "@/lib/constants";
+import { phaseForStep, substepForStep } from "./package-step-phases";
 import type { PackageStatus } from "@/lib/package-types";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -40,6 +41,8 @@ export default function PageHeader({
   onStatusChange,
 }: PageHeaderProps) {
   const currentStepData = STEPS.find((s) => s.number === currentStep);
+  const currentPhase = phaseForStep(currentStep);
+  const currentSubstep = substepForStep(currentStep);
   const selectValue = STATUS_OPTIONS.some((o) => o.value === status)
     ? status
     : "draft";
@@ -59,13 +62,18 @@ export default function PageHeader({
           <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">
             {isEditing ? packageTitle || "Edit Package" : "Add Package"}
           </h1>
-          <div className="mt-1.5 flex items-center gap-2 text-[12.5px]">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12.5px]">
             <span className="text-ink-muted">
               Step {currentStep} of {STEPS.length}
             </span>
             <span className="h-1 w-1 rounded-full bg-line-strong" />
             <span className="font-medium text-ink">
               {currentStepData?.title ?? "Supplier Source"}
+            </span>
+            <span className="h-1 w-1 rounded-full bg-line-strong" />
+            <span className="text-ink-muted">
+              {currentPhase.label} · Substep {currentSubstep.index} of{" "}
+              {currentSubstep.total}
             </span>
           </div>
         </div>

@@ -63,6 +63,8 @@ import {
   Sun,
   Moon,
   Monitor,
+  Tablet,
+  Smartphone,
   PanelLeft,
   RotateCcw,
 } from "lucide-react";
@@ -132,6 +134,8 @@ const iconMap: Record<string, LucideIcon> = {
   Sun,
   Moon,
   Monitor,
+  Tablet,
+  Smartphone,
   PanelLeft,
   RotateCcw,
 };

@@ -870,10 +870,10 @@ export default function MediaFrontendForm({
             defaultHeight={140}
             minHeight={120}
             maxHeight={420}
-            compact
           />
           <p className="mt-1.5 text-xs italic text-ink-subtle">
-            One reason per bullet. Bold text and bullets carry over to the public package page.
+            One reason per bullet. Use the toolbar for headings, bold, italic, underline, colours, lists,
+            alignment and links — formatting carries over to the public package page.
           </p>
           <WhyChooseWebsitePreview html={whyChooseThisPackage} />
         </div>

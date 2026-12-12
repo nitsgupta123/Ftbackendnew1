@@ -48,7 +48,15 @@ import type { SupplierFormValues, PackageBasicsValues } from "@/lib/validation";
 import { usePermissions } from "@/components/auth/PermissionsProvider";
 import { PACKAGE_STEP_PERMISSION_KEYS } from "@/lib/permission-types";
 import { scrollNodeIntoAppView } from "@/lib/app-scroll";
-import { phaseForStep, stepTitle } from "@/components/package/package-step-phases";
+import {
+  flowPosition,
+  nextStepInFlow,
+  phaseForStep,
+  previousStepInFlow,
+  stepProgressLabel,
+  stepTitle,
+  substepForStep,
+} from "@/components/package/package-step-phases";
 import { useStepAutosave } from "@/components/package/use-step-autosave";
 import { Icon } from "@/components/ui/icons";
 
@@ -433,8 +441,15 @@ export default function AddPackagePage() {
     }
     // Steps never lock: drafts can move freely and incomplete earlier steps are
     // surfaced as warnings (?disable=1 silences the hints). Publishing stays blocked.
-    if (!options?.force && !stepGatingDisabled && step > currentStep) {
-      const blocking = incompleteSteps.filter((entry) => entry.step < step);
+    if (
+      !options?.force &&
+      !stepGatingDisabled &&
+      flowPosition(step) > flowPosition(currentStep)
+    ) {
+      const targetPosition = flowPosition(step);
+      const blocking = incompleteSteps.filter(
+        (entry) => flowPosition(entry.step) < targetPosition
+      );
       if (blocking.length > 0) {
         notifyIncompleteSteps(step, blocking);
       }
@@ -587,10 +602,12 @@ export default function AddPackagePage() {
           `Step ${step} saved as a draft — still incomplete: ${preview}${more}`
         );
       } else {
+        const phaseLabel = phaseForStep(step).label;
+        const sub = substepForStep(step);
         setSaveSuccess(
           draftOnly
-            ? `Draft saved at step ${step}`
-            : `Step ${step} saved to fz.add_package`
+            ? `Draft saved — ${phaseLabel} · substep ${sub.index} of ${sub.total} (step ${step})`
+            : `Step ${step} saved to fz.add_package — ${phaseLabel} · substep ${sub.index} of ${sub.total}`
         );
       }
 
@@ -616,7 +633,10 @@ export default function AddPackagePage() {
   const saveStepAndContinue = async (step: number, data?: unknown) => {
     const field = PACKAGE_STEP_FIELDS[step];
     const payload: UpdatePackageInput = field && data !== undefined ? { [field]: data } : {};
-    return persistPackage(step, payload, step < 14 ? step + 1 : undefined);
+    // Move to the next substep inside the current phase first (e.g. Media →
+    // Itinerary → Hotels → Inclusions) before leaving for the next phase.
+    const nextStep = nextStepInFlow(step) ?? undefined;
+    return persistPackage(step, payload, nextStep);
   };
 
   const handleStepClick = (step: number) => {
@@ -741,8 +761,9 @@ export default function AddPackagePage() {
   };
 
   const handlePrevious = () => {
-    if (currentStep > 1) {
-      goToStep(currentStep - 1);
+    const previous = previousStepInFlow(currentStep);
+    if (previous != null) {
+      goToStep(previous);
     }
   };
 
@@ -1051,7 +1072,7 @@ export default function AddPackagePage() {
               >
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
-                    Step {currentStep} of 14 · {phaseForStep(currentStep).label}
+                    {stepProgressLabel(currentStep)}
                   </p>
                   <p className="truncate text-sm font-semibold text-ink">
                     {stepTitle(currentStep)}
@@ -1091,7 +1112,7 @@ export default function AddPackagePage() {
                   <button
                     type="button"
                     onClick={handlePrevious}
-                    disabled={currentStep === 1}
+                    disabled={previousStepInFlow(currentStep) === null}
                     title="Previous step"
                     className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-line-strong text-ink-soft transition-colors hover:border-brand hover:text-brand disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-ink-soft"
                   >
@@ -1099,8 +1120,8 @@ export default function AddPackagePage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => goToStep(Math.min(currentStep + 1, 14))}
-                    disabled={currentStep === 14}
+                    onClick={() => goToStep(nextStepInFlow(currentStep) ?? currentStep)}
+                    disabled={nextStepInFlow(currentStep) === null}
                     title="Next step (without saving)"
                     className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-line-strong text-ink-soft transition-colors hover:border-brand hover:text-brand disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-ink-soft"
                   >
@@ -1159,10 +1180,15 @@ export default function AddPackagePage() {
               <div className="pb-8 transition-all duration-300 ease-in-out">
                 <ReadOnlyStepShell
                   locked={!canEditStep(currentStep)}
-                  canGoBack={currentStep > 1}
-                  canGoForward={currentStep < 14}
+                  canGoBack={previousStepInFlow(currentStep) !== null}
+                  canGoForward={nextStepInFlow(currentStep) !== null}
                   onPrevious={handlePrevious}
                   onContinue={() => {
+                    const next = nextStepInFlow(currentStep);
+                    if (next != null && canAccessStep(next)) {
+                      goToStep(next);
+                      return;
+                    }
                     for (let step = currentStep + 1; step <= 14; step += 1) {
                       if (canAccessStep(step)) {
                         goToStep(step);

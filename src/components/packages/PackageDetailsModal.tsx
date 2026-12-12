@@ -16,6 +16,7 @@ import type { ItineraryDay, PackageRecord } from "@/lib/package-types";
 import { formatPackageDateTime } from "@/lib/format-date";
 import { Button } from "@/components/ui/button";
 import PackageConsultantBrief, {
+  DevicePreviewFrame,
   consultantBriefHeadline,
 } from "@/components/packages/PackageConsultantBrief";
 
@@ -499,7 +500,9 @@ export default function PackageDetailsModal({ pkg, onClose }: PackageDetailsModa
               <span>Updated {formatPackageDateTime(details.updated_at)}{details.updated_by ? ` · ${details.updated_by}` : ""}</span>
             </div>
 
-            <PackageConsultantBrief pkg={details} />
+            <DevicePreviewFrame>
+              <PackageConsultantBrief pkg={details} />
+            </DevicePreviewFrame>
           </div>
 
           <div className="mt-6 border-t border-line pt-4">

@@ -167,7 +167,7 @@ function routeLabel(basics?: PackageBasicsValues | null): string {
   const places = [basics?.countriesCovered, basics?.citiesOrRegions].map((part) => text(part)).filter(Boolean);
   const start = text(basics?.startingPoint);
   const end = text(basics?.endingPoint);
-  const route = start && end ? `${start} â†’ ${end}` : start || end;
+  const route = start && end ? `${start} → ${end}` : start || end;
   return [...places, route].filter(Boolean).join(" · ");
 }
 
@@ -504,7 +504,7 @@ function PricingBrief({ pricing }: { pricing: PricingData }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
         <Note label="Hotel pricing notes" value={pricing.hotelPricingNotes} />
         <Note label="Child pricing rules" value={pricing.childPricingRules} />
         <Note label="Promo note" value={pricing.promoDisplayNote} />
@@ -555,11 +555,12 @@ function DayCard({ day }: { day: ItineraryDay }) {
         <img
           src={imageUrl}
           alt={text(shown.imageAlt) || `Day ${shown.dayNumber}`}
-          className="h-40 w-full rounded-lg object-cover bg-surface-muted"
+          loading="lazy"
+          className="aspect-[16/9] w-full rounded-lg object-cover bg-surface-muted"
         />
       ) : null}
       <RichCopy value={shown.description} />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
         <Note label="Highlights" value={shown.highlights} />
         <Note label="Optional" value={shown.optionalActivities} />
         <Fact label="City" value={shown.city} />
@@ -598,7 +599,7 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
           {[text(hotel.city), text(hotel.starRating)].filter(Boolean).join(" · ")}
         </p>
       </div>
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
         <Fact label="Room" value={hotel.roomType} />
         <Fact label="Max occupancy" value={hotel.maxOccupancy} />
         <Fact label="Child policy" value={hotel.childPolicy} />
@@ -632,6 +633,219 @@ function HotelCard({ hotel }: { hotel: HotelEntry }) {
         <InternalNote label="Hotel Internal Notes (internal only)" value={hotel.internalNotes} />
       )}
     </article>
+  );
+}
+
+interface GalleryImage {
+  url: string;
+  alt: string;
+  caption?: string;
+}
+
+/** Every photo stored on the package: media, highlights, banners, and day shots. */
+function packageImages(pkg: PackageRecord): GalleryImage[] {
+  const media = pkg.media_frontend;
+  const title = text(pkg.package_title) || text(pkg.package_basics?.packageTitle) || "Package";
+  const images: GalleryImage[] = [];
+  const add = (url?: string | null, alt?: string, caption?: string) => {
+    const src = text(url);
+    if (!src || images.some((image) => image.url === src)) return;
+    images.push({ url: src, alt: text(alt) || title, caption: text(caption) || undefined });
+  };
+
+  add(media?.desktopHeroImage, `${title} hero`);
+  add(media?.packageCardImage, `${title} card`);
+  add(media?.mobileHeroImage, `${title} mobile hero`);
+  add(pkg.image_url ?? undefined, title);
+  for (const highlight of media?.packageHighlights ?? []) {
+    add(highlight.url, highlight.altText, highlight.description);
+  }
+  for (const asset of media?.highlightImages ?? []) add(asset.url, asset.altText);
+  for (const asset of media?.marketingBanners ?? []) add(asset.url, asset.altText);
+  for (const asset of media?.promotionalAssets ?? []) add(asset.url, asset.altText, asset.description);
+  for (const asset of media?.highlightGraphics ?? []) add(asset.url, asset.altText);
+  for (const day of pkg.itinerary?.days ?? []) {
+    const shown = presentItineraryDay(day);
+    add(shown.imageUrl, shown.imageAlt || `Day ${shown.dayNumber}`);
+  }
+  return images;
+}
+
+function TourHero({ pkg, images }: { pkg: PackageRecord; images: GalleryImage[] }) {
+  const basics = pkg.package_basics;
+  const title = text(pkg.package_title) || text(basics?.packageTitle) || "Untitled package";
+  const hero = images[0];
+  const chips = [durationLabel(basics), routeLabel(basics), formatTourTypes(basics?.tourType)].filter(
+    (chip): chip is string => Boolean(chip)
+  );
+
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-line bg-navy">
+      {hero ? (
+        // Package photos are uploaded URLs, including files next/image cannot optimize.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={hero.url}
+          alt={hero.alt}
+          className="h-56 w-full object-cover @2xl:h-72 @5xl:h-80"
+        />
+      ) : (
+        <div className="h-40 w-full bg-gradient-to-br from-navy via-navy to-brand/70" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5" />
+      <div className="absolute inset-x-0 bottom-0 space-y-2 p-5 @2xl:p-6">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.25em] text-white/70">
+          Tour package
+        </p>
+        <h2 className="text-xl font-bold leading-tight text-white @2xl:text-2xl @5xl:text-3xl">
+          {title}
+        </h2>
+        {chips.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {chips.map((chip) => (
+              <span
+                key={chip}
+                className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+        )}
+        {text(pkg.supplier_name) && (
+          <p className="text-[11px] font-medium text-white/70">Supplier: {text(pkg.supplier_name)}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PackageGallery({ images }: { images: GalleryImage[] }) {
+  if (images.length < 2) return null;
+
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-4 @2xl:p-5">
+      <div className="mb-3">
+        <h3 className="text-sm font-bold text-ink">Photo gallery</h3>
+        <p className="text-xs text-ink-muted">
+          {images.length} photos from the package media, highlights, and itinerary.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-3 @5xl:grid-cols-4">
+        {images.map((image, index) => (
+          <a
+            key={`${image.url}-${index}`}
+            href={image.url}
+            target="_blank"
+            rel="noreferrer"
+            title={image.caption || image.alt}
+            className="group relative block overflow-hidden rounded-lg border border-line bg-surface-muted"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={image.url}
+              alt={image.alt}
+              loading="lazy"
+              className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            {image.caption && (
+              <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-2 py-1 text-[10.5px] font-medium text-white">
+                {image.caption}
+              </span>
+            )}
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TripHighlights({ pkg }: { pkg: PackageRecord }) {
+  const highlights = (pkg.media_frontend?.packageHighlights ?? [])
+    .map((item) => ({ ...item, url: text(item.url) }))
+    .filter((item) => Boolean(item.url) || hasText(item.description));
+
+  if (!highlights.length) return null;
+
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-4 @2xl:p-5">
+      <h3 className="text-sm font-bold text-ink">Trip highlights</h3>
+      <div className="mt-3 grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-4">
+        {highlights.map((item, index) => (
+          <article
+            key={item.id || index}
+            className="overflow-hidden rounded-xl border border-line bg-surface-muted"
+          >
+            {item.url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={item.url}
+                alt={text(item.altText) || `Highlight ${index + 1}`}
+                loading="lazy"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            ) : null}
+            <div className="space-y-1 p-3">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                Highlight {index + 1}
+              </p>
+              <RichCopy value={item.description} />
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export type PreviewDevice = "desktop" | "tablet" | "mobile";
+
+const PREVIEW_TABS: { key: PreviewDevice; label: string; icon: string; width: string }[] = [
+  { key: "desktop", label: "Desktop", icon: "Monitor", width: "w-full" },
+  { key: "tablet", label: "Tablet", icon: "Tablet", width: "w-[768px]" },
+  { key: "mobile", label: "Mobile", icon: "Smartphone", width: "w-[390px]" },
+];
+
+/**
+ * Device preview tabs for the consultant tour page. The frame is a CSS container,
+ * so the tour layout switches between desktop, tablet, and mobile breakpoints.
+ */
+export function DevicePreviewFrame({ children }: { children: ReactNode }) {
+  const [device, setDevice] = useState<PreviewDevice>("desktop");
+  const active = PREVIEW_TABS.find((tab) => tab.key === device) ?? PREVIEW_TABS[0];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 print:hidden">
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Preview as</p>
+        <div
+          role="tablist"
+          aria-label="Preview device"
+          className="inline-flex rounded-lg border border-line bg-surface-muted p-0.5"
+        >
+          {PREVIEW_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={device === tab.key}
+              onClick={() => setDevice(tab.key)}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                device === tab.key
+                  ? "bg-surface text-ink shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <Icon name={tab.icon} size={13} />
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex justify-center rounded-xl border border-dashed border-line bg-surface-muted/50 p-2 sm:p-3">
+        <div className={`@container mx-auto ${active.width} max-w-full`}>{children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -669,7 +883,7 @@ function InclusionsBrief({
           </div>
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3">
         <BulletColumn title="Included" items={inclusions.included} />
         <BulletColumn title="Excluded" items={inclusions.excluded} />
         <BulletColumn title="Optional add-ons" items={inclusions.optionalAddons} />
@@ -688,7 +902,7 @@ function BookingBrief({ policy }: { policy: BookingPolicyData }) {
 
   return (
     <div className="space-y-4">
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
         <Fact label="Payment" value={policy.paymentMode} />
         <Fact label="Deposit" value={policy.depositAmount} />
         <Fact label="Balance due" value={policy.balanceDue} />
@@ -716,7 +930,7 @@ function BookingBrief({ policy }: { policy: BookingPolicyData }) {
           </table>
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
         <Note label="Amendments" value={policy.amendmentPolicy} />
         <Note label="Exception approval" value={policy.exceptionApproval} />
         <Note label="Refundable" value={policy.refundableComponents} />
@@ -976,7 +1190,7 @@ function buildSections(pkg: PackageRecord): BriefSection[] {
       hint: "Internal. Do not forward supplier cost notes to the client.",
       body: (
         <div className="space-y-4">
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
             <Fact label="Supplier" value={supplier.supplierName} />
             <Fact label="Their package name" value={supplier.supplierPackageName} />
             <Fact label="Country" value={supplier.supplierCountry} />
@@ -1143,9 +1357,17 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
   ].filter(([, value]) => Boolean(value));
   const hasPackageDetails =
     packageFacts.length > 0 || days.length > 0 || hotels.length > 0 || inclusionReady || policyReady;
+  const images = pkg ? packageImages(pkg) : [];
 
   return (
     <div className="space-y-4">
+      {pkg && (
+        <div className="consultant-crm space-y-4">
+          <TourHero pkg={pkg} images={images} />
+          <PackageGallery images={images} />
+          <TripHighlights pkg={pkg} />
+        </div>
+      )}
       <CrmCard
         title="Supplier brochure"
         hint="The original package or brochure shared by the supplier. View only."
@@ -1181,7 +1403,8 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
                   <img
                     src={file.url}
                     alt={file.filename || "Supplier brochure"}
-                    className="mt-3 max-h-64 w-full rounded-lg object-contain bg-surface-muted"
+                    loading="lazy"
+                    className="mt-3 aspect-[4/3] w-full rounded-lg border border-line object-cover bg-surface-muted"
                   />
                 )}
               </li>
@@ -1205,8 +1428,7 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
 
       <CrmCard
         title="Pricing"
-        hint="Package pricing and applicable rates. View only. Collapsed by default — open to read the read-only pricing."
-        defaultOpen={false}
+        hint="Package pricing and applicable rates. View only."
       >
         {hasPricing && pricing ? (
           <PricingBrief pricing={pricing} />
@@ -1222,7 +1444,7 @@ export function ConsultantCrmPanels({ pkg }: { pkg: PackageRecord | null }) {
         {hasPackageDetails ? (
           <div className="space-y-6">
             {packageFacts.length > 0 && (
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
                 {packageFacts.map(([label, value]) => (
                   <Fact key={label} label={label} value={value} />
                 ))}
@@ -1293,21 +1515,18 @@ export function consultantBriefHeadline(pkg: PackageRecord): string {
   return [durationLabel(pkg.package_basics), routeLabel(pkg.package_basics)].filter(Boolean).join(" · ");
 }
 
+/** Reading order of a client-facing tour page: story, trip, call notes, price, supplier. */
+const SECTION_ORDER = ["tc-overview", "tc-itinerary", "tc-call", "tc-pricing", "tc-supplier"];
+
 export default function PackageConsultantBrief({ pkg }: { pkg: PackageRecord }) {
-  const sections = buildSections(pkg);
-  const missing = briefGaps(pkg, sections);
-  const [openId, setOpenId] = useState<string>(sections[0]?.id ?? "");
-  const activeId =
-    openId === "" || sections.some((section) => section.id === openId)
-      ? openId
-      : sections[0]?.id ?? "";
+  const allSections = buildSections(pkg);
+  const sections = [...allSections].sort(
+    (a, b) => SECTION_ORDER.indexOf(a.id) - SECTION_ORDER.indexOf(b.id)
+  );
+  const missing = briefGaps(pkg, allSections);
+  const images = packageImages(pkg);
 
-  function jump(id: string) {
-    setOpenId(id);
-    scrollCollapsibleIntoView(id);
-  }
-
-  if (!sections.length) {
+  if (!sections.length && images.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
         Nothing has been saved on this package yet.
@@ -1316,56 +1535,45 @@ export default function PackageConsultantBrief({ pkg }: { pkg: PackageRecord }) 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <TourHero pkg={pkg} images={images} />
+      <PackageGallery images={images} />
+      <TripHighlights pkg={pkg} />
+
       {missing.length > 0 && (
         <p className="rounded-lg border border-amber-100 bg-warning-soft px-3 py-2 text-xs text-amber-900">
           Still missing for consultants: {missing.join(", ")}
         </p>
       )}
 
-      <div className="sticky top-0 z-10 -mx-1 flex gap-2 overflow-x-auto bg-surface/95 px-1 py-2 backdrop-blur-sm">
-        {sections.map((section) => (
-          <button
-            key={section.id}
-            type="button"
-            onClick={() => jump(section.id)}
-            className="shrink-0 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink hover:border-brand/50 hover:text-brand"
-          >
-            {section.label}
-          </button>
-        ))}
-      </div>
-
-      {sections.map((section) => {
-        const open = activeId === section.id;
-        return (
-          <section
-            key={section.id}
-            id={section.id}
-            className="overflow-hidden rounded-xl border border-line"
-          >
+      {sections.length > 0 && (
+        <nav className="sticky top-0 z-10 -mx-1 flex gap-2 overflow-x-auto bg-surface/95 px-1 py-2 backdrop-blur-sm">
+          {sections.map((section) => (
             <button
+              key={section.id}
               type="button"
-              aria-expanded={open}
-              onClick={() => setOpenId(open ? "" : section.id)}
-              className="flex w-full items-start justify-between gap-3 bg-surface-muted px-4 py-3 text-left"
+              onClick={() => scrollCollapsibleIntoView(section.id)}
+              className="shrink-0 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink hover:border-brand/50 hover:text-brand"
             >
-              <span className="min-w-0">
-                <span className="block text-sm font-bold text-ink">{section.title}</span>
-                {section.hint && (
-                  <span className="mt-0.5 block text-xs text-ink-muted">{section.hint}</span>
-                )}
-              </span>
-              <Icon
-                name={open ? "ChevronDown" : "ChevronRight"}
-                size={16}
-                className="mt-0.5 shrink-0 text-ink-subtle"
-              />
+              {section.label}
             </button>
-            {open ? <div className="border-t border-line p-4">{section.body}</div> : null}
-          </section>
-        );
-      })}
+          ))}
+        </nav>
+      )}
+
+      {sections.map((section) => (
+        <section
+          key={section.id}
+          id={section.id}
+          className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface"
+        >
+          <div className="border-b border-line bg-surface-muted px-4 py-3">
+            <h3 className="text-sm font-bold text-ink">{section.title}</h3>
+            {section.hint && <p className="mt-0.5 text-xs text-ink-muted">{section.hint}</p>}
+          </div>
+          <div className="p-4 @2xl:p-5">{section.body}</div>
+        </section>
+      ))}
     </div>
   );
 }

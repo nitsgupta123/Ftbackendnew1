@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Icon } from "../ui/icons";
 import { STEPS } from "@/lib/constants";
-import { PACKAGE_STEP_PHASES } from "./package-step-phases";
+import { PACKAGE_STEP_PHASES, flowPosition, phaseForStep, substepForStep } from "./package-step-phases";
 
 interface StepperProps {
   currentStep: number;
@@ -25,6 +25,8 @@ export default function Stepper({
   // Phases are open by default when they hold the current step; a click stores
   // an explicit override so the rail stays short without an effect.
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  const currentPhase = phaseForStep(currentStep);
+  const currentSubstep = substepForStep(currentStep);
 
   const togglePhase = (key: string, open: boolean) => {
     setOverrides((previous) => ({ ...previous, [key]: !open }));
@@ -34,8 +36,11 @@ export default function Stepper({
     <div className="rounded-[16px] border border-line bg-surface p-2.5">
       <div className="flex items-center justify-between px-1.5 pb-2">
         <h3 className="text-sm font-semibold text-ink">Steps</h3>
-        <span className="text-xs font-medium text-ink-subtle">
-          {currentStep} / {STEPS.length}
+        <span
+          className="text-xs font-medium text-ink-subtle"
+          title={`${currentPhase.label} — substep ${currentSubstep.index} of ${currentSubstep.total}`}
+        >
+          {currentStep} / {STEPS.length} · {currentSubstep.index}/{currentSubstep.total}
         </span>
       </div>
 
@@ -46,7 +51,9 @@ export default function Stepper({
           const phaseSteps = phase.steps
             .map((number) => STEPS.find((step) => step.number === number))
             .filter((step): step is (typeof STEPS)[number] => Boolean(step));
-          const done = phaseSteps.filter((step) => step.number < currentStep).length;
+          const done = phaseSteps.filter(
+            (step) => flowPosition(step.number) < flowPosition(currentStep)
+          ).length;
 
           return (
             <div key={phase.key}>
@@ -79,14 +86,21 @@ export default function Stepper({
                 <ul className="mt-0.5 space-y-0.5 pl-1">
                   {phaseSteps.map((step) => {
                     const locked = canAccessStep ? !canAccessStep(step.number) : false;
-                    const isCompleted = step.number < currentStep;
+                    const isCompleted =
+                      flowPosition(step.number) < flowPosition(currentStep);
                     const isCurrent = step.number === currentStep;
 
                     return (
                       <li key={step.number}>
                         <button
                           type="button"
-                          title={locked ? "Locked — finish the earlier steps first" : step.department}
+                          title={
+                            locked
+                              ? "Locked — finish the earlier steps first"
+                              : `${step.title} — ${phase.label} · substep ${
+                                  phase.steps.indexOf(step.number) + 1
+                                } of ${phaseSteps.length} · ${step.department}`
+                          }
                           aria-disabled={locked}
                           onClick={() => {
                             // Locked steps still notify the parent so it can explain why.

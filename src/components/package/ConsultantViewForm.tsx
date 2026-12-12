@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../ui/icons";
 import BlogRichTextEditor from "@/components/blogs/RichTextEditorLazy";
-import { ConsultantCrmPanels } from "@/components/packages/PackageConsultantBrief";
+import { ConsultantCrmPanels, DevicePreviewFrame } from "@/components/packages/PackageConsultantBrief";
 import { mergeObjectionText } from "@/lib/package-content";
 import CollapsibleSection from "./CollapsibleSection";
 import type { ConsultantViewData, PackageRecord } from "@/lib/package-types";
@@ -163,9 +163,9 @@ export default function ConsultantViewForm({
         <div>
           <h2 className="text-lg font-bold text-ink">Consultant View</h2>
           <p className="text-sm text-ink-subtle mt-1.5 max-w-3xl leading-relaxed">
-            Internal sales notes shown to consultants only. Consultants have read-only
-            access to supplier documents and package details. Each field below opens and
-            closes on its own.
+            The tour package details below are read-only and show every photo and section
+            saved on this package. The consultant notes underneath are internal sales notes
+            shown to consultants only.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -184,6 +184,17 @@ export default function ConsultantViewForm({
         policies. They cannot edit those records.
       </div>
 
+      <DevicePreviewFrame>
+        <ConsultantCrmPanels pkg={packageRecord ?? null} />
+      </DevicePreviewFrame>
+
+      <div className="bg-surface rounded-lg border border-line px-6 pt-5 pb-4">
+        <h3 className="text-sm font-bold text-ink">Consultant notes</h3>
+        <p className="mt-1 text-xs text-ink-subtle">
+          Internal sales notes shown to consultants only. Each field below opens and closes on its own.
+        </p>
+      </div>
+
       <div className="space-y-4">
         {FIELDS.map((field) => (
           <ConsultantFieldCard
@@ -199,8 +210,6 @@ export default function ConsultantViewForm({
           />
         ))}
       </div>
-
-      <ConsultantCrmPanels pkg={packageRecord ?? null} />
 
       <div className="bg-surface rounded-lg border border-line px-6 py-4 flex items-center justify-between flex-wrap gap-3">
         <Button type="button" onClick={onPrevious} className={stepPreviousButtonClass}>

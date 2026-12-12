@@ -6,6 +6,7 @@ import { listPackages } from "@/lib/package-api";
 import type { PackageRecord } from "@/lib/package-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { phaseForStep, substepForStep } from "./package-step-phases";
 
 interface DuplicatePackageModalProps {
   open: boolean;
@@ -136,7 +137,7 @@ export default function DuplicatePackageModal({
                       <p className="mt-0.5 truncate text-xs text-ink-muted">
                         ID {pkg.id}
                         {pkg.slug ? ` · /${pkg.slug}` : ""}
-                        {` · Step ${pkg.current_step || 1}`}
+                        {` · Step ${pkg.current_step || 1} · ${phaseForStep(pkg.current_step || 1).label} (${substepForStep(pkg.current_step || 1).index}/${substepForStep(pkg.current_step || 1).total})`}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-[9.5px] font-medium tracking-wide text-ink-soft uppercase">
