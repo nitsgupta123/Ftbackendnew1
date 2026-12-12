@@ -7,7 +7,10 @@ COPY . .
 
 # Install deps (postinstall copies TinyMCE assets to public/tinymce)
 # legacy-peer-deps: tip tap extension versions conflict with starter-kit peers
-RUN npm ci --legacy-peer-deps
+# The musl SWC binding is installed explicitly: npm ci can skip the optional
+# @next/swc-linux-x64-musl package on alpine, which breaks the Turbopack build.
+RUN npm ci --legacy-peer-deps \
+ && npm install --no-save --no-audit --no-fund "@next/swc-linux-x64-musl@$(node -p 'require("next/package.json").version')"
 
 # Build the Next.js web app
 RUN npm run build
